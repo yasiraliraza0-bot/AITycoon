@@ -63,11 +63,11 @@ static func _valid_campaign(item):
 		return false
 	for key in ["budget", "duration", "start_day", "end_day", "reach", "customers"]:
 		var value = item.get(key)
-		if typeof(value) not in [TYPE_INT, TYPE_REAL] or value < 0 or value > 1000000000000:
+		if not (typeof(value) in [TYPE_INT, TYPE_REAL]) or value < 0 or value > 1000000000000:
 			return false
 	var effectiveness = item.get("effectiveness")
 	var refunded = item.get("refunded")
-	if typeof(effectiveness) not in [TYPE_INT, TYPE_REAL] or effectiveness < 0 or effectiveness > 1 or typeof(refunded) != TYPE_BOOL:
+	if not (typeof(effectiveness) in [TYPE_INT, TYPE_REAL]) or effectiveness < 0 or effectiveness > 1 or typeof(refunded) != TYPE_BOOL:
 		return false
 	return item.duration >= 1 and item.duration <= MAX_DURATION and item.end_day >= item.start_day
 
@@ -86,7 +86,7 @@ static func create_campaign(c, name, kind, budget, duration):
 		return "Choose a valid campaign type."
 	if name.strip_edges().empty():
 		return "Enter a campaign name."
-	if typeof(budget) not in [TYPE_INT, TYPE_REAL] or budget < MIN_BUDGET or budget > MAX_BUDGET:
+	if not (typeof(budget) in [TYPE_INT, TYPE_REAL]) or budget < MIN_BUDGET or budget > MAX_BUDGET:
 		return "Budget must be between $%d and $%d." % [MIN_BUDGET, MAX_BUDGET]
 	if duration < 3 or duration > MAX_DURATION:
 		return "Duration must be between 3 and %d days." % MAX_DURATION
