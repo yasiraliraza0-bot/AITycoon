@@ -4,6 +4,8 @@ extends Control
 const UI = preload("res://Scripts/UI/UI.gd")
 const Pages = preload("res://Scripts/UI/Pages.gd")
 const TimeManager = preload("res://Scripts/Managers/TimeManager.gd")
+const Tiers = preload("res://Scripts/Office/Tiers.gd")
+const ImageViewer = preload("res://Scripts/UI/ImageViewer.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
@@ -14,7 +16,7 @@ var clock = TimeManager.new()
 var company
 var sim
 var page = "Dashboard"
-var office_tab = "Floor"
+var office_tab = "My office"
 var staff_tab = "Directory"
 var slot = 1
 var tool_item = "desk"
@@ -181,6 +183,19 @@ func dismiss(id):
 		confirm_fire = id
 		message = "Press again to confirm the dismissal."
 		refresh()
+
+func upgrade_office():
+	message = Tiers.upgrade(company, sim.office)
+	if message == "":
+		office_tab = "My office"
+		message = "Welcome to your new office."
+	refresh()
+	scroll.set_deferred("scroll_vertical", 0)
+
+func zoom_office(texture):
+	var viewer = ImageViewer.new()
+	viewer.texture = texture
+	add_child(viewer)
 
 func _on_save():
 	message = "Game saved." if GameManager.save_game() else GameManager.saves.last_error

@@ -3,6 +3,7 @@ extends Reference
 # The founder is employee 0 and provides the base research speed.
 
 const Office = preload("res://Scripts/Office/Office.gd")
+const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const HIRING_DAYS = 20
 const SEVERANCE_DAYS = 10
 const SEARCH_COST = 500
@@ -53,6 +54,8 @@ static func hire(c, cfg, id):
 	var e = find(c.candidates, id)
 	if e == null:
 		return "That candidate is no longer available."
+	if staff(c).size() >= int(Tiers.current(c, cfg).staff):
+		return "This office is full. Move to a bigger one."
 	if staff(c).size() >= Office.seats(c, cfg).size():
 		return "No free desk. Add one on the office floor."
 	if not c.finance.spend("hiring", e.salary_per_day * HIRING_DAYS):
@@ -129,6 +132,7 @@ static func productivity(c, cfg, e, seats_by_id):
 		value *= 1.1
 	if "internet" in c.upgrades:
 		value *= 1.05
+	value *= 1.0 + Tiers.current(c, cfg).bonus / 100.0
 	if e.department != cfg.roles[e.role].department:
 		value *= 0.5 # working outside their profession
 	return value

@@ -42,7 +42,7 @@ GitHub is the source of truth. Keep changes focused, use feature branches for su
 1. Open **Godot 3.5 stable**, choose **Import**, and select `project.godot`.
 2. Press **F5** to play. Space toggles pause.
 
-Do not use Godot 4. Saves are written to `user://savegame.json`.
+Do not use Godot 4. Opening the project in the editor imports the office pictures; for tests on a fresh clone, run `godot --no-window --editor --quit` first. Saves are written to `user://savegame.json`.
 
 ### Tests
 Run from the project folder:
@@ -50,6 +50,7 @@ Run from the project folder:
 ```
 godot --no-window -s Tests/run_tests.gd
 godot --no-window -s Tests/run_phase2.gd
+godot --no-window -s Tests/run_tiers.gd
 godot --no-window -s Tests/smoke.gd
 ```
 `smoke.gd` expects no existing save and writes one, so run it with a temporary user profile.

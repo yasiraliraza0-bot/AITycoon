@@ -4,6 +4,7 @@ extends Reference
 const Company = preload("res://Scripts/Companies/Company.gd")
 const VERSION = 2 # 1 was Phase 1
 const Office = preload("res://Scripts/Office/Office.gd")
+const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const MAX_NUMBER = 1000000000000.0
 
@@ -19,7 +20,7 @@ func save(c):
 		"consulting": c.consulting, "insolvent": c.insolvent,
 		"cash_history": c.cash_history, "rooms": c.rooms, "upgrades": c.upgrades,
 		"condition": c.condition, "candidates": c.candidates, "former": c.former,
-		"next_id": c.next_id, "batch": c.batch}
+		"next_id": c.next_id, "tier": c.tier, "batch": c.batch}
 	var file = File.new()
 	var error = file.open(path + ".tmp", File.WRITE)
 	if error != OK:
@@ -66,6 +67,9 @@ func _config():
 	var file = File.new()
 	file.open("res://Data/office.json", File.READ)
 	var cfg = parse_json(file.get_as_text())
+	file.close()
+	file.open("res://Data/office_tiers.json", File.READ)
+	cfg.tiers = parse_json(file.get_as_text()).tiers
 	file.close()
 	return cfg
 
@@ -183,4 +187,11 @@ func _read(file_path):
 	if version == 1:
 		c.rooms = Office.starting_rooms(cfg)
 		Staff.refresh_candidates(c, cfg)
+	# Saves from before office tiers have no "tier" field.
+	if d.has("tier"):
+		if not _is_count(d.tier) or d.tier < 1 or d.tier > cfg.tiers.size():
+			return null
+		c.tier = int(d.tier)
+	else:
+		c.tier = Tiers.fitting(c, cfg)
 	return c
