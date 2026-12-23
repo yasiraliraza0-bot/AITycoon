@@ -7,9 +7,11 @@ Build a runnable, testable game at every phase. Mark items complete only after i
 - [x] Record core concept and major systems.
 - [x] Define Godot 3.5 and performance constraints.
 - [ ] Approve first playable scope.
-- [ ] Create initial Godot 3.5 project skeleton.
+- [x] Create initial Godot 3.5 project skeleton.
 
 ## Phase 1 — Playable foundation
+Implemented; awaiting a manual playtest on the target hardware. Includes one starter research project and optional consulting income.
+
 - Main menu and new-game flow.
 - Company name and basic profile.
 - Start January 2014 with $100,000.

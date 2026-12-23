@@ -6,7 +6,7 @@ You start a small AI company in **January 2014** with limited funding, a small o
 
 ## Project status
 
-**Pre-production / design phase.** The simulation design and technical architecture are being documented before implementation. Features described in the design documents are planned, not yet implemented.
+**Phase 1 foundation implemented.** Later-phase features in the design documents are planned, not yet implemented.
 
 ## Design pillars
 
@@ -39,7 +39,19 @@ GitHub is the source of truth. Keep changes focused, use feature branches for su
 
 ## Getting started
 
-Once the Godot project files are added, open the repository folder in **Godot 3.5 stable** using the Project Manager. Do not create a Godot 4 project or use Godot 4-only APIs.
+1. Open **Godot 3.5 stable**, choose **Import**, and select `project.godot`.
+2. Press **F5** to play. Space toggles pause.
+
+Do not use Godot 4. Saves are written to `user://savegame.json`.
+
+### Tests
+Run from the project folder:
+
+```
+godot --no-window -s Tests/run_tests.gd
+godot --no-window -s Tests/smoke.gd
+```
+`smoke.gd` expects no existing save and writes one, so run it with a temporary user profile.
 
 ## License
 

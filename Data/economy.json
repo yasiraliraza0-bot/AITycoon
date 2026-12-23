@@ -1,0 +1,14 @@
+{
+	"starting_cash": 100000,
+	"starting_reputation": 10,
+	"founder_salary_per_day": 100,
+	"rent_per_day": 60,
+	"operations_per_day": 25,
+	"consulting_revenue_per_day": 220,
+	"research": {"name": "Neural network foundations", "days": 90, "cost_per_day": 150, "reputation_reward": 5},
+	"difficulties": {
+		"easy": {"label": "Easy", "cost_percent": 80, "note": "Running costs are 20% lower."},
+		"normal": {"label": "Normal", "cost_percent": 100, "note": "Standard running costs."},
+		"hard": {"label": "Hard", "cost_percent": 125, "note": "Running costs are 25% higher."}
+	}
+}
