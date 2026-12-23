@@ -3,21 +3,29 @@ extends Reference
 
 const Company = preload("res://Scripts/Companies/Company.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
+const Office = preload("res://Scripts/Office/Office.gd")
+const Staff = preload("res://Scripts/Employees/Staff.gd")
 const DATA_PATH = "res://Data/economy.json"
 
 var data = {}
 
+var office = {} # office and staff definitions
+
 func _init():
+	data = _load_json(DATA_PATH)
+	office = _load_json("res://Data/office.json")
+
+func _load_json(path):
 	var file = File.new()
-	if file.open(DATA_PATH, File.READ) != OK:
-		push_error("Cannot open " + DATA_PATH)
-		return
+	if file.open(path, File.READ) != OK:
+		push_error("Cannot open " + path)
+		return {}
 	var parsed = JSON.parse(file.get_as_text())
 	file.close()
 	if parsed.error != OK:
-		push_error("%s line %d: %s" % [DATA_PATH, parsed.error_line, parsed.error_string])
-		return
-	data = parsed.result
+		push_error("%s line %d: %s" % [path, parsed.error_line, parsed.error_string])
+		return {}
+	return parsed.result
 
 func new_company(company_name, founder, difficulty):
 	var c = Company.new()
@@ -26,25 +34,37 @@ func new_company(company_name, founder, difficulty):
 	c.difficulty = difficulty
 	c.reputation = int(data.starting_reputation)
 	c.finance.cash = int(data.starting_cash)
-	c.employees = [{"name": c.founder, "role": "Founder and AI researcher",
-		"salary_per_day": int(data.founder_salary_per_day)}]
+	c.employees = [Staff.founder(c.founder, int(data.founder_salary_per_day))]
+	c.rooms = Office.starting_rooms(office)
+	Staff.refresh_candidates(c, office)
 	c.cash_history = [c.finance.cash]
 	return c
 
 # Running costs for one day, after difficulty, excluding research.
 func daily_costs(c):
 	var percent = int(data.difficulties[c.difficulty].cost_percent)
+	var effects = Staff.effects(c, office)
 	var salaries = 0
 	for e in c.employees:
 		salaries += int(e.salary_per_day)
+	var saved = 1.0 - effects.savings
+	var infra = max(0.5, 1.0 - 0.25 * effects.infrastructure)
 	return {
 		"salaries": salaries * percent / 100,
-		"rent": int(data.rent_per_day) * percent / 100,
-		"operations": int(data.operations_per_day) * percent / 100
+		"rent": (int(data.rent_per_day) + Office.extra_rent(c, office)) * percent / 100,
+		"operations": int(round(int(data.operations_per_day) * percent / 100 * saved * infra)),
+		"maintenance": int(round(Office.upkeep(c, office) * saved * infra))
 	}
 
+# Developers and sales staff raise what consulting earns.
 func daily_revenue(c):
-	return int(data.consulting_revenue_per_day) if c.consulting else 0
+	if not c.consulting:
+		return 0
+	var effects = Staff.effects(c, office)
+	return int(round(int(data.consulting_revenue_per_day) * (1.0 + effects.development + effects.sales)))
+
+func research_speed(c):
+	return (1.0 + Staff.effects(c, office).research) * (0.5 if c.consulting else 1.0)
 
 func research_required():
 	return int(data.research.days) * 2
@@ -72,10 +92,16 @@ func advance_day(c):
 	if cost > 0 and not c.insolvent:
 		# Unaffordable research waits; it never creates debt.
 		if c.finance.spend("research", cost):
-			c.research_points = int(min(research_required(), c.research_points + (1 if c.consulting else 2)))
+			c.research_points = min(research_required(), c.research_points + 2.0 * research_speed(c))
 			if research_done(c):
 				c.research_active = false
 				c.reputation += int(data.research.reputation_reward)
+	if not c.insolvent:
+		Staff.advance_day(c, office)
+		if c.day % 30 == 0:
+			# Marketing builds awareness, which builds reputation.
+			c.reputation += int(Staff.effects(c, office).awareness + 0.5)
+			Staff.refresh_candidates(c, office)
 	c.cash_history.append(c.finance.cash)
 	if c.cash_history.size() > Company.HISTORY_LIMIT:
 		c.cash_history.pop_front()

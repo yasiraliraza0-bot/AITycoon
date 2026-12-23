@@ -1,7 +1,8 @@
 extends Reference
 # Cash in whole dollars. Cash can never go below zero.
 
-const CATEGORIES = ["revenue", "salaries", "rent", "operations", "research"]
+const CATEGORIES = ["revenue", "salaries", "rent", "operations", "research",
+	"maintenance", "hiring", "equipment"]
 
 var cash = 0
 var month = {}
@@ -38,4 +39,8 @@ func _record(category, amount):
 	total[category] += amount
 
 static func expenses_of(ledger):
-	return ledger["salaries"] + ledger["rent"] + ledger["operations"] + ledger["research"]
+	var sum = 0
+	for c in CATEGORIES:
+		if c != "revenue":
+			sum += ledger[c]
+	return sum

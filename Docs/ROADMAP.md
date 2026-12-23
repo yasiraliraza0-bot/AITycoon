@@ -24,6 +24,8 @@ Implemented; awaiting a manual playtest on the target hardware. Includes one sta
 **Exit criteria:** create a company, advance time, see predictable finance updates, and save/load without losing state.
 
 ## Phase 2 — Office and employees
+Implemented; awaiting manual playtest. Balance values live in `Data/office.json`. Rooms cannot yet be demolished or furniture moved.
+
 - Basic 2D office scene.
 - Employee data and role definitions.
 - Hiring, salaries, employee list, and detail view.
