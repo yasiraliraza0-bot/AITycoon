@@ -15,9 +15,18 @@ func check(ok, what):
 		failures += 1
 		print("FAIL: ", what)
 
+func _unlimit(cfg):
+	var t = cfg.tiers[0]
+	t.staff = 64
+	t.rooms = 8
+	t.level = 3
+	t.allows = cfg.rooms.keys()
+
 func _init():
 	var sim = Simulation.new()
 	var cfg = sim.office
+	# These checks cover room rules, so lift the starting tier's limits (tiers have their own test).
+	_unlimit(cfg)
 	var c = sim.new_company("Acme", "Ada", "normal")
 	check(Office.seats(c, cfg).size() == 2 and c.candidates.size() == 4, "start state")
 	check(sim.daily_costs(c).rent == 60 and sim.daily_costs(c).maintenance == 0, "Phase 1 costs unchanged")

@@ -25,3 +25,4 @@ var former = []
 var next_id = 1
 var batch = 0
 var loaded_version = 2
+var tier = 1

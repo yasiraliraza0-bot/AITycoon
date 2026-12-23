@@ -5,6 +5,7 @@ const Company = preload("res://Scripts/Companies/Company.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
+const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const DATA_PATH = "res://Data/economy.json"
 
 var data = {}
@@ -14,6 +15,7 @@ var office = {} # office and staff definitions
 func _init():
 	data = _load_json(DATA_PATH)
 	office = _load_json("res://Data/office.json")
+	office.tiers = _load_json("res://Data/office_tiers.json").tiers
 
 func _load_json(path):
 	var file = File.new()
@@ -51,9 +53,9 @@ func daily_costs(c):
 	var infra = max(0.5, 1.0 - 0.25 * effects.infrastructure)
 	return {
 		"salaries": salaries * percent / 100,
-		"rent": (int(data.rent_per_day) + Office.extra_rent(c, office)) * percent / 100,
+		"rent": (int(data.rent_per_day) + Office.extra_rent(c, office) + int(Tiers.current(c, office).rent)) * percent / 100,
 		"operations": int(round(int(data.operations_per_day) * percent / 100 * saved * infra)),
-		"maintenance": int(round(Office.upkeep(c, office) * saved * infra))
+		"maintenance": int(round((Office.upkeep(c, office) + int(Tiers.current(c, office).upkeep)) * saved * infra))
 	}
 
 # Developers and sales staff raise what consulting earns.

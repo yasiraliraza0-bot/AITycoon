@@ -1,6 +1,8 @@
 extends Reference
 # Office rules. Commands return "" on success or a message for the player.
 
+const Tiers = preload("res://Scripts/Office/Tiers.gd")
+
 static func starting_rooms(cfg):
 	var rooms = []
 	for i in int(cfg.slots):
@@ -66,6 +68,11 @@ static func upkeep(c, cfg):
 static func build(c, cfg, slot, type):
 	if c.rooms[slot] != null:
 		return "That space is already used."
+	var tier = Tiers.current(c, cfg)
+	if Tiers.rooms_built(c) >= int(tier.rooms):
+		return "No more space in this office. Move to a bigger one."
+	if not type in tier.allows:
+		return "That room needs a bigger office."
 	if not c.finance.spend("equipment", int(cfg.rooms[type].cost)):
 		return "Not enough cash."
 	c.rooms[slot] = _room(cfg, type)
@@ -79,6 +86,8 @@ static func expand(c, cfg, slot):
 	var room = c.rooms[slot]
 	if room == null or room.level >= int(cfg.max_level):
 		return "This room cannot be expanded."
+	if room.level >= int(Tiers.current(c, cfg).level):
+		return "Expanding further needs a bigger office."
 	if not c.finance.spend("equipment", expand_cost(c, cfg, slot)):
 		return "Not enough cash."
 	room.level += 1
