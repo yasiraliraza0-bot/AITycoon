@@ -7,6 +7,7 @@ const OfficePages = preload("res://Scripts/UI/OfficePages.gd")
 const StaffPages = preload("res://Scripts/UI/StaffPages.gd")
 const Finance = preload("res://Scripts/Finance/Finance.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
+const NEWS_PAGE_SIZE = 12
 
 static func build(page, root, game):
 	var c = game.company
@@ -129,11 +130,10 @@ static func _news(root, game):
 	var c = game.company
 	var news = game.sim.news
 	var feed = UI.card(root, "Industry news")
-	const PAGE_SIZE = 12
 	var total = news.published(c.day).size()
-	var pages = int(ceil(float(total) / PAGE_SIZE))
+	var pages = int(ceil(float(total) / NEWS_PAGE_SIZE))
 	var current_page = clamp(game.news_page, 0, max(0, pages - 1))
-	var items = news.latest(c.day, PAGE_SIZE, current_page * PAGE_SIZE)
+	var items = news.latest(c.day, NEWS_PAGE_SIZE, current_page * NEWS_PAGE_SIZE)
 	if items.empty():
 		feed.add_child(UI.note("Nothing has been published yet."))
 	for e in items:
@@ -151,5 +151,5 @@ static func _news(root, game):
 	for effect in effects:
 		var color = UI.GOOD if effect.multiplier >= 1.0 else UI.BAD
 		UI.line(v, _effect_text(effect), "next change " + Calendar.text(effect.next_change), color)
-		v.add_child(UI.note("Sources: " + ", ".join(effect.sources)))
+		v.add_child(UI.note("Sources: " + PoolStringArray(effect.sources).join(", ")))
 
