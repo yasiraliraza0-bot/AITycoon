@@ -2,12 +2,13 @@ extends Reference
 # Versioned JSON saves with validation and one backup.
 
 const Company = preload("res://Scripts/Companies/Company.gd")
+const Products = preload("res://Scripts/Products/Products.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
-const VERSION = 4 # 1 Phase 1, 2 Phase 2, 3 Phase 5 marketing or Phase 6 infrastructure, 4 unified
 const Office = preload("res://Scripts/Office/Office.gd")
 const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
+const VERSION = 4 # 1 Phase 1, 2 Phase 2, 3 Phase 5 marketing / Phase 6 infrastructure / Phase 4 products, 4 unified
 const MAX_NUMBER = 1000000000000.0
 const INFRASTRUCTURE_KEYS = ["components", "servers", "racks", "data_centers",
 	"cloud_payg_units", "cloud_contracts", "next_infra_id"]
@@ -24,7 +25,8 @@ func save(c):
 		"consulting": c.consulting, "insolvent": c.insolvent,
 		"cash_history": c.cash_history, "rooms": c.rooms, "upgrades": c.upgrades,
 		"condition": c.condition, "candidates": c.candidates, "former": c.former,
-		"next_id": c.next_id, "tier": c.tier, "batch": c.batch, "marketing": c.marketing}
+		"next_id": c.next_id, "tier": c.tier, "batch": c.batch,
+		"products": c.products, "marketing": c.marketing}
 	data.merge(Infrastructure.save_data(c), true)
 	var file = File.new()
 	var error = file.open(path + ".tmp", File.WRITE)
@@ -36,9 +38,12 @@ func save(c):
 	# Keep the old backup if the current file is damaged.
 	if _read(path) != null:
 		dir.copy(path, path + ".bak")
-		# Keep the Phase 1 file once, so upgrading can be undone.
-		if int(_read(path).loaded_version) == 1 and not File.new().file_exists(path + ".v1"):
+		# Keep the Phase 1 and 2 files once, so upgrading can be undone.
+		var before = int(_read(path).loaded_version)
+		if before == 1 and not File.new().file_exists(path + ".v1"):
 			dir.copy(path, path + ".v1")
+		if before == 2 and not File.new().file_exists(path + ".v2"):
+			dir.copy(path, path + ".v2")
 	error = dir.rename(path + ".tmp", path)
 	if error != OK:
 		return _fail("Could not replace the save file (error %d)." % error)
@@ -75,6 +80,9 @@ func _config():
 	file.close()
 	file.open("res://Data/office_tiers.json", File.READ)
 	cfg.tiers = parse_json(file.get_as_text()).tiers
+	file.close()
+	file.open("res://Data/Products/categories.json", File.READ)
+	cfg.products = parse_json(file.get_as_text())
 	file.close()
 	return cfg
 
@@ -117,13 +125,85 @@ func _rooms(list, cfg):
 			result.append(null)
 			continue
 		if typeof(room) != TYPE_DICTIONARY or not cfg.rooms.has(room.get("type")) \
-				or not _is_count(room.get("level")) or room.level < 1 or room.level > cfg.max_level \
-				or typeof(room.get("items")) != TYPE_ARRAY or room.items.size() != int(cfg.tiles_by_level[int(room.level) - 1]):
+					or not _is_count(room.get("level")) or room.level < 1 or room.level > cfg.max_level \
+					or typeof(room.get("items")) != TYPE_ARRAY or room.items.size() != int(cfg.tiles_by_level[int(room.level) - 1]):
 			return null
 		for item in room.items:
 			if typeof(item) != TYPE_STRING or (item != "" and not cfg.items.has(item)):
 				return null
 		result.append({"type": room.type, "level": int(room.level), "items": room.items})
+	return result
+
+func _products(list, pcfg, employees):
+	if typeof(list) != TYPE_ARRAY or list.size() > int(pcfg.products.max_products):
+		return null
+	var ids = {}
+	for e in employees:
+		ids[int(e.id)] = true
+	var result = []
+	for p in list:
+		if typeof(p) != TYPE_DICTIONARY:
+			return null
+		if typeof(p.get("name")) != TYPE_STRING or p.name.empty() or p.name.length() > 40:
+			return null
+		if not pcfg.products.categories.has(p.get("category")):
+			return null
+		if not (p.get("status") in Products.STATUS):
+			return null
+		if not (p.get("update") in ["", "quality", "fix"]):
+			return null
+		var v = p.get("version")
+		if typeof(v) != TYPE_ARRAY or v.size() != 3:
+			return null
+		var version = []
+		for n in v:
+			if not _is_count(n):
+				return null
+			version.append(int(n))
+		if typeof(p.get("assigned")) != TYPE_ARRAY:
+			return null
+		var assigned = []
+		for id in p.assigned:
+			if not _is_count(id):
+				return null
+			if not ids.has(int(id)):
+				push_warning("Save load: product %s lost an assigned employee." % p.name)
+			else:
+				assigned.append(int(id))
+		for key in ["id", "budget_per_day", "spent", "total_spent", "days_left", "price",
+				"customers", "enterprise", "op_unpaid", "revenue_last", "opex_last", "opex_month"]:
+			if not _is_count(p.get(key)):
+				return null
+		for key in ["dev_needed", "progress", "craft", "quality", "reliability", "satisfaction"]:
+			if not _is_number(p.get(key)):
+				return null
+		var launched = p.get("launched_day")
+		if not (typeof(launched) in [TYPE_INT, TYPE_REAL]) or launched < -1 or launched > 100000:
+			return null
+		if typeof(p.get("history")) != TYPE_ARRAY:
+			return null
+		var history = []
+		for h in p.history:
+			if typeof(h) != TYPE_DICTIONARY or not _is_count(h.get("day")) \
+						or typeof(h.get("version")) != TYPE_STRING or not _is_count(h.get("quality")) \
+						or not _is_count(h.get("reliability")) or typeof(h.get("note")) != TYPE_STRING:
+				return null
+			history.append({"day": int(h.day), "version": h.version,
+					"quality": int(h.quality), "reliability": int(h.reliability), "note": h.note})
+		result.append({"id": int(p.id), "name": p.name, "category": p.category,
+				"status": p.status, "version": version, "assigned": assigned,
+				"budget_per_day": int(p.budget_per_day), "dev_needed": int(p.dev_needed),
+				"progress": min(float(p.progress), float(p.dev_needed)),
+				"craft": float(p.craft), "spent": int(p.spent), "total_spent": int(p.total_spent),
+				"days_left": int(p.days_left), "update": p.update,
+				"quality": clamp(float(p.quality), 0.0, 100.0),
+				"reliability": clamp(float(p.reliability), 0.0, 100.0),
+				"price": int(p.price), "launched_day": int(p.launched_day),
+				"customers": int(p.customers), "enterprise": int(p.enterprise),
+				"satisfaction": clamp(float(p.satisfaction), 0.0, 100.0),
+				"op_unpaid": int(p.op_unpaid), "revenue_last": int(p.revenue_last),
+				"opex_last": int(p.opex_last), "opex_month": int(p.opex_month),
+				"history": history})
 	return result
 
 func _read(file_path):
@@ -166,8 +246,8 @@ func _read(file_path):
 		var former = _people(d.get("former"), cfg)
 		var rooms = _rooms(d.get("rooms"), cfg)
 		if c.employees == null or candidates == null or former == null or rooms == null \
-				or typeof(d.get("upgrades")) != TYPE_ARRAY or not _is_number(d.get("condition")) \
-				or not _is_count(d.get("next_id")) or not _is_count(d.get("batch")):
+					or typeof(d.get("upgrades")) != TYPE_ARRAY or not _is_number(d.get("condition")) \
+					or not _is_count(d.get("next_id")) or not _is_count(d.get("batch")):
 			return null
 		for key in d.upgrades:
 			if typeof(key) != TYPE_STRING or not cfg.upgrades.has(key):
@@ -187,11 +267,12 @@ func _read(file_path):
 		if typeof(d.get(ledger)) != TYPE_DICTIONARY:
 			return null
 		for category in c.finance.CATEGORIES:
-			# Phase 1 ledgers have no maintenance, hiring or equipment.
-			# Versions before 4 may predate the infrastructure, cloud and utilities
-			# categories (v3 marketing saves omit them; v3 infrastructure saves include them).
+			# Phase 1 ledgers have no maintenance, hiring or equipment. Versions
+			# before 4 may predate infrastructure/cloud/utilities (v3 marketing
+			# saves omit them; v3 infrastructure saves include them). Development
+			# was added with products, so pre-products saves of any version default it.
 			var fallback = null
-			if version == 1:
+			if version == 1 or category == "development":
 				fallback = 0
 			elif version < 4 and category in c.finance.INFRASTRUCTURE_CATEGORIES:
 				fallback = 0
@@ -239,6 +320,17 @@ func _read(file_path):
 		if error != "":
 			push_warning("Rejected save: %s" % error)
 			return null
+	# Phase 4: the product portfolio. Saves written before products existed
+	# (including version 3 marketing/infrastructure saves and pre-product
+	# version 4 saves) have no "products" field and load as an empty portfolio.
+	if not d.has("products"):
+		c.products = []
+	else:
+		var loaded_products = _products(d.products, cfg, c.employees)
+		if loaded_products == null:
+			push_warning("Rejected save: invalid products state")
+			return null
+		c.products = loaded_products
 	return c
 
 func _has_infrastructure_data(d):

@@ -8,6 +8,7 @@ const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const News = preload("res://Scripts/Simulation/News.gd")
+const Products = preload("res://Scripts/Products/Products.gd")
 const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
 const DATA_PATH = "res://Data/economy.json"
 
@@ -18,10 +19,13 @@ var hardware = {} # hardware, data-center and cloud definitions
 
 var news = News.new() # deterministic industry events (GDD section 14)
 
+var products = {} # product category definitions (Phase 4)
+
 func _init():
 	data = _load_json(DATA_PATH)
 	office = _load_json("res://Data/office.json")
 	office.tiers = _load_json("res://Data/office_tiers.json").tiers
+	products = _load_json("res://Data/Products/categories.json")
 	hardware = _load_json("res://Data/hardware.json")
 
 func _load_json(path):
@@ -72,11 +76,12 @@ func daily_costs(c):
 		"cloud": extra_cloud
 	}
 
-# Compute units a day used by research and by any future product system.
+# Compute units a day used by research, products and future systems.
 func compute_demand(c):
 	var demand = float(c.extra_compute_demand)
 	if c.research_active and not research_done(c):
 		demand += float(hardware.research_demand)
+	demand += float(Products.compute_demand(c, self))
 	return max(0.0, demand)
 
 # Developers and sales staff raise what consulting earns, and the market
@@ -137,12 +142,14 @@ func advance_day(c):
 				c.research_active = false
 				c.reputation += int(data.research.reputation_reward)
 	if not c.insolvent:
+		Products.advance_day(c, self)
 		Staff.advance_day(c, office)
 		Infrastructure.advance_day(c, hardware, compute_demand(c))
 		if c.day % 30 == 0:
 			# Marketing builds awareness, which builds reputation.
 			c.reputation += int(Staff.effects(c, office).awareness + 0.5)
 			Staff.refresh_candidates(c, office)
+			Products.monthly(c, self)
 	c.cash_history.append(c.finance.cash)
 	if c.cash_history.size() > Company.HISTORY_LIMIT:
 		c.cash_history.pop_front()

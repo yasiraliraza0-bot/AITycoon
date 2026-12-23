@@ -1,0 +1,244 @@
+extends Reference
+# The Products page: portfolio, the development workflow and product profiles.
+
+const UI = preload("res://Scripts/UI/UI.gd")
+const Products = preload("res://Scripts/Products/Products.gd")
+const Staff = preload("res://Scripts/Employees/Staff.gd")
+const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
+
+static func build(root, game):
+	var c = game.company
+	var p = Products.find(c, game.product_id)
+	if p != null:
+		_profile(root, game, p)
+		return
+	UI.tabs(root, game, "product_tab", ["Portfolio", "Develop"])
+	if game.product_tab == "Develop":
+		_develop(root, game)
+	else:
+		_portfolio(root, game)
+
+# --- portfolio ----------------------------------------------------------------
+
+static func _portfolio(root, game):
+	var c = game.company
+	var sim = game.sim
+	var v = UI.card(root, "Consulting services")
+	v.add_child(UI.note("Earn %s a day doing client work, more with developers and sales staff. Research runs at half speed while you consult." % UI.money(sim.consulting_rate(c))))
+	v.add_child(UI.button("Stop consulting" if c.consulting else "Start consulting", game, "toggle_consulting"))
+	_compute(root, game)
+	var shown = 0
+	for p in c.products:
+		if p.status == "discontinued":
+			continue
+		shown += 1
+		var card = UI.card(root, "%s — %s" % [p.name, sim.products.categories[p.category].label])
+		UI.line(card, "Status", "%s v%s" % [Products.status_text(p), Products.version_text(p)])
+		if p.status == "released":
+			UI.line(card, "Quality / reliability", "%d / %d" % [int(round(p.quality)), int(round(p.reliability))])
+			UI.line(card, "Customers", "%d (+%d enterprise contracts)" % [p.customers, p.enterprise])
+			UI.line(card, "Monthly revenue", UI.money(p.revenue_last), UI.GOOD if p.revenue_last >= p.opex_last else UI.BAD)
+			UI.line(card, "Operating cost", "%s a month" % UI.money(max(p.opex_last, p.opex_month)))
+		elif p.status in ["development", "testing", "ready"]:
+			UI.line(card, "Progress", "%d%%" % int(100.0 * p.progress / max(1, p.dev_needed)) if p.dev_needed > 0 else "—")
+		if p.update != "":
+			UI.line(card, "Work in progress", "Version update %d%%" % int(100.0 * p.progress / max(1, p.dev_needed)))
+		card.add_child(UI.button("Open", game, "show_product", [p.id]))
+	if shown == 0:
+		var none = UI.card(root, "Your products")
+		none.add_child(UI.note("None yet. Open the Develop tab to build your first product."))
+	var gone = []
+	for p in c.products:
+		if p.status == "discontinued":
+			gone.append(p)
+	if not gone.empty():
+		var past = UI.card(root, "Discontinued")
+		for p in gone:
+			UI.line(past, "%s v%s" % [p.name, Products.version_text(p)], "retired %s" % Calendar.text(p.history[p.history.size() - 1].day))
+
+static func _compute(root, game):
+	var c = game.company
+	var sim = game.sim
+	var capacity = Products.compute_capacity(c, sim)
+	var demand = Products.compute_demand(c, sim)
+	var total_demand = int(round(sim.compute_demand(c)))
+	var v = UI.card(root, "Computing capacity")
+	UI.line(v, "Capacity", "%d units" % capacity)
+	UI.line(v, "Product demand", "%d units" % demand)
+	if total_demand != demand:
+		UI.line(v, "Total demand (with research)", "%d units" % total_demand)
+	if capacity == 0:
+		v.add_child(UI.note("No computing yet. Add hosted servers or cloud capacity on the Infrastructure page."))
+	elif total_demand > capacity:
+		v.add_child(UI.note("Overloaded: development slows and released products lose reliability. Add servers or cloud capacity on the Infrastructure page."))
+
+# --- development workflow ------------------------------------------------------
+
+static func _develop(root, game):
+	_new_product(root, game)
+	for p in game.company.products:
+		if p.status == "draft":
+			_draft(root, game, p)
+		elif p.status == "development" or (p.status == "released" and p.update != ""):
+			_progress(root, game, p)
+		elif p.status == "testing":
+			_testing(root, game, p)
+		elif p.status == "ready":
+			_ready(root, game, p)
+
+static func _new_product(root, game):
+	var sim = game.sim
+	var v = UI.card(root, "Start a new product")
+	var input = LineEdit.new()
+	input.max_length = 40
+	input.text = game.product_name
+	input.placeholder_text = "Product name"
+	input.connect("text_changed", game, "set_field", ["product_name"])
+	v.add_child(input)
+	var keys = sim.products.categories.keys()
+	var opts = OptionButton.new()
+	for key in keys:
+		opts.add_item(sim.products.categories[key].label)
+	opts.selected = max(0, keys.find(game.product_category))
+	opts.connect("item_selected", game, "_on_product_category", [keys])
+	v.add_child(opts)
+	var key = keys[max(0, keys.find(game.product_category))]
+	var cat = sim.products.categories[key]
+	var missing = Products.requirement_text(c, sim, key)
+	if missing == "":
+		v.add_child(UI.note("%s %s" % [cat.blurb, _cost_note(cat)]))
+	else:
+		v.add_child(UI.note("%s cannot be built yet: %s." % [cat.label, missing]))
+	v.add_child(UI.command("Create draft", game, "create", []))
+
+static func _cost_note(cat):
+	var months = int(round(float(cat.dev_points) / 84.0 / 30.0))
+	return "Needs %d compute units, about %d months with a small team, %s a day to develop and %s a day to run." % [
+			int(cat.compute), max(1, months), UI.money(int(cat.dev_cost_per_day)), UI.money(int(cat.op_cost_per_day))]
+
+static func _draft(root, game, p):
+	var v = UI.card(root, "%s — draft" % p.name)
+	_team(root, game, p, v)
+	var h = UI.hbox(v)
+	var spin = _spin(game, "product_budget", int(game.sim.products.max_budget_per_day))
+	h.add_child(spin)
+	h.add_child(UI.command("Set budget", game, "set_budget", [p.id]))
+	v.add_child(UI.command("Begin development", game, "start_development", [p.id],
+			p.assigned.empty() or p.budget_per_day <= 0))
+	v.add_child(UI.note("Budget pays for speed; a reference budget is %s a day." % UI.money(int(game.sim.products.categories[p.category].dev_cost_per_day))))
+
+static func _progress(root, game, p):
+	var c = game.company
+	var sim = game.sim
+	var title = "%s — version update" % p.name if p.status == "released" else "%s — in development" % p.name
+	var v = UI.card(root, title)
+	var bar = ProgressBar.new()
+	bar.max_value = p.dev_needed
+	bar.value = p.progress
+	bar.percent_visible = false
+	bar.rect_min_size.y = 14
+	v.add_child(bar)
+	var days = int(ceil((p.dev_needed - p.progress) / max(0.01, Products.daily_points(c, game.sim, p))))
+	UI.line(v, "Progress", "%d%%, about %d days left" % [int(100.0 * p.progress / max(1, p.dev_needed)), days])
+	UI.line(v, "Team", "%d people, %s a day" % [p.assigned.size(), UI.money(p.budget_per_day)])
+	_team(root, game, p, v)
+
+static func _testing(root, game, p):
+	var v = UI.card(root, "%s — testing" % p.name)
+	UI.line(v, "Reliability", "%d%%, moving toward quality %d%%" % [int(round(p.reliability)), int(round(p.quality))])
+	UI.line(v, "Days of testing left", str(max(0, p.days_left)))
+
+static func _ready(root, game, p):
+	var v = UI.card(root, "%s — ready to launch" % p.name)
+	UI.line(v, "Quality", str(int(round(p.quality))))
+	UI.line(v, "Reliability", str(int(round(p.reliability))))
+	var h = UI.hbox(v)
+	var spin = _spin(game, "product_price", int(game.sim.products.max_price))
+	spin.min_value = 1
+	h.add_child(spin)
+	h.add_child(UI.command("Launch at this monthly price", game, "launch", [p.id]))
+	var cat = game.sim.products.categories[p.category]
+	v.add_child(UI.note("Customers compare the price with the usual %s a month for this market." % UI.money(int(cat.price_reference))))
+
+# --- profile ------------------------------------------------------------------
+
+static func _profile(root, game, p):
+	var c = game.company
+	var sim = game.sim
+	var cat = sim.products.categories[p.category]
+	var v = UI.card(root, "%s — %s" % [p.name, cat.label])
+	UI.line(v, "Status", "%s v%s" % [Products.status_text(p), Products.version_text(p)])
+	if p.launched_day >= 0:
+		UI.line(v, "Released", Calendar.text(p.launched_day))
+	if p.status in ["ready", "released", "discontinued"]:
+		UI.line(v, "Quality", str(int(round(p.quality))))
+		UI.line(v, "Reliability", str(int(round(p.reliability))))
+	if p.status == "released":
+		UI.line(v, "Customers", "%d (+%d enterprise contracts)" % [p.customers, p.enterprise])
+		UI.line(v, "Satisfaction", "%d%%" % int(round(p.satisfaction)))
+		UI.line(v, "Price", UI.money(p.price) + " a month")
+		UI.line(v, "Revenue last month", UI.money(p.revenue_last), UI.GOOD if p.revenue_last >= p.opex_last else UI.BAD)
+		UI.line(v, "Operating cost", "%s a day" % UI.money(int(cat.op_cost_per_day)))
+		var actions = UI.card(root, "Actions")
+		var busy = p.update != ""
+		actions.add_child(UI.command("Improve capabilities (new version)", game, "start_update", [p.id], busy or p.assigned.empty() or p.budget_per_day <= 0))
+		actions.add_child(UI.command("Fix reliability", game, "fix_reliability", [p.id], busy))
+		var sure = game.confirm_discontinue == p.id
+		actions.add_child(UI.button("Confirm discontinue" if sure else "Discontinue", game, "discontinue_product", [p.id]))
+		if busy:
+			actions.add_child(UI.note("A version update is in progress."))
+	if p.status == "released":
+		_team(root, game, p, v)
+	var history = UI.card(root, "Version history")
+	if p.history.empty():
+		history.add_child(UI.note("No releases yet."))
+	for entry in p.history:
+		UI.line(history, "%s v%s" % [Calendar.text(entry.day), entry.version],
+				"quality %d, reliability %d — %s" % [entry.quality, entry.reliability, entry.note])
+	v.add_child(UI.button("Back to the product list", game, "show_product", [-1]))
+
+# --- shared team block ----------------------------------------------------------
+
+static func _team(root, game, p, v):
+	var c = game.company
+	var sim = game.sim
+	var names = []
+	for id in p.assigned:
+		var e = Staff.find(c.employees, id)
+		if e != null:
+			names.append(e.name)
+	v.add_child(UI.note("Team: %s" % (PoolStringArray(names).join(", ") if not names.empty() else "no one assigned yet.")))
+	var free = []
+	for e in c.employees:
+		if e.id == 0:
+			continue
+		var taken = false
+		for other in c.products:
+			if other != p and e.id in other.assigned:
+				taken = true
+		if not taken and not e.id in p.assigned:
+			free.append(e)
+	if not free.empty():
+		var add = UI.card(root, "Available staff")
+		for e in free:
+			var h = UI.hbox(add)
+			h.add_child(UI.clipped("%s, %s" % [e.name, sim.office.roles[e.role].label]))
+			h.add_child(UI.command("Assign", game, "assign_dev", [p.id, e.id]))
+	if not p.assigned.empty():
+		var remove = UI.card(v, "Assigned staff")
+		for id in p.assigned:
+			var e = Staff.find(c.employees, id)
+			if e == null:
+				continue
+			var h = UI.hbox(remove)
+			h.add_child(UI.clipped("%s, %s" % [e.name, sim.office.roles[e.role].label]))
+			h.add_child(UI.command("Remove", game, "unassign_dev", [p.id, e.id]))
+
+static func _spin(game, property, maximum):
+	var spin = SpinBox.new()
+	spin.min_value = 0
+	spin.max_value = max(1, maximum)
+	spin.step = 10 if property == "product_budget" else 1
+	spin.value = game.get(property)
+	spin.connect("value_changed", game, "set_field", [property])
+	return spin

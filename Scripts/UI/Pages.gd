@@ -6,6 +6,7 @@ const LineChart = preload("res://Scripts/UI/LineChart.gd")
 const OfficePages = preload("res://Scripts/UI/OfficePages.gd")
 const StaffPages = preload("res://Scripts/UI/StaffPages.gd")
 const InfrastructurePages = preload("res://Scripts/UI/InfrastructurePages.gd")
+const ProductPages = preload("res://Scripts/UI/ProductPages.gd")
 const Finance = preload("res://Scripts/Finance/Finance.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
@@ -28,10 +29,7 @@ static func build(page, root, game):
 		"Research":
 			_research(root, game)
 		"Products":
-			var v = UI.card(root, "Consulting services")
-			v.add_child(UI.note("Earn %s a day doing client work, more with developers and sales staff. Research runs at half speed while you consult.%s" % [UI.money(sim.consulting_rate(c)), _boost_note(sim, c)]))
-			v.add_child(UI.button("Stop consulting" if c.consulting else "Start consulting", game, "toggle_consulting"))
-			UI.card(root, "Your products").add_child(UI.note("No products yet. Product development is planned for Phase 4."))
+			ProductPages.build(root, game)
 		"Office":
 			OfficePages.build(root, game)
 		"Market":
