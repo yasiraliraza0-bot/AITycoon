@@ -32,6 +32,7 @@ AI-Tycoon/
 │   ├── Products/
 │   ├── Employees/
 │   ├── Finance/
+│   ├── Infrastructure/
 │   └── UI/
 ├── Data/
 │   ├── Technologies/
@@ -78,3 +79,4 @@ The UI issues commands and renders results; it is not the authority for game rul
 ## 10. Save format versions
 - 1: Phase 1.
 - 2: adds rooms, upgrades, condition, staff, candidates and hiring/equipment/maintenance ledgers. Version 1 saves migrate on load, and the first overwrite keeps a `.v1` copy. Phase 1 builds cannot read version 2.
+- 3: adds hardware inventory, servers, racks, data centers, cloud contracts/on-demand units, and the `infrastructure`, `cloud` and `utilities` ledger categories. Version 1 and 2 saves migrate on load with empty infrastructure and zeroed new ledger categories; module details are in `Docs/INFRASTRUCTURE.md`.

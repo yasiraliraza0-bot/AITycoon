@@ -5,6 +5,7 @@ const UI = preload("res://Scripts/UI/UI.gd")
 const LineChart = preload("res://Scripts/UI/LineChart.gd")
 const OfficePages = preload("res://Scripts/UI/OfficePages.gd")
 const StaffPages = preload("res://Scripts/UI/StaffPages.gd")
+const InfrastructurePages = preload("res://Scripts/UI/InfrastructurePages.gd")
 const Finance = preload("res://Scripts/Finance/Finance.gd")
 
 static func build(page, root, game):
@@ -39,6 +40,8 @@ static func build(page, root, game):
 			_ledger(row, "This month", c.finance.month)
 			_ledger(row, "Since founding", c.finance.total)
 			_chart(root, c)
+		"Infrastructure":
+			InfrastructurePages.build(root, game)
 
 static func _daily_expenses(sim, c):
 	var total = sim.daily_research_cost(c)
@@ -57,8 +60,10 @@ static func _chart(root, c):
 static func _ledger(row, title, ledger):
 	var v = UI.card(row, title)
 	UI.line(v, "Revenue", UI.money(ledger.revenue), UI.GOOD)
-	for key in ["salaries", "rent", "operations", "maintenance", "research", "hiring", "equipment"]:
-		UI.line(v, key.capitalize(), UI.money(ledger[key]))
+	for key in Finance.CATEGORIES:
+		if key == "revenue":
+			continue
+		UI.line(v, Finance.label(key), UI.money(ledger[key]))
 	var net = ledger.revenue - Finance.expenses_of(ledger)
 	UI.line(v, "Net result", UI.money(net), UI.GOOD if net >= 0 else UI.BAD)
 

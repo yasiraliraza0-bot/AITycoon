@@ -2,7 +2,15 @@ extends Reference
 # Cash in whole dollars. Cash can never go below zero.
 
 const CATEGORIES = ["revenue", "salaries", "rent", "operations", "research",
-	"maintenance", "hiring", "equipment"]
+	"maintenance", "hiring", "equipment", "infrastructure", "cloud", "utilities"]
+# Added in save version 3; older saves default these to zero.
+const INFRASTRUCTURE_CATEGORIES = ["infrastructure", "cloud", "utilities"]
+const LABELS = {
+	"salaries": "Salaries", "rent": "Rent", "operations": "Operations", "research": "Research",
+	"maintenance": "Maintenance", "hiring": "Hiring", "equipment": "Equipment",
+	"infrastructure": "Hardware and construction", "cloud": "Cloud services",
+	"utilities": "Electricity and cooling", "revenue": "Revenue"
+}
 
 var cash = 0
 var month = {}
@@ -37,6 +45,9 @@ func start_month():
 func _record(category, amount):
 	month[category] += amount
 	total[category] += amount
+
+static func label(category):
+	return str(LABELS.get(category, str(category).capitalize()))
 
 static func expenses_of(ledger):
 	var sum = 0

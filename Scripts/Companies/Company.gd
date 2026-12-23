@@ -24,5 +24,14 @@ var candidates = []
 var former = []
 var next_id = 1
 var batch = 0
-var loaded_version = 2
+var loaded_version = 3
 var tier = 1
+# Phase 6 hardware and infrastructure (see Docs/INFRASTRUCTURE.md)
+var components = {} # spare components: component id -> count
+var servers = [] # owned servers: {id, model, rack, components, installed_day, condition}
+var racks = [] # owned racks: {id, model, location}
+var data_centers = [] # owned data centers: {id, model, level}
+var cloud_payg_units = 0
+var cloud_contracts = [] # active contract ids
+var next_infra_id = 1
+var extra_compute_demand = 0.0 # public hook for future products/markets (compute units a day)

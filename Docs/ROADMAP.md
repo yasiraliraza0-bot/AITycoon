@@ -65,12 +65,19 @@ Eight tiers implemented (`Data/office_tiers.json`). Upper tiers need product rev
 **Exit criteria:** player and competitors influence shared markets, and major changes are understandable.
 
 ## Phase 6 — Infrastructure and finance expansion
-- Hardware inventory and upgrades.
-- Cloud rental and capacity.
-- Infrastructure operating costs.
-- Investment offers and equity.
-- Loans and repayment.
-- Partnerships and acquisitions in later sub-phases.
+### Infrastructure (implemented, awaiting manual playtest)
+- [x] Hardware inventory and upgrades (`Data/hardware.json`, `Scripts/Infrastructure/Infrastructure.gd`).
+- [x] Server management: racks, placement, power/cooling limits, wear, repair and decommissioning.
+- [x] Historical hardware catalogue with release dates from January 2014 onward.
+- [x] Cloud rental and capacity: reserved contracts and metered on-demand units.
+- [x] Data centers with construction, expansion and operating limits.
+- [x] Infrastructure operating costs and new finance ledger categories.
+- [x] Infrastructure UI pages and save format version 3 (v1/v2 migration).
+- [ ] Investment offers and equity.
+- [ ] Loans and repayment.
+- [ ] Partnerships and acquisitions in later sub-phases.
+
+See `Docs/INFRASTRUCTURE.md`. The remaining Phase 6 funding items are still pending, so the phase is not complete.
 
 **Exit criteria:** infrastructure and funding choices create meaningful trade-offs reflected in finances.
 

@@ -2,7 +2,8 @@ extends Reference
 # Versioned JSON saves with validation and one backup.
 
 const Company = preload("res://Scripts/Companies/Company.gd")
-const VERSION = 2 # 1 was Phase 1
+const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
+const VERSION = 3 # 1 was Phase 1, 2 added office/employees, 3 adds hardware/infrastructure
 const Office = preload("res://Scripts/Office/Office.gd")
 const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
@@ -21,6 +22,7 @@ func save(c):
 		"cash_history": c.cash_history, "rooms": c.rooms, "upgrades": c.upgrades,
 		"condition": c.condition, "candidates": c.candidates, "former": c.former,
 		"next_id": c.next_id, "tier": c.tier, "batch": c.batch}
+	data.merge(Infrastructure.save_data(c), true)
 	var file = File.new()
 	var error = file.open(path + ".tmp", File.WRITE)
 	if error != OK:
@@ -72,6 +74,15 @@ func _config():
 	cfg.tiers = parse_json(file.get_as_text()).tiers
 	file.close()
 	return cfg
+
+func _hardware_config():
+	var file = File.new()
+	if file.open("res://Data/hardware.json", File.READ) != OK:
+		push_error("Cannot open Data/hardware.json for save validation.")
+		return {}
+	var hw = parse_json(file.get_as_text())
+	file.close()
+	return hw if typeof(hw) == TYPE_DICTIONARY else {}
 
 func _people(list, cfg):
 	if typeof(list) != TYPE_ARRAY:
@@ -127,7 +138,7 @@ func _read(file_path):
 		if not _is_count(d.get(key)):
 			return null
 	var version = int(d.version)
-	if not version in [1, VERSION] or d.day > 100000 or not _is_number(d.get("research_points")):
+	if not version in [1, 2, VERSION] or d.day > 100000 or not _is_number(d.get("research_points")):
 		return null
 	for key in ["name", "founder", "difficulty"]:
 		if typeof(d.get(key)) != TYPE_STRING or d[key].empty():
@@ -174,7 +185,13 @@ func _read(file_path):
 			return null
 		for category in c.finance.CATEGORIES:
 			# Phase 1 ledgers have no maintenance, hiring or equipment.
-			var value = d[ledger].get(category, 0 if version == 1 else null)
+			# Version 1 and 2 ledgers have no infrastructure, cloud or utilities.
+			var fallback = null
+			if version == 1:
+				fallback = 0
+			elif version < 3 and category in c.finance.INFRASTRUCTURE_CATEGORIES:
+				fallback = 0
+			var value = d[ledger].get(category, fallback)
 			if not _is_count(value):
 				return null
 			c.finance.get(ledger)[category] = int(value)
@@ -194,4 +211,10 @@ func _read(file_path):
 		c.tier = int(d.tier)
 	else:
 		c.tier = Tiers.fitting(c, cfg)
+	# Version 3 adds hardware, data centers and cloud state.
+	if version >= 3:
+		var error = Infrastructure.load_data(c, d, _hardware_config())
+		if error != "":
+			push_warning("Rejected save: %s" % error)
+			return null
 	return c
