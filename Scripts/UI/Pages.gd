@@ -6,6 +6,7 @@ const LineChart = preload("res://Scripts/UI/LineChart.gd")
 const OfficePages = preload("res://Scripts/UI/OfficePages.gd")
 const StaffPages = preload("res://Scripts/UI/StaffPages.gd")
 const Finance = preload("res://Scripts/Finance/Finance.gd")
+const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 
 static func build(page, root, game):
 	var c = game.company
@@ -19,19 +20,22 @@ static func build(page, root, game):
 			UI.stat(row, "Reputation", str(c.reputation))
 			UI.stat(row, "Employees", str(c.employees.size()))
 			_chart(root, c)
+			_news_brief(root, game)
 			_research(root, game)
 		"Research":
 			_research(root, game)
 		"Products":
 			var v = UI.card(root, "Consulting services")
-			v.add_child(UI.note("Earn %s a day doing client work, more with developers and sales staff. Research runs at half speed while you consult." % UI.money(int(sim.data.consulting_revenue_per_day))))
+			v.add_child(UI.note("Earn %s a day doing client work, more with developers and sales staff. Research runs at half speed while you consult.%s" % [UI.money(sim.consulting_rate(c)), _boost_note(sim, c)]))
 			v.add_child(UI.button("Stop consulting" if c.consulting else "Start consulting", game, "toggle_consulting"))
 			UI.card(root, "Your products").add_child(UI.note("No products yet. Product development is planned for Phase 4."))
 		"Office":
 			OfficePages.build(root, game)
 		"Market":
 			var v = UI.card(root, "The industry in 2014–2016")
-			v.add_child(UI.note("Machine learning, neural networks, computer vision and early deep-learning applications lead the field. Competitors and demand are planned for Phase 5."))
+			v.add_child(UI.note("Machine learning, neural networks, computer vision and early deep-learning applications lead the field. Competitors and demand are planned for Phase 5. The News page follows industry events as they happen."))
+		"News":
+			_news(root, game)
 		"Employees":
 			StaffPages.build(root, game)
 		"Finance":
@@ -77,8 +81,67 @@ static func _research(root, game):
 	if sim.research_done(c):
 		v.add_child(UI.note("Complete. Your reputation rose by %d." % int(info.reputation_reward)))
 		return
-	var text = "%s a day. Speed %d%%, about %d days left." % [UI.money(int(info.cost_per_day)), int(round(100 * sim.research_speed(c))), int(ceil((sim.research_required() - c.research_points) / (2.0 * sim.research_speed(c))))]
-	if c.research_active and c.finance.cash < int(info.cost_per_day):
+	var cost = sim.research_cost_today(c)
+	var text = "%s a day. Speed %d%%, about %d days left." % [UI.money(cost), int(round(100 * sim.research_speed(c))), int(ceil((sim.research_required() - c.research_points) / (2.0 * sim.research_speed(c))))]
+	if c.research_active and c.finance.cash < cost:
 		text = "Waiting: not enough cash to fund research."
 	v.add_child(UI.note(text))
 	v.add_child(UI.button("Pause research" if c.research_active else "Start research", game, "toggle_research"))
+
+# One-line market note for pages that show consulting or research rates.
+static func _boost_note(sim, c):
+	var text = ""
+	var effects = sim.news.active_effects(c.day)
+	if effects.empty():
+		return text
+	text += " Industry effects: "
+	for i in effects.size():
+		if i > 0:
+			text += ", "
+		text += _effect_text(effects[i])
+	text += "."
+	return text
+
+static func _effect_text(effect):
+	var change = int(round(100 * (effect.multiplier - 1.0)))
+	var label = "Consulting demand" if effect.kind == "consulting_demand" else "Research cost"
+	return "%s %s%d%%" % [label, "+" if change >= 0 else "", change]
+
+# The Dashboard's compact view of the news.
+static func _news_brief(root, game):
+	var c = game.company
+	var items = game.sim.news.latest(c.day, 1)
+	var v = UI.card(root, "Latest industry news")
+	if items.empty():
+		v.add_child(UI.note("Advance time to follow the industry."))
+		return
+	v.add_child(UI.label("%s — %s" % [Calendar.text(items[0].day), items[0].headline], 0, null, true))
+	var effects = game.sim.news.active_effects(c.day)
+	if not effects.empty():
+		var note = "Active: "
+		for i in effects.size():
+			if i > 0:
+				note += ", "
+			note += _effect_text(effects[i]) + " (until %s)" % Calendar.text(effects[i].until)
+		v.add_child(UI.note(note))
+
+static func _news(root, game):
+	var c = game.company
+	var news = game.sim.news
+	var feed = UI.card(root, "Industry news")
+	var items = news.latest(c.day, 12)
+	if items.empty():
+		feed.add_child(UI.note("Nothing has been published yet."))
+	for e in items:
+		feed.add_child(UI.label("%s — %s" % [Calendar.text(e.day), e.headline], 0, null, true))
+		feed.add_child(UI.note(e.text))
+	var v = UI.card(root, "Active industry effects")
+	var effects = news.active_effects(c.day)
+	if effects.empty():
+		v.add_child(UI.note("No industry-wide effects are active today."))
+	for effect in effects:
+		var color = UI.GOOD if effect.multiplier >= 1.0 else UI.BAD
+		UI.line(v, _effect_text(effect), "until " + Calendar.text(effect.until), color)
+	if items.size() >= 12:
+		v.add_child(UI.note("Older headlines are trimmed to keep this page light."))
+
