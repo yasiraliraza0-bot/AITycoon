@@ -25,12 +25,38 @@ func published(day):
 	return result
 
 # The newest published events, newest first.
-func latest(day, count):
+func latest(day, count, offset = 0):
 	var p = published(day)
-	var n = min(count, p.size())
+	var start = max(0, offset)
+	var n = min(max(0, count), max(0, p.size() - start))
 	if n <= 0:
 		return []
-	return p.slice(0, n - 1) # Godot 3 slice end is inclusive
+	return p.slice(start, start + n - 1) # Godot 3 slice end is inclusive
+
+# One row per effect kind. The multiplier is the actual combined value.
+# next_change is the first expiry, when the combined value may change.
+func active_effect_groups(day):
+	var groups = {}
+	for e in events:
+		var effect = e.effect
+		if effect == null or e.day > day or day >= e.day + effect.days:
+			continue
+		var expiry = e.day + effect.days - 1
+		if not groups.has(effect.kind):
+			groups[effect.kind] = {
+				"kind": effect.kind, "multiplier": 1.0,
+				"next_change": expiry, "sources": []
+			}
+		var group = groups[effect.kind]
+		group.multiplier *= effect.multiplier
+		group.next_change = min(group.next_change, expiry)
+		group.sources.append(e.headline)
+	var result = []
+	for kind in groups:
+		var group = groups[kind]
+		group.multiplier = clamp(group.multiplier, MIN_MULTIPLIER, MAX_MULTIPLIER)
+		result.append(group)
+	return result
 
 # Effects active on 'day', for the News page.
 func active_effects(day):

@@ -16,6 +16,7 @@ var clock = TimeManager.new()
 var company
 var sim
 var page = "Dashboard"
+var news_page = 0
 var office_tab = "My office"
 var staff_tab = "Directory"
 var slot = 1

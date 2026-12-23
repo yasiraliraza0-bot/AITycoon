@@ -7,6 +7,7 @@ const OfficePages = preload("res://Scripts/UI/OfficePages.gd")
 const StaffPages = preload("res://Scripts/UI/StaffPages.gd")
 const Finance = preload("res://Scripts/Finance/Finance.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
+const NEWS_PAGE_SIZE = 12
 
 static func build(page, root, game):
 	var c = game.company
@@ -91,7 +92,7 @@ static func _research(root, game):
 # One-line market note for pages that show consulting or research rates.
 static func _boost_note(sim, c):
 	var text = ""
-	var effects = sim.news.active_effects(c.day)
+	var effects = sim.news.active_effect_groups(c.day)
 	if effects.empty():
 		return text
 	text += " Industry effects: "
@@ -116,32 +117,39 @@ static func _news_brief(root, game):
 		v.add_child(UI.note("Advance time to follow the industry."))
 		return
 	v.add_child(UI.label("%s — %s" % [Calendar.text(items[0].day), items[0].headline], 0, null, true))
-	var effects = game.sim.news.active_effects(c.day)
+	var effects = game.sim.news.active_effect_groups(c.day)
 	if not effects.empty():
-		var note = "Active: "
+		var note = "Combined active effects: "
 		for i in effects.size():
 			if i > 0:
 				note += ", "
-			note += _effect_text(effects[i]) + " (until %s)" % Calendar.text(effects[i].until)
+			note += _effect_text(effects[i]) + " (next change %s)" % Calendar.text(effects[i].next_change)
 		v.add_child(UI.note(note))
 
 static func _news(root, game):
 	var c = game.company
 	var news = game.sim.news
 	var feed = UI.card(root, "Industry news")
-	var items = news.latest(c.day, 12)
+	var total = news.published(c.day).size()
+	var pages = int(ceil(float(total) / NEWS_PAGE_SIZE))
+	var current_page = clamp(game.news_page, 0, max(0, pages - 1))
+	var items = news.latest(c.day, NEWS_PAGE_SIZE, current_page * NEWS_PAGE_SIZE)
 	if items.empty():
 		feed.add_child(UI.note("Nothing has been published yet."))
 	for e in items:
 		feed.add_child(UI.label("%s — %s" % [Calendar.text(e.day), e.headline], 0, null, true))
 		feed.add_child(UI.note(e.text))
-	var v = UI.card(root, "Active industry effects")
-	var effects = news.active_effects(c.day)
+	if pages > 1:
+		var controls = UI.hbox(feed, 8)
+		controls.add_child(UI.button("Newer", game, "set_view", ["news_page", max(0, current_page - 1)]))
+		controls.add_child(UI.label("Page %d of %d" % [current_page + 1, pages], 0, UI.MUTED))
+		controls.add_child(UI.button("Older", game, "set_view", ["news_page", min(pages - 1, current_page + 1)]))
+	var v = UI.card(root, "Combined active industry effects")
+	var effects = news.active_effect_groups(c.day)
 	if effects.empty():
 		v.add_child(UI.note("No industry-wide effects are active today."))
 	for effect in effects:
 		var color = UI.GOOD if effect.multiplier >= 1.0 else UI.BAD
-		UI.line(v, _effect_text(effect), "until " + Calendar.text(effect.until), color)
-	if items.size() >= 12:
-		v.add_child(UI.note("Older headlines are trimmed to keep this page light."))
+		UI.line(v, _effect_text(effect), "next change " + Calendar.text(effect.next_change), color)
+		v.add_child(UI.note("Sources: " + PoolStringArray(effect.sources).join(", ")))
 

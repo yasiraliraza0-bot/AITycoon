@@ -39,7 +39,7 @@
 			"day": 577,
 			"category": "hardware",
 			"headline": "GPU supplies tighten as labs expand",
-			"text": "Research groups order computing hardware faster than fabs can ship it. Dealer prices climb and delivery windows stretch.",
+			"text": "Research groups compete for limited compute capacity. Securing enough compute time pushes research budgets higher and delays experiments.",
 			"effect": {"kind": "research_cost", "multiplier": 1.25, "days": 90}
 		},
 		{
@@ -88,7 +88,7 @@
 			"day": 1400,
 			"category": "hardware",
 			"headline": "Accelerator shortage hits research labs",
-			"text": "A wave of large training runs empties distributor stock. Research budgets go further on paper than in practice.",
+			"text": "A wave of large training runs tightens access to compute. Research teams must reserve more budget for the capacity their experiments need.",
 			"effect": {"kind": "research_cost", "multiplier": 1.3, "days": 120}
 		},
 		{
@@ -137,7 +137,7 @@
 			"day": 2616,
 			"category": "hardware",
 			"headline": "Accelerator prices spike worldwide",
-			"text": "Demand outstrips supply and waiting lists appear for high-end training chips. Build plans and upgrade plans are both repriced.",
+			"text": "Demand outstrips supply and waiting lists appear for high-end training capacity. Research teams must budget more to secure the compute their projects require.",
 			"effect": {"kind": "research_cost", "multiplier": 1.5, "days": 180}
 		},
 		{
