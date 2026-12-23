@@ -100,12 +100,18 @@ static func _valid_pr_option(option):
 static func _valid_pr(item):
 	if typeof(item) != TYPE_DICTIONARY:
 		return false
-	for key in ["id", "title", "body", "resolution"]:
+	for key in ["id", "title", "body"]:
 		if typeof(item.get(key)) != TYPE_STRING or str(item[key]).strip_edges().empty():
 			return false
+	if typeof(item.get("resolution")) != TYPE_STRING:
+		return false
 	if typeof(item.get("day")) != TYPE_INT or item.day < 0 or item.day > 1000000000:
 		return false
 	if typeof(item.get("resolved")) != TYPE_BOOL or typeof(item.get("options")) != TYPE_ARRAY:
+		return false
+	if item.resolved and item.resolution.strip_edges().empty():
+		return false
+	if not item.resolved and not item.resolution.empty():
 		return false
 	if item.options.empty() or item.options.size() > 10:
 		return false
