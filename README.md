@@ -1,2 +1,46 @@
-# AITycoon
-A historical AI industry business simulation game built with Godot 3.5.
+# AI Tycoon
+
+A historical AI-industry business simulation game built with **Godot 3.5**.
+
+You start a small AI company in **January 2014** with limited funding, a small office, and a few employees. Research technologies, build AI products, hire specialists, manage infrastructure, compete with fictional industry rivals, and shape an alternate history of the AI industry.
+
+## Project status
+
+**Pre-production / design phase.** The simulation design and technical architecture are being documented before implementation. Features described in the design documents are planned, not yet implemented.
+
+## Design pillars
+
+- **Historical foundation:** technology milestones follow real-world eras, beginning in 2014.
+- **Alternate history:** the player's decisions and competitor strategies can change how the industry develops.
+- **Deep management:** research, employees, products, finance, infrastructure, customers, and competition affect one another.
+- **Living industry:** fictional parody-inspired companies make their own strategic decisions.
+- **Readable simulation:** detailed dashboards and an interactive office, with clear explanations of costs and outcomes.
+
+## Technology and performance
+
+- Engine: Godot 3.5 stable
+- Language: GDScript compatible with Godot 3.5
+- Initial target: lightweight 2D desktop game
+- Performance target: modest integrated graphics and 8 GB RAM
+- Prefer event-driven / scheduled simulation updates over expensive per-frame calculations.
+
+## Documentation
+
+- [Game Design Document](Docs/GDD.md)
+- [Technical Architecture](Docs/ARCHITECTURE.md)
+- [Development Roadmap](Docs/ROADMAP.md)
+- [AI coding-agent instructions](AGENTS.md)
+- [Claude instructions](CLAUDE.md)
+- [Contribution workflow](CONTRIBUTING.md)
+
+## Collaboration
+
+GitHub is the source of truth. Keep changes focused, use feature branches for substantial work, and avoid having multiple agents edit the same files simultaneously. Read the design and architecture documents before implementing features.
+
+## Getting started
+
+Once the Godot project files are added, open the repository folder in **Godot 3.5 stable** using the Project Manager. Do not create a Godot 4 project or use Godot 4-only APIs.
+
+## License
+
+No open-source license has been selected yet. All rights are reserved by the repository owner unless a license is added.
