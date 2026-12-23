@@ -4,6 +4,8 @@ extends Control
 const UI = preload("res://Scripts/UI/UI.gd")
 const Pages = preload("res://Scripts/UI/Pages.gd")
 const TimeManager = preload("res://Scripts/Managers/TimeManager.gd")
+const Office = preload("res://Scripts/Office/Office.gd")
+const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const PAGES = ["Dashboard", "Office", "Research", "Products", "Market", "Employees", "Finance"]
 const SPEEDS = [0, 1, 2, 5]
@@ -12,6 +14,13 @@ var clock = TimeManager.new()
 var company
 var sim
 var page = "Dashboard"
+var office_tab = "Floor"
+var staff_tab = "Directory"
+var slot = 1
+var tool_item = "desk"
+var profile_id = -1
+var confirm_fire = -1
+var message = ""
 var nav = {}
 var speed_buttons = {}
 var date_label
@@ -84,11 +93,15 @@ func show_page(n):
 	page = n
 	for key in nav:
 		nav[key].pressed = key == n
+	message = ""
 	refresh()
-	scroll.scroll_vertical = 0
+	scroll.set_deferred("scroll_vertical", 0)
 
 # Rebuilt only on a day tick or a command, never per frame.
 func refresh():
+	var offset = scroll.scroll_vertical
+	status.text = message
+	status.add_color_override("font_color", UI.MUTED)
 	date_label.text = Calendar.text(company.day)
 	cash_label.text = UI.money(company.finance.cash)
 	if company.insolvent:
@@ -99,6 +112,7 @@ func refresh():
 		content.queue_free()
 	content = UI.vbox(scroll, 14)
 	Pages.build(page, content, self)
+	scroll.set_deferred("scroll_vertical", offset)
 
 func _on_day():
 	sim.advance_day(company)
@@ -106,7 +120,9 @@ func _on_day():
 		clock.set_speed(0)
 	if GameManager.autosave and company.day % 30 == 0:
 		_on_save()
-	refresh()
+	# Do not rebuild under the pointer in the middle of a click.
+	if not Input.is_mouse_button_pressed(BUTTON_LEFT):
+		refresh()
 
 func _on_speed(speed):
 	if company.insolvent and speed > 0:
@@ -123,8 +139,52 @@ func toggle_consulting():
 	company.consulting = not company.consulting
 	refresh()
 
+# Runs an Office or Staff rule and shows why it failed, if it did.
+func run(command, args):
+	var staff_commands = ["hire", "fire", "search", "give_raise", "assign"]
+	var target = Staff if command in staff_commands else Office
+	message = target.callv(command, [company, sim.office] + args)
+	confirm_fire = -1
+	refresh()
+
+func set_view(property, value):
+	set(property, value)
+	message = ""
+	confirm_fire = -1
+	refresh()
+
+func set_tool(key):
+	set_view("tool_item", key)
+
+func select_room(index):
+	set_view("slot", index)
+
+func click_tile(index, tile):
+	if company.insolvent:
+		return
+	match tool_item:
+		"remove":
+			run("remove", [index, tile])
+		"upgrade":
+			run("upgrade_desk", [index, tile])
+		_:
+			run("place", [index, tile, tool_item])
+
+func show_profile(id):
+	set_view("profile_id", id)
+	scroll.set_deferred("scroll_vertical", 0)
+
+func dismiss(id):
+	if confirm_fire == id:
+		run("fire", [id])
+	else:
+		confirm_fire = id
+		message = "Press again to confirm the dismissal."
+		refresh()
+
 func _on_save():
-	status.text = "Game saved." if GameManager.save_game() else GameManager.saves.last_error
+	message = "Game saved." if GameManager.save_game() else GameManager.saves.last_error
+	status.text = message
 
 func _on_menu():
 	clock.set_speed(0)

@@ -118,3 +118,42 @@ static func money(value):
 		digits = digits.insert(i, ",")
 		i -= 3
 	return ("-$" if value < 0 else "$") + digits
+
+static func grid(parent, columns):
+	var g = GridContainer.new()
+	g.columns = columns
+	g.add_constant_override("hseparation", 8)
+	g.add_constant_override("vseparation", 8)
+	parent.add_child(g)
+	return g
+
+static func toggle(text, target, method, args, on):
+	var b = button(text, target, method, args)
+	b.toggle_mode = true
+	b.pressed = on
+	return b
+
+# A button that runs a game command through Game.run().
+static func command(text, game, name, args, disabled = false):
+	var b = button(text, game, "run", [name, args])
+	b.disabled = disabled or game.company.insolvent
+	return b
+
+static func tabs(parent, game, property, names):
+	var h = hbox(parent, 8)
+	for n in names:
+		h.add_child(toggle(n, game, "set_view", [property, n], game.get(property) == n))
+
+static func stat(row, title, value):
+	card(row, title).add_child(label(value, 24, null, true))
+
+static func clipped(text):
+	var l = label(text)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.clip_text = true
+	return l
+
+static func line(parent, left, right, color = null):
+	var h = hbox(parent)
+	h.add_child(clipped(left))
+	h.add_child(label(right, 0, color))

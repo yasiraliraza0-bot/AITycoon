@@ -74,3 +74,7 @@ Add deterministic tests for finance calculations, research prerequisites/progres
 
 ## 9. Architectural rule
 The UI issues commands and renders results; it is not the authority for game rules. Domain/simulation systems own state transitions, and persistence stores that state.
+
+## 10. Save format versions
+- 1: Phase 1.
+- 2: adds rooms, upgrades, condition, staff, candidates and hiring/equipment/maintenance ledgers. Version 1 saves migrate on load, and the first overwrite keeps a `.v1` copy. Phase 1 builds cannot read version 2.
