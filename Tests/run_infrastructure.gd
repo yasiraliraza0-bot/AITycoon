@@ -113,6 +113,14 @@ func _init():
 	check(not assembled.hosted and "Rack is not installed anywhere" in assembled.problems, "unplaced rack adds no capacity")
 	check(Infrastructure.move_rack(c, hw, 2, Infrastructure.LOCATION_LOCAL) == "", "rack moved to office server room")
 	check(Infrastructure.move_rack(c, hw, 2, 99) != "", "rack cannot move to unknown site")
+
+	# Moving an empty rack must include its own overhead power draw.
+	var rack_move_company = _company(sim, "RackMove")
+	var low_power_hw = hw.duplicate(true)
+	low_power_hw.local_office.power_limit_w = 1
+	check(Infrastructure.buy_rack(rack_move_company, hw, "rack_24u_2014") == "", "buy rack for overhead power test")
+	check(Infrastructure.move_rack(rack_move_company, low_power_hw, 1, Infrastructure.LOCATION_LOCAL) != "", "rack overhead power is included when moving")
+	check(int(rack_move_company.racks[0].location) == Infrastructure.LOCATION_UNPLACED, "rack stays unplaced when destination power is insufficient")
 	check(Infrastructure.place_server(c, hw, 1, 2) == "", "server placed in rack")
 	m = Infrastructure.server_metrics(c, hw, c.servers[0])
 	var expected_rel = 0.96 * 0.955 * 0.99 * 0.97
@@ -303,6 +311,23 @@ func _init():
 	check(f.open(saves.path, File.READ) == OK, "saved file exists")
 	var saved_json = parse_json(f.get_as_text())
 	f.close()
+
+	# The save loader rejects physically impossible layouts, not just bad references.
+	var topology_target = _company(sim, "TopologyValidation")
+	var invalid_topology_hw = hw.duplicate(true)
+	invalid_topology_hw.local_office.rack_limit = 0
+	check(Infrastructure.load_data(topology_target, Infrastructure.save_data(c), invalid_topology_hw) != "", "save topology rejects site rack-limit overflow")
+	check(topology_target.racks.empty() and topology_target.servers.empty(), "failed topology validation does not partially apply infrastructure")
+	invalid_topology_hw = hw.duplicate(true)
+	invalid_topology_hw.local_office.power_limit_w = 1
+	check(Infrastructure.load_data(topology_target, Infrastructure.save_data(c), invalid_topology_hw) != "", "save topology rejects site power and cooling overflow")
+	invalid_topology_hw = hw.duplicate(true)
+	invalid_topology_hw.racks.rack_24u_2014.power_capacity = 1
+	check(Infrastructure.load_data(topology_target, Infrastructure.save_data(c), invalid_topology_hw) != "", "save topology rejects rack power-strip overflow")
+	invalid_topology_hw = hw.duplicate(true)
+	invalid_topology_hw.racks.rack_24u_2014.capacity = 0
+	check(Infrastructure.load_data(topology_target, Infrastructure.save_data(c), invalid_topology_hw) != "", "save topology rejects rack U-capacity overflow")
+
 	check(int(saved_json.version) == 4 and saved_json.has("marketing") and saved_json.has("servers") and saved_json.has("racks") and saved_json.has("data_centers") and saved_json.has("components") and saved_json.has("cloud_payg_units") and saved_json.has("cloud_contracts") and saved_json.has("next_infra_id"), "save format version 4 stores marketing and infrastructure")
 	check(saved_json.marketing.campaigns.size() == 1 and saved_json.marketing.pr_events[0].resolved and _near(saved_json.marketing.reputation.public_perception, 51.5, 0.0001), "saved marketing block")
 	var loaded = saves.load_company()
