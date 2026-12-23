@@ -105,7 +105,7 @@ static func _valid_pr(item):
 			return false
 	if typeof(item.get("resolution")) != TYPE_STRING:
 		return false
-	if typeof(item.get("day")) != TYPE_INT or item.day < 0 or item.day > 1000000000:
+	if not typeof(item.get("day")) in [TYPE_INT, TYPE_REAL] or item.day < 0 or item.day > 1000000000 or item.day != floor(item.day):
 		return false
 	if typeof(item.get("resolved")) != TYPE_BOOL or typeof(item.get("options")) != TYPE_ARRAY:
 		return false
