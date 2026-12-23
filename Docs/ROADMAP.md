@@ -1,0 +1,86 @@
+# AI Tycoon — Development Roadmap
+
+Build a runnable, testable game at every phase. Mark items complete only after implementation and verification.
+
+## Phase 0 — Pre-production
+- [x] Establish repository and collaboration guidance.
+- [x] Record core concept and major systems.
+- [x] Define Godot 3.5 and performance constraints.
+- [ ] Approve first playable scope.
+- [ ] Create initial Godot 3.5 project skeleton.
+
+## Phase 1 — Playable foundation
+- Main menu and new-game flow.
+- Company name and basic profile.
+- Start January 2014 with $100,000.
+- Calendar, pause, and speed controls.
+- Basic player company state.
+- Daily income/expense processing.
+- Finance dashboard.
+- Save/load and basic validation.
+
+**Exit criteria:** create a company, advance time, see predictable finance updates, and save/load without losing state.
+
+## Phase 2 — Office and employees
+- Basic 2D office scene.
+- Employee data and role definitions.
+- Hiring, salaries, employee list, and detail view.
+- Assign staff to teams/projects.
+- Office capacity and simple upgrades.
+
+**Exit criteria:** hiring changes both company state and finances; office view reflects the same employee data.
+
+## Phase 3 — Research
+- Technology definitions and prerequisite graph.
+- Research branches and unlocks.
+- Project setup and progress.
+- Staff assignment and computing requirements.
+- Costs, completion outcomes, and breakthroughs.
+
+**Exit criteria:** research is reproducible, prerequisites are enforced, and completed research unlocks a usable capability.
+
+## Phase 4 — Products
+- Product categories and definitions.
+- Development projects and resource allocation.
+- Product evaluation and release.
+- Pricing, operating costs, version updates.
+- Basic customer feedback.
+
+**Exit criteria:** player can create, release, and maintain a product with visible financial/market effects.
+
+## Phase 5 — Living industry
+- Market sectors and demand.
+- Customer groups and contracts.
+- Competitor state and scheduled decisions.
+- Product competition and market share.
+- World news and industry events.
+
+**Exit criteria:** player and competitors influence shared markets, and major changes are understandable.
+
+## Phase 6 — Infrastructure and finance expansion
+- Hardware inventory and upgrades.
+- Cloud rental and capacity.
+- Infrastructure operating costs.
+- Investment offers and equity.
+- Loans and repayment.
+- Partnerships and acquisitions in later sub-phases.
+
+**Exit criteria:** infrastructure and funding choices create meaningful trade-offs reflected in finances.
+
+## Phase 7 — Historical simulation and alternate futures
+- Historical technology milestones.
+- Regional markets and regulations.
+- Dynamic research opportunities.
+- Industry events and supply changes.
+- Alternate-history balancing and replayability.
+
+**Exit criteria:** industry evolves plausibly without forcing one fixed outcome.
+
+## Phase 8 — Polish and release preparation
+- UI consistency and accessibility.
+- Tutorials and contextual explanations.
+- Balance and difficulty testing.
+- Save compatibility and recovery.
+- Low-end hardware performance profiling.
+- Export and clean-install testing.
+- Release documentation.
