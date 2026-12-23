@@ -7,6 +7,7 @@ const Office = preload("res://Scripts/Office/Office.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const News = preload("res://Scripts/Simulation/News.gd")
+const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
 const DATA_PATH = "res://Data/economy.json"
 
 var data = {}
@@ -93,6 +94,13 @@ func advance_day(c):
 		return
 	var old_month = Calendar.date_of(c.day).month
 	c.day += 1
+	Marketing.advance_day(c)
+	if c.day % 180 == 0:
+		Marketing.add_pr_event(c, "Industry conference invitation", "Your team has been invited to present its work at an industry conference. Decide how to respond.", [
+			{"label": "Attend and present", "cost": 2500, "reputation": {"technical_credibility": 2.0, "public_perception": 1.0}},
+			{"label": "Decline politely", "cost": 0, "reputation": {"enterprise_reputation": 0.2}},
+			{"label": "Publish a written statement", "cost": 500, "reputation": {"public_perception": 0.5}}
+		])
 	if Calendar.date_of(c.day).month != old_month:
 		c.finance.start_month()
 	c.finance.earn(daily_revenue(c))
