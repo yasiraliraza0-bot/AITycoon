@@ -2,7 +2,17 @@ extends Reference
 # Cash in whole dollars. Cash can never go below zero.
 
 const CATEGORIES = ["revenue", "salaries", "rent", "operations", "research",
-	"maintenance", "hiring", "equipment", "development"]
+	"maintenance", "hiring", "equipment", "development", "infrastructure", "cloud", "utilities"]
+# Added by Phase 6 infrastructure (initially version 3) and kept in unified
+# version 4; saves from earlier formats default these to zero.
+const INFRASTRUCTURE_CATEGORIES = ["infrastructure", "cloud", "utilities"]
+const LABELS = {
+	"salaries": "Salaries", "rent": "Rent", "operations": "Operations", "research": "Research",
+	"maintenance": "Maintenance", "hiring": "Hiring", "equipment": "Equipment",
+	"development": "Product development",
+	"infrastructure": "Hardware and construction", "cloud": "Cloud services",
+	"utilities": "Electricity and cooling", "revenue": "Revenue"
+}
 
 var cash = 0
 var month = {}
@@ -38,6 +48,9 @@ func _record(category, amount):
 	month[category] += amount
 	total[category] += amount
 
+static func label(category):
+	return str(LABELS.get(category, str(category).capitalize()))
+
 static func expenses_of(ledger):
 	var sum = 0
 	for c in CATEGORIES:
@@ -46,7 +59,7 @@ static func expenses_of(ledger):
 	return sum
 
 # Reverse a previously recorded expense without misreporting it as revenue.
-func refund(category, amount):
+func refund(category, amount, reduce_current_month = true):
 	if amount < 0 or category == "revenue" or not category in CATEGORIES:
 		push_error("Finance.refund: invalid %s %d" % [category, amount])
 		return false
@@ -54,5 +67,9 @@ func refund(category, amount):
 		return false
 	cash += amount
 	total[category] -= amount
-	month[category] = max(0, int(month[category]) - int(amount))
+	# A refund for a prior-month purchase must not reduce unrelated spending
+	# in the current month. Callers identify whether the original charge belongs
+	# to this ledger period; lifetime totals are reversed in either case.
+	if reduce_current_month:
+		month[category] = max(0, int(month[category]) - int(amount))
 	return true

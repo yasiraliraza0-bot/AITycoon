@@ -3,12 +3,15 @@ extends Reference
 
 const Company = preload("res://Scripts/Companies/Company.gd")
 const Products = preload("res://Scripts/Products/Products.gd")
-const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
-const VERSION = 3 # 1 Phase 1, 2 Phase 2, 3 adds products and marketing
+const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
+const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
+const VERSION = 4 # 1 Phase 1, 2 Phase 2, 3 Phase 5 marketing / Phase 6 infrastructure / Phase 4 products, 4 unified
 const MAX_NUMBER = 1000000000000.0
+const INFRASTRUCTURE_KEYS = ["components", "servers", "racks", "data_centers",
+	"cloud_payg_units", "cloud_contracts", "next_infra_id"]
 
 var path = "user://savegame.json"
 var last_error = ""
@@ -24,6 +27,7 @@ func save(c):
 		"condition": c.condition, "candidates": c.candidates, "former": c.former,
 		"next_id": c.next_id, "tier": c.tier, "batch": c.batch,
 		"products": c.products, "marketing": c.marketing}
+	data.merge(Infrastructure.save_data(c), true)
 	var file = File.new()
 	var error = file.open(path + ".tmp", File.WRITE)
 	if error != OK:
@@ -81,6 +85,15 @@ func _config():
 	cfg.products = parse_json(file.get_as_text())
 	file.close()
 	return cfg
+
+func _hardware_config():
+	var file = File.new()
+	if file.open("res://Data/hardware.json", File.READ) != OK:
+		push_error("Cannot open Data/hardware.json for save validation.")
+		return {}
+	var hw = parse_json(file.get_as_text())
+	file.close()
+	return hw if typeof(hw) == TYPE_DICTIONARY else {}
 
 func _people(list, cfg):
 	if typeof(list) != TYPE_ARRAY:
@@ -208,7 +221,7 @@ func _read(file_path):
 		if not _is_count(d.get(key)):
 			return null
 	var version = int(d.version)
-	if not version in [1, 2, VERSION] or d.day > 100000 or not _is_number(d.get("research_points")):
+	if not version in [1, 2, 3, VERSION] or d.day > 100000 or not _is_number(d.get("research_points")):
 		return null
 	for key in ["name", "founder", "difficulty"]:
 		if typeof(d.get(key)) != TYPE_STRING or d[key].empty():
@@ -254,11 +267,16 @@ func _read(file_path):
 		if typeof(d.get(ledger)) != TYPE_DICTIONARY:
 			return null
 		for category in c.finance.CATEGORIES:
-			# Phase 1 ledgers have no maintenance, hiring or equipment.
-			# No earlier format, including marketing-only version 3 saves,
-			# has a development ledger, so it defaults to zero when missing.
-			var missing_ok = version == 1 or category == "development"
-			var value = d[ledger].get(category, 0 if missing_ok else null)
+			# Phase 1 ledgers have no maintenance, hiring or equipment. Versions
+			# before 4 may predate infrastructure/cloud/utilities (v3 marketing
+			# saves omit them; v3 infrastructure saves include them). Development
+			# was added with products, so pre-products saves of any version default it.
+			var fallback = null
+			if version == 1 or category == "development":
+				fallback = 0
+			elif version < 4 and category in c.finance.INFRASTRUCTURE_CATEGORIES:
+				fallback = 0
+			var value = d[ledger].get(category, fallback)
 			if not _is_count(value):
 				return null
 			c.finance.get(ledger)[category] = int(value)
@@ -268,6 +286,23 @@ func _read(file_path):
 	for key in ["day", "reputation"]:
 		c.set(key, int(d[key]))
 	c.research_points = float(d.research_points)
+	# Version 3 was introduced independently by Phase 5 marketing and Phase 6
+	# infrastructure, so v3 saves can hold either block or both. Version 4 holds both.
+	var has_marketing = d.has("marketing")
+	var has_infrastructure = _has_infrastructure_data(d)
+	if version >= 3:
+		if has_marketing:
+			var marketing_error = Marketing.validate_state(d.marketing)
+			if marketing_error != "":
+				push_warning("Rejected save: %s" % marketing_error)
+				return null
+		if version == 3 and not has_marketing and not has_infrastructure:
+			push_warning("Rejected save: version 3 save has neither marketing nor infrastructure data")
+			return null
+		if version >= 4 and (not has_marketing or not has_infrastructure):
+			push_warning("Rejected save: version 4 save needs marketing and infrastructure data")
+			return null
+	# Missing marketing state (v1/v2 or an infrastructure-only v3 save) normalizes to defaults.
 	c.marketing = Marketing.normalize(d.get("marketing", {}))
 	if version == 1:
 		c.rooms = Office.starting_rooms(cfg)
@@ -279,13 +314,27 @@ func _read(file_path):
 		c.tier = int(d.tier)
 	else:
 		c.tier = Tiers.fitting(c, cfg)
-	# Phase 4: the product portfolio. Version 3 saves written before this
-	# feature exist without a "products" field and load as an empty portfolio.
-	if version < 3 or not d.has("products"):
+	# A v3 marketing-only save has no infrastructure block and keeps the defaults.
+	if has_infrastructure:
+		var error = Infrastructure.load_data(c, d, _hardware_config())
+		if error != "":
+			push_warning("Rejected save: %s" % error)
+			return null
+	# Phase 4: the product portfolio. Saves written before products existed
+	# (including version 3 marketing/infrastructure saves and pre-product
+	# version 4 saves) have no "products" field and load as an empty portfolio.
+	if not d.has("products"):
 		c.products = []
 	else:
 		var loaded_products = _products(d.products, cfg, c.employees)
 		if loaded_products == null:
+			push_warning("Rejected save: invalid products state")
 			return null
 		c.products = loaded_products
 	return c
+
+func _has_infrastructure_data(d):
+	for key in INFRASTRUCTURE_KEYS:
+		if d.has(key):
+			return true
+	return false

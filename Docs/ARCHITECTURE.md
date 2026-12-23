@@ -32,6 +32,7 @@ AI-Tycoon/
 │   ├── Products/
 │   ├── Employees/
 │   ├── Finance/
+│   ├── Infrastructure/
 │   └── UI/
 ├── Data/
 │   ├── Technologies/
@@ -80,4 +81,7 @@ The UI issues commands and renders results; it is not the authority for game rul
 ## 10. Save format versions
 - 1: Phase 1.
 - 2: adds rooms, upgrades, condition, staff, candidates and hiring/equipment/maintenance ledgers. Version 1 saves migrate on load, and the first overwrite keeps a `.v1` copy. Phase 1 builds cannot read version 2.
-- 3: adds company-owned marketing campaigns, PR history and reputation scores. Versions 1 and 2 load with default marketing state.
+- 3: introduced independently by Phase 5 marketing and Phase 6 infrastructure, so two layouts exist:
+  - Marketing layout: company-owned marketing campaigns, PR history and reputation scores. Versions 1 and 2 load with default marketing state.
+  - Infrastructure layout: hardware inventory, servers, racks, data centers, cloud contracts/on-demand units, and the `infrastructure`, `cloud` and `utilities` ledger categories (see `Docs/INFRASTRUCTURE.md`). Versions 1 and 2 load with empty infrastructure and zeroed new ledger categories.
+- 4: unified format holding both the Phase 5 marketing state and the Phase 6 infrastructure state, plus all finance ledger categories. Loading a version 3 save detects which block is present (marketing, infrastructure or both) and fills the missing block with defaults; pre-v4 saves also default missing infrastructure ledger categories to zero. Version 4 saves must contain both blocks and are validated strictly. Migrated saves are rewritten as version 4 on the next save.

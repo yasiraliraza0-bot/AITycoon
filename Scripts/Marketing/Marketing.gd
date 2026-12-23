@@ -2,6 +2,8 @@ extends Reference
 # Phase 5 marketing and public-relations rules. Company-owned, deterministic,
 # and independent of scene nodes. Godot 3.5 compatible.
 
+const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
+
 const CAMPAIGN_TYPES = {
 	"online_ads": {"label": "Online advertising", "reach": 4200.0, "conversion": 0.0030, "reputation": 0.35},
 	"social_media": {"label": "Social media", "reach": 5200.0, "conversion": 0.0022, "reputation": 0.30},
@@ -63,16 +65,90 @@ static func _valid_campaign(item):
 		return false
 	for key in ["budget", "duration", "start_day", "end_day", "reach", "customers"]:
 		var value = item.get(key)
-		if not (typeof(value) in [TYPE_INT, TYPE_REAL]) or value < 0 or value > 1000000000000:
+		if not typeof(value) in [TYPE_INT, TYPE_REAL] or value < 0 or value > 1000000000000:
 			return false
 	var effectiveness = item.get("effectiveness")
 	var refunded = item.get("refunded")
-	if not (typeof(effectiveness) in [TYPE_INT, TYPE_REAL]) or effectiveness < 0 or effectiveness > 1 or typeof(refunded) != TYPE_BOOL:
+	if not typeof(effectiveness) in [TYPE_INT, TYPE_REAL] or effectiveness < 0 or effectiveness > 1 or typeof(refunded) != TYPE_BOOL:
 		return false
-	return item.duration >= 1 and item.duration <= MAX_DURATION and item.end_day >= item.start_day
+	if item.name.strip_edges().empty() or item.budget < MIN_BUDGET or item.budget > MAX_BUDGET:
+		return false
+	if item.duration != floor(item.duration) or item.start_day != floor(item.start_day) or item.end_day != floor(item.end_day):
+		return false
+	if item.has("charge_day") and (not typeof(item.charge_day) in [TYPE_INT, TYPE_REAL] or item.charge_day < 0 or item.charge_day != floor(item.charge_day)):
+		return false
+	return item.duration >= 1 and item.duration <= MAX_DURATION and item.end_day >= item.start_day and item.end_day - item.start_day + 1 == item.duration
+
+static func _valid_pr_option(option):
+	if typeof(option) != TYPE_DICTIONARY:
+		return false
+	if typeof(option.get("label")) != TYPE_STRING or str(option.label).strip_edges().empty():
+		return false
+	if option.has("cost"):
+		var cost = option.cost
+		if not typeof(cost) in [TYPE_INT, TYPE_REAL] or cost < 0 or cost > 1000000000 or cost != floor(cost):
+			return false
+	if option.has("reputation"):
+		if typeof(option.reputation) != TYPE_DICTIONARY:
+			return false
+		for key in option.reputation:
+			var delta = option.reputation[key]
+			if not key in REP_KEYS or not typeof(delta) in [TYPE_INT, TYPE_REAL] or delta < -100 or delta > 100:
+				return false
+	return true
 
 static func _valid_pr(item):
-	return typeof(item) == TYPE_DICTIONARY and typeof(item.get("id")) == TYPE_STRING and typeof(item.get("title")) == TYPE_STRING and typeof(item.get("resolved")) == TYPE_BOOL and typeof(item.get("options")) == TYPE_ARRAY
+	if typeof(item) != TYPE_DICTIONARY:
+		return false
+	for key in ["id", "title", "body"]:
+		if typeof(item.get(key)) != TYPE_STRING or str(item[key]).strip_edges().empty():
+			return false
+	if typeof(item.get("resolution")) != TYPE_STRING:
+		return false
+	if not typeof(item.get("day")) in [TYPE_INT, TYPE_REAL] or item.day < 0 or item.day > 1000000000 or item.day != floor(item.day):
+		return false
+	if typeof(item.get("resolved")) != TYPE_BOOL or typeof(item.get("options")) != TYPE_ARRAY:
+		return false
+	if item.resolved and item.resolution.strip_edges().empty():
+		return false
+	if not item.resolved and not item.resolution.empty():
+		return false
+	if item.options.empty() or item.options.size() > 10:
+		return false
+	for option in item.options:
+		if not _valid_pr_option(option):
+			return false
+	return true
+
+# Strict validation for saved marketing state. Returns "" or the reason it was rejected.
+static func validate_state(data):
+	if typeof(data) != TYPE_DICTIONARY:
+		return "marketing is not an object"
+	for key in ["next_campaign_id", "next_pr_id"]:
+		var value = data.get(key)
+		if not typeof(value) in [TYPE_INT, TYPE_REAL] or value < 1 or value > 1000000 or value != floor(value):
+			return "invalid " + key
+	if typeof(data.get("campaigns")) != TYPE_ARRAY:
+		return "campaigns is not an array"
+	var ids = {}
+	for item in data.campaigns:
+		if not _valid_campaign(item) or ids.has(item.id):
+			return "invalid campaign"
+		ids[item.id] = true
+	if typeof(data.get("pr_events")) != TYPE_ARRAY:
+		return "pr_events is not an array"
+	ids = {}
+	for item in data.pr_events:
+		if not _valid_pr(item) or ids.has(item.id):
+			return "invalid PR event"
+		ids[item.id] = true
+	if typeof(data.get("reputation")) != TYPE_DICTIONARY:
+		return "reputation is not an object"
+	for key in REP_KEYS:
+		var score = data.reputation.get(key)
+		if not typeof(score) in [TYPE_INT, TYPE_REAL] or score < 0 or score > 100:
+			return "invalid reputation"
+	return ""
 
 static func active_count(c):
 	var count = 0
@@ -86,7 +162,7 @@ static func create_campaign(c, name, kind, budget, duration):
 		return "Choose a valid campaign type."
 	if name.strip_edges().empty():
 		return "Enter a campaign name."
-	if not (typeof(budget) in [TYPE_INT, TYPE_REAL]) or budget < MIN_BUDGET or budget > MAX_BUDGET:
+	if not typeof(budget) in [TYPE_INT, TYPE_REAL] or budget < MIN_BUDGET or budget > MAX_BUDGET:
 		return "Budget must be between $%d and $%d." % [MIN_BUDGET, MAX_BUDGET]
 	if duration < 3 or duration > MAX_DURATION:
 		return "Duration must be between 3 and %d days." % MAX_DURATION
@@ -99,7 +175,7 @@ static func create_campaign(c, name, kind, budget, duration):
 	c.marketing.campaigns.append({
 		"id": "mkt_%d" % id, "name": name.strip_edges(), "type": kind,
 		"budget": float(budget), "duration": int(duration),
-		"start_day": c.day + 1, "end_day": c.day + int(duration),
+		"start_day": c.day + 1, "end_day": c.day + int(duration), "charge_day": c.day,
 		"status": "active", "reach": 0.0, "customers": 0,
 		"effectiveness": _effectiveness(c, kind), "refunded": false
 	})
@@ -113,7 +189,11 @@ static func cancel_campaign(c, campaign_id):
 		var unused = max(0, int(campaign.duration) - days_used)
 		var refund = int(floor(float(campaign.budget) * float(unused) / float(campaign.duration)))
 		if refund > 0 and not campaign.refunded:
-			if not c.finance.refund("operations", refund):
+			var charge_day = int(campaign.get("charge_day", int(campaign.start_day) - 1))
+			var charge_date = Calendar.date_of(charge_day)
+			var current_date = Calendar.date_of(int(c.day))
+			var same_finance_month = charge_date.year == current_date.year and charge_date.month == current_date.month
+			if not c.finance.refund("operations", refund, same_finance_month):
 				return "Refund could not be recorded safely."
 			campaign.refunded = true
 		campaign.status = "cancelled"

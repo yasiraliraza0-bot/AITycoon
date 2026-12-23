@@ -39,6 +39,17 @@ func _init():
 	check(company.finance.total.operations == 0, "refund reverses operations ledger")
 	check(company.finance.total.revenue == 0, "refund is not misreported as revenue")
 
+	# A prior-month refund must not reduce unrelated expenses in the current month.
+	var cross_month = sim.new_company("Cross Month", "Founder", "normal")
+	cross_month.day = 30 # 31 January 2014
+	check(Marketing.create_campaign(cross_month, "January campaign", "online_ads", 5000, 3).begins_with("Campaign funded"), "cross-month campaign created")
+	cross_month.day = 31 # 1 February 2014
+	cross_month.finance.month.operations = 275 # unrelated February operations
+	var lifetime_before_refund = int(cross_month.finance.total.operations)
+	check(Marketing.cancel_campaign(cross_month, "mkt_1").begins_with("Campaign cancelled"), "cross-month campaign cancellation succeeds")
+	check(cross_month.finance.month.operations == 275, "prior-month refund leaves current-month operations unchanged")
+	check(cross_month.finance.total.operations < lifetime_before_refund, "prior-month refund reverses lifetime operations")
+
 	# A running campaign accrues reach/customers and completes on its end day.
 	result = Marketing.create_campaign(company, "Social push", "social_media", 5000, 3)
 	check(result.begins_with("Campaign funded"), "second campaign created")
@@ -59,6 +70,25 @@ func _init():
 	check(Marketing.resolve_pr(company, pr.id, 0).begins_with("PR response"), "first PR decision succeeds")
 	check(not Marketing.resolve_pr(company, pr.id, 0).begins_with("PR response"), "duplicate PR decision rejected")
 	check(company.marketing.reputation.public_perception == before + 1.0, "PR reputation applied once")
+
+	# PR save validation rejects nested fields that the UI reads directly.
+	var valid_pr_state = Marketing.defaults()
+	valid_pr_state.pr_events.append({"id": "pr_test", "day": 0, "title": "Press request",
+		"body": "A press inquiry.", "options": [{"label": "Reply", "cost": 100,
+		"reputation": {"public_perception": 1.0}}], "resolved": false, "resolution": ""})
+	check(Marketing.validate_state(valid_pr_state) == "", "valid nested PR state accepted")
+	var bad_pr_state = valid_pr_state.duplicate(true)
+	bad_pr_state.pr_events[0].erase("body")
+	check(Marketing.validate_state(bad_pr_state) != "", "PR event missing body rejected")
+	bad_pr_state = valid_pr_state.duplicate(true)
+	bad_pr_state.pr_events[0].options[0].label = 42
+	check(Marketing.validate_state(bad_pr_state) != "", "PR option with non-string label rejected")
+	bad_pr_state = valid_pr_state.duplicate(true)
+	bad_pr_state.pr_events[0].options[0].reputation = {"unknown_metric": 5}
+	check(Marketing.validate_state(bad_pr_state) != "", "PR option with unknown reputation key rejected")
+	bad_pr_state = valid_pr_state.duplicate(true)
+	bad_pr_state.pr_events[0].options[0].cost = -1
+	check(Marketing.validate_state(bad_pr_state) != "", "PR option with negative cost rejected")
 
 	# Save/load preserves campaigns, PR decisions and reputation.
 	var saves = SaveManager.new()

@@ -61,13 +61,16 @@ static func _compute(root, game):
 	var sim = game.sim
 	var capacity = Products.compute_capacity(c, sim)
 	var demand = Products.compute_demand(c, sim)
+	var total_demand = int(round(sim.compute_demand(c)))
 	var v = UI.card(root, "Computing capacity")
 	UI.line(v, "Capacity", "%d units" % capacity)
-	UI.line(v, "In use", "%d units" % demand)
+	UI.line(v, "Product demand", "%d units" % demand)
+	if total_demand != demand:
+		UI.line(v, "Total demand (with research)", "%d units" % total_demand)
 	if capacity == 0:
-		v.add_child(UI.note("No computing yet. Server racks in a server room or workstations at desks provide it."))
-	elif demand > capacity:
-		v.add_child(UI.note("Overloaded: development slows and live products lose reliability. Add racks or workstations."))
+		v.add_child(UI.note("No computing yet. Add hosted servers or cloud capacity on the Infrastructure page."))
+	elif total_demand > capacity:
+		v.add_child(UI.note("Overloaded: development slows and released products lose reliability. Add servers or cloud capacity on the Infrastructure page."))
 
 # --- development workflow ------------------------------------------------------
 
@@ -84,7 +87,6 @@ static func _develop(root, game):
 			_ready(root, game, p)
 
 static func _new_product(root, game):
-	var c = game.company
 	var sim = game.sim
 	var v = UI.card(root, "Start a new product")
 	var input = LineEdit.new()
@@ -107,7 +109,7 @@ static func _new_product(root, game):
 		v.add_child(UI.note("%s %s" % [cat.blurb, _cost_note(cat)]))
 	else:
 		v.add_child(UI.note("%s cannot be built yet: %s." % [cat.label, missing]))
-	v.add_child(UI.command("Create draft", game, "create", [game.product_name, key]))
+	v.add_child(UI.command("Create draft", game, "create", []))
 
 static func _cost_note(cat):
 	var months = int(round(float(cat.dev_points) / 84.0 / 30.0))
@@ -120,7 +122,7 @@ static func _draft(root, game, p):
 	var h = UI.hbox(v)
 	var spin = _spin(game, "product_budget", int(game.sim.products.max_budget_per_day))
 	h.add_child(spin)
-	h.add_child(UI.command("Set budget", game, "set_budget", [p.id, game.product_budget]))
+	h.add_child(UI.command("Set budget", game, "set_budget", [p.id]))
 	v.add_child(UI.command("Begin development", game, "start_development", [p.id],
 			p.assigned.empty() or p.budget_per_day <= 0))
 	v.add_child(UI.note("Budget pays for speed; a reference budget is %s a day." % UI.money(int(game.sim.products.categories[p.category].dev_cost_per_day))))
@@ -154,7 +156,7 @@ static func _ready(root, game, p):
 	var spin = _spin(game, "product_price", int(game.sim.products.max_price))
 	spin.min_value = 1
 	h.add_child(spin)
-	h.add_child(UI.command("Launch at this monthly price", game, "launch", [p.id, game.product_price]))
+	h.add_child(UI.command("Launch at this monthly price", game, "launch", [p.id]))
 	var cat = game.sim.products.categories[p.category]
 	v.add_child(UI.note("Customers compare the price with the usual %s a month for this market." % UI.money(int(cat.price_reference))))
 

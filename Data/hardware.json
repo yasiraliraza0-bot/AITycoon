@@ -1,0 +1,149 @@
+{
+	"baseline_compute": 10.0,
+	"research_demand": 10.0,
+	"surplus_factor": 0.35,
+	"cpu_weight": 0.5,
+	"ram_per_gpu_vram": 1.0,
+	"network_gbps_per_compute": 0.05,
+	"storage_tb_per_compute": 0.01,
+	"wear_per_day": 0.06,
+	"repair_fraction": 0.25,
+	"resale_rate": 0.3,
+	"local_office": {
+		"label": "Office server room",
+		"rack_limit": 1,
+		"power_limit_w": 4000,
+		"electricity_rate": 0.13,
+		"pue": 1.1,
+		"reliability": 0.97,
+		"note": "One rack, 4 kW of office power and grid electricity with a little overhead. Cheap to start, limited to a single rack."
+	},
+	"cloud": {
+		"label": "Public cloud",
+		"max_contracts": 4,
+		"payg": {
+			"label": "On-demand cloud compute",
+			"unit_compute": 1.0,
+			"price_per_unit_day": 0.9,
+			"step": 5,
+			"max_units": 120,
+			"reliability": 0.995,
+			"release": "2014-01",
+			"note": "No commitment. You set the maximum burst you are willing to rent and pay only for the units actually used each day."
+		},
+		"contracts": {
+			"contract_20_2014": {"label": "Reserved contract, 20 CU", "units": 20, "monthly_cost": 450, "reliability": 0.995, "release": "2014-01", "note": "Monthly reserved capacity at the 2014 rate. Billed daily as 1/30 of the monthly price."},
+			"contract_60_2014": {"label": "Reserved contract, 60 CU", "units": 60, "monthly_cost": 1200, "reliability": 0.995, "release": "2014-01", "note": "A larger 2014 reservation with a lower price per unit."},
+			"contract_150_2017": {"label": "Reserved contract, 150 CU", "units": 150, "monthly_cost": 2250, "reliability": 0.997, "release": "2017-01", "note": "Cloud providers cut reserved prices as their fleets grew."},
+			"contract_500_2020": {"label": "Reserved GPU cluster, 500 CU", "units": 500, "monthly_cost": 6000, "reliability": 0.998, "release": "2020-01", "note": "A dedicated GPU cluster contract for the large-model era."},
+			"contract_2000_2023": {"label": "Reserved GPU mega-cluster, 2,000 CU", "units": 2000, "monthly_cost": 18000, "reliability": 0.998, "release": "2023-01", "note": "Hyperscale contract for generative-AI workloads."}
+		}
+	},
+	"categories": {
+		"cpu": {"label": "CPUs", "metric": "Compute score"},
+		"gpu": {"label": "GPUs", "metric": "Compute score"},
+		"ram": {"label": "RAM", "metric": "Capacity (GB)"},
+		"storage": {"label": "Storage", "metric": "Capacity (TB)"},
+		"network": {"label": "Networking", "metric": "Bandwidth (Gbps)"}
+	},
+	"components": {
+		"cpu_core_i3_4130": {"category": "cpu", "label": "Core i3-4130", "price": 120, "performance": 2.0, "capacity": 0, "power": 54, "upkeep": 0.15, "reliability": 0.95, "release": "2014-01", "note": "Cheap dual-core office CPU."},
+		"cpu_xeon_e3_1230v3": {"category": "cpu", "label": "Xeon E3-1230 v3", "price": 250, "performance": 4.0, "capacity": 0, "power": 80, "upkeep": 0.30, "reliability": 0.965, "release": "2014-01", "note": "Entry server CPU for single-socket nodes."},
+		"cpu_xeon_e5_2699v3": {"category": "cpu", "label": "Xeon E5-2699 v3", "price": 2200, "performance": 9.0, "capacity": 0, "power": 145, "upkeep": 1.0, "reliability": 0.97, "release": "2014-09", "note": "Many-core 2014 server processor."},
+		"cpu_xeon_e5_2699v4": {"category": "cpu", "label": "Xeon E5-2699 v4", "price": 2000, "performance": 12.0, "capacity": 0, "power": 145, "upkeep": 1.05, "reliability": 0.97, "release": "2016-03", "note": "Second-generation many-core server CPU."},
+		"cpu_epyc_7601": {"category": "cpu", "label": "EPYC 7601", "price": 4000, "performance": 20.0, "capacity": 0, "power": 180, "upkeep": 1.6, "reliability": 0.97, "release": "2017-06", "note": "High core-count server CPU for the 2017 refresh."},
+		"cpu_epyc_7742": {"category": "cpu", "label": "EPYC 7742", "price": 6500, "performance": 26.0, "capacity": 0, "power": 225, "upkeep": 2.0, "reliability": 0.975, "release": "2018-11", "note": "Dense 2018 server processor."},
+		"cpu_epyc_7763": {"category": "cpu", "label": "EPYC 7763", "price": 8000, "performance": 36.0, "capacity": 0, "power": 280, "upkeep": 2.2, "reliability": 0.98, "release": "2020-03", "note": "2020 server CPU for PCIe 4.0 platforms."},
+		"cpu_epyc_9654": {"category": "cpu", "label": "EPYC 9654", "price": 11000, "performance": 62.0, "capacity": 0, "power": 360, "upkeep": 2.8, "reliability": 0.985, "release": "2022-11", "note": "2022 high-density server CPU."},
+		"cpu_epyc_9965": {"category": "cpu", "label": "EPYC 9965", "price": 13000, "performance": 90.0, "capacity": 0, "power": 420, "upkeep": 3.2, "reliability": 0.985, "release": "2024-10", "note": "2024 flagship server CPU."},
+
+		"gpu_gtx_750ti": {"category": "gpu", "label": "GeForce GTX 750 Ti", "price": 150, "performance": 1.2, "capacity": 2, "power": 60, "upkeep": 0.25, "reliability": 0.95, "release": "2014-01", "note": "Affordable entry GPU for small experiments."},
+		"gpu_gtx_780ti": {"category": "gpu", "label": "GeForce GTX 780 Ti", "price": 700, "performance": 3.0, "capacity": 3, "power": 250, "upkeep": 0.70, "reliability": 0.94, "release": "2014-01", "note": "Fast consumer GPU of early 2014."},
+		"gpu_tesla_k40": {"category": "gpu", "label": "Tesla K40 accelerator", "price": 4500, "performance": 8.5, "capacity": 12, "power": 235, "upkeep": 1.4, "reliability": 0.97, "release": "2014-02", "note": "First serious 2014 compute accelerator with 12 GB of memory."},
+		"gpu_tesla_k80": {"category": "gpu", "label": "Tesla K80 accelerator", "price": 5500, "performance": 14.0, "capacity": 24, "power": 300, "upkeep": 1.8, "reliability": 0.97, "release": "2015-03", "note": "Dual-GPU 2015 accelerator board."},
+		"gpu_tesla_p100": {"category": "gpu", "label": "Tesla P100 accelerator", "price": 8000, "performance": 32.0, "capacity": 16, "power": 300, "upkeep": 2.2, "reliability": 0.975, "release": "2016-04", "note": "2016 accelerator built for deep learning."},
+		"gpu_tesla_v100": {"category": "gpu", "label": "Tesla V100 accelerator", "price": 10000, "performance": 60.0, "capacity": 32, "power": 300, "upkeep": 2.5, "reliability": 0.98, "release": "2017-05", "note": "2017 tensor-core accelerator."},
+		"gpu_rtx_2080ti": {"category": "gpu", "label": "GeForce RTX 2080 Ti", "price": 1200, "performance": 24.0, "capacity": 11, "power": 250, "upkeep": 0.9, "reliability": 0.955, "release": "2018-09", "note": "Consumer GPU with tensor cores."},
+		"gpu_a100": {"category": "gpu", "label": "A100 accelerator", "price": 15000, "performance": 130.0, "capacity": 40, "power": 400, "upkeep": 3.5, "reliability": 0.985, "release": "2020-05", "note": "Data-center accelerator for large language models."},
+		"gpu_rtx_3090": {"category": "gpu", "label": "GeForce RTX 3090", "price": 1500, "performance": 55.0, "capacity": 24, "power": 350, "upkeep": 1.2, "reliability": 0.96, "release": "2020-09", "note": "High-end consumer card with 24 GB of memory."},
+		"gpu_h100": {"category": "gpu", "label": "H100 accelerator", "price": 30000, "performance": 310.0, "capacity": 80, "power": 700, "upkeep": 6.0, "reliability": 0.99, "release": "2022-03", "note": "2022 flagship data-center accelerator."},
+		"gpu_rtx_4090": {"category": "gpu", "label": "GeForce RTX 4090", "price": 1600, "performance": 120.0, "capacity": 24, "power": 450, "upkeep": 1.5, "reliability": 0.96, "release": "2022-10", "note": "Powerful consumer card for small teams."},
+		"gpu_h200": {"category": "gpu", "label": "H200 accelerator", "price": 40000, "performance": 480.0, "capacity": 141, "power": 700, "upkeep": 8.0, "reliability": 0.99, "release": "2024-03", "note": "2024 accelerator with a large high-bandwidth memory pool."},
+		"gpu_b200": {"category": "gpu", "label": "B200 accelerator", "price": 50000, "performance": 720.0, "capacity": 192, "power": 1000, "upkeep": 10.0, "reliability": 0.99, "release": "2024-11", "note": "2024 flagship accelerator for frontier training runs."},
+		"gpu_rtx_5090": {"category": "gpu", "label": "GeForce RTX 5090", "price": 2200, "performance": 210.0, "capacity": 32, "power": 575, "upkeep": 2.0, "reliability": 0.96, "release": "2025-01", "note": "2025 consumer flagship with 32 GB of memory."},
+
+		"ram_ddr3_8gb": {"category": "ram", "label": "8 GB DDR3", "price": 60, "performance": 0.0, "capacity": 8, "power": 10, "upkeep": 0.05, "reliability": 0.97, "release": "2014-01", "note": "Basic 2014 memory module."},
+		"ram_ddr3_16gb": {"category": "ram", "label": "16 GB DDR3", "price": 110, "performance": 0.0, "capacity": 16, "power": 15, "upkeep": 0.08, "reliability": 0.97, "release": "2014-01", "note": "Larger 2014 memory module."},
+		"ram_ddr4_32gb": {"category": "ram", "label": "32 GB DDR4", "price": 180, "performance": 0.0, "capacity": 32, "power": 20, "upkeep": 0.12, "reliability": 0.975, "release": "2016-02", "note": "DDR4 era memory module."},
+		"ram_ddr4_64gb": {"category": "ram", "label": "64 GB DDR4", "price": 320, "performance": 0.0, "capacity": 64, "power": 25, "upkeep": 0.16, "reliability": 0.975, "release": "2017-08", "note": "High-capacity server memory."},
+		"ram_ddr4_128gb": {"category": "ram", "label": "128 GB DDR4", "price": 520, "performance": 0.0, "capacity": 128, "power": 35, "upkeep": 0.22, "reliability": 0.98, "release": "2020-01", "note": "Dense server memory module."},
+		"ram_ddr5_256gb": {"category": "ram", "label": "256 GB DDR5", "price": 900, "performance": 0.0, "capacity": 256, "power": 45, "upkeep": 0.30, "reliability": 0.985, "release": "2021-11", "note": "DDR5 server memory module."},
+		"ram_ddr5_512gb": {"category": "ram", "label": "512 GB DDR5", "price": 1500, "performance": 0.0, "capacity": 512, "power": 60, "upkeep": 0.40, "reliability": 0.985, "release": "2023-06", "note": "Very large 2023 memory module."},
+
+		"storage_hdd_2tb": {"category": "storage", "label": "2 TB hard disk", "price": 90, "performance": 1.0, "capacity": 2, "power": 8, "upkeep": 0.06, "reliability": 0.94, "release": "2014-01", "note": "Slow but cheap bulk storage."},
+		"storage_ssd_512gb": {"category": "storage", "label": "512 GB SATA SSD", "price": 200, "performance": 4.0, "capacity": 0.5, "power": 4, "upkeep": 0.08, "reliability": 0.97, "release": "2014-03", "note": "Fast 2014 solid-state drive."},
+		"storage_nvme_1tb": {"category": "storage", "label": "1 TB NVMe SSD", "price": 350, "performance": 8.0, "capacity": 1, "power": 6, "upkeep": 0.10, "reliability": 0.975, "release": "2016-07", "note": "NVMe storage for training data."},
+		"storage_nvme_2tb": {"category": "storage", "label": "2 TB NVMe SSD", "price": 450, "performance": 12.0, "capacity": 2, "power": 7, "upkeep": 0.12, "reliability": 0.98, "release": "2018-10", "note": "Larger NVMe drive."},
+		"storage_nvme_4tb": {"category": "storage", "label": "4 TB NVMe SSD", "price": 650, "performance": 18.0, "capacity": 4, "power": 8, "upkeep": 0.15, "reliability": 0.98, "release": "2020-11", "note": "High-capacity NVMe drive."},
+		"storage_nvme_8tb": {"category": "storage", "label": "8 TB NVMe SSD", "price": 1100, "performance": 26.0, "capacity": 8, "power": 10, "upkeep": 0.20, "reliability": 0.985, "release": "2022-09", "note": "Dense 2022 storage."},
+		"storage_nvme_16tb": {"category": "storage", "label": "16 TB NVMe SSD", "price": 2000, "performance": 38.0, "capacity": 16, "power": 12, "upkeep": 0.30, "reliability": 0.985, "release": "2024-06", "note": "Very large 2024 storage drive."},
+
+		"net_1gbe": {"category": "network", "label": "1 GbE network card", "price": 40, "performance": 1.0, "capacity": 1, "power": 10, "upkeep": 0.03, "reliability": 0.95, "release": "2014-01", "note": "Standard 2014 server networking."},
+		"net_10gbe": {"category": "network", "label": "10 GbE network card", "price": 220, "performance": 2.0, "capacity": 10, "power": 18, "upkeep": 0.10, "reliability": 0.96, "release": "2014-06", "note": "Faster networking for multi-GPU servers."},
+		"net_25gbe": {"category": "network", "label": "25 GbE network card", "price": 450, "performance": 3.0, "capacity": 25, "power": 25, "upkeep": 0.15, "reliability": 0.97, "release": "2016-03", "note": "25 GbE era networking."},
+		"net_100gbe": {"category": "network", "label": "100 GbE network card", "price": 1200, "performance": 4.0, "capacity": 100, "power": 40, "upkeep": 0.35, "reliability": 0.975, "release": "2018-06", "note": "100 GbE for distributed training."},
+		"net_200gbe": {"category": "network", "label": "200 GbE network card", "price": 2000, "performance": 5.0, "capacity": 200, "power": 50, "upkeep": 0.50, "reliability": 0.98, "release": "2020-10", "note": "200 GbE for large clusters."},
+		"net_400gbe": {"category": "network", "label": "400 GbE network card", "price": 3500, "performance": 6.0, "capacity": 400, "power": 70, "upkeep": 0.80, "reliability": 0.985, "release": "2022-11", "note": "400 GbE for AI supercomputers."}
+	},
+	"servers": {
+		"server_1u_2014": {"label": "1U server node", "price": 1500, "capacity": 1, "power": 45, "upkeep": 0.80, "reliability": 0.96, "release": "2014-01", "slots": {"cpu": 1, "gpu": 1, "ram": 4, "storage": 2, "network": 1}, "note": "One rack unit: one CPU, one GPU, four memory slots."},
+		"server_2u_2014": {"label": "2U GPU server", "price": 3200, "capacity": 2, "power": 90, "upkeep": 1.60, "reliability": 0.97, "release": "2014-06", "slots": {"cpu": 2, "gpu": 4, "ram": 8, "storage": 4, "network": 1}, "note": "Four-GPU chassis for 2014 clusters."},
+		"server_2u_2016": {"label": "2U GPU server (2016)", "price": 3800, "capacity": 2, "power": 80, "upkeep": 1.70, "reliability": 0.975, "release": "2016-01", "slots": {"cpu": 2, "gpu": 4, "ram": 8, "storage": 4, "network": 1}, "note": "More efficient 2U chassis with the same slot layout."},
+		"server_4u_2018": {"label": "4U GPU server (2018)", "price": 6500, "capacity": 4, "power": 130, "upkeep": 2.80, "reliability": 0.98, "release": "2018-01", "slots": {"cpu": 2, "gpu": 8, "ram": 12, "storage": 6, "network": 2}, "note": "Eight-GPU chassis."},
+		"server_4u_2020": {"label": "4U GPU server (2020)", "price": 8500, "capacity": 4, "power": 120, "upkeep": 3.20, "reliability": 0.982, "release": "2020-06", "slots": {"cpu": 2, "gpu": 8, "ram": 16, "storage": 8, "network": 2}, "note": "2020 eight-GPU chassis with more memory and storage slots."},
+		"server_4u_2022": {"label": "4U GPU server (2022)", "price": 10500, "capacity": 4, "power": 130, "upkeep": 4.00, "reliability": 0.985, "release": "2022-09", "slots": {"cpu": 2, "gpu": 8, "ram": 16, "storage": 8, "network": 2}, "note": "2022 high-density GPU chassis."},
+		"server_8u_2024": {"label": "8U GPU server (2024)", "price": 24000, "capacity": 8, "power": 260, "upkeep": 7.00, "reliability": 0.99, "release": "2024-06", "slots": {"cpu": 4, "gpu": 8, "ram": 24, "storage": 12, "network": 4}, "note": "Large 2024 training chassis."}
+	},
+	"racks": {
+		"rack_24u_2014": {"label": "24U rack", "price": 700, "capacity": 24, "power_capacity": 3000, "power": 70, "upkeep": 0.40, "reliability": 0.99, "release": "2014-01", "note": "Small rack for the first servers."},
+		"rack_42u_2014": {"label": "42U rack", "price": 1200, "capacity": 42, "power_capacity": 6000, "power": 110, "upkeep": 0.70, "reliability": 0.995, "release": "2014-01", "note": "Full-height rack with 6 kW of power."},
+		"rack_42u_2016": {"label": "42U rack (2016)", "price": 1300, "capacity": 42, "power_capacity": 8000, "power": 100, "upkeep": 0.70, "reliability": 0.995, "release": "2016-01", "note": "More power capacity with lower overhead."},
+		"rack_48u_2020": {"label": "48U high-density rack", "price": 2200, "capacity": 48, "power_capacity": 20000, "power": 130, "upkeep": 1.00, "reliability": 0.997, "release": "2020-06", "note": "High-density rack with 20 kW."},
+		"rack_48u_2024": {"label": "48U liquid-cooled rack", "price": 4500, "capacity": 48, "power_capacity": 50000, "power": 160, "upkeep": 1.60, "reliability": 0.998, "release": "2024-06", "note": "Liquid-cooled rack for 50 kW accelerators."}
+	},
+	"data_centers": {
+		"colocation_cage": {
+			"label": "Colocation cage",
+			"electricity_rate": 0.11,
+			"pue": 1.4,
+			"note": "A cage in a third-party facility. Low entry cost, four racks and 5 kW at level 1.",
+			"levels": [
+				{"racks": 4, "power_w": 5000, "cooling_w": 5000, "cost": 25000, "upkeep": 18, "reliability": 0.985},
+				{"racks": 8, "power_w": 10000, "cooling_w": 10000, "cost": 18000, "upkeep": 30, "reliability": 0.985},
+				{"racks": 14, "power_w": 20000, "cooling_w": 20000, "cost": 35000, "upkeep": 50, "reliability": 0.985}
+			]
+		},
+		"warehouse_dc": {
+			"label": "Warehouse data center",
+			"electricity_rate": 0.10,
+			"pue": 1.35,
+			"note": "A converted warehouse you operate yourself. Twelve racks and 25 kW at level 1.",
+			"levels": [
+				{"racks": 12, "power_w": 25000, "cooling_w": 25000, "cost": 90000, "upkeep": 55, "reliability": 0.99},
+				{"racks": 24, "power_w": 50000, "cooling_w": 50000, "cost": 70000, "upkeep": 95, "reliability": 0.99},
+				{"racks": 40, "power_w": 90000, "cooling_w": 90000, "cost": 140000, "upkeep": 160, "reliability": 0.99}
+			]
+		},
+		"hyperscale_dc": {
+			"label": "Hyperscale data center",
+			"electricity_rate": 0.09,
+			"pue": 1.25,
+			"note": "Purpose-built capacity for fleet-scale training. Forty racks and 150 kW at level 1.",
+			"levels": [
+				{"racks": 40, "power_w": 150000, "cooling_w": 150000, "cost": 350000, "upkeep": 220, "reliability": 0.995},
+				{"racks": 80, "power_w": 300000, "cooling_w": 300000, "cost": 300000, "upkeep": 400, "reliability": 0.995},
+				{"racks": 140, "power_w": 600000, "cooling_w": 600000, "cost": 550000, "upkeep": 700, "reliability": 0.995}
+			]
+		}
+	}
+}

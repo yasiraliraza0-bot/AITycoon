@@ -2,8 +2,9 @@ extends Reference
 # Product development, releases and customer rules. Commands return "" on
 # success or a message for the player. All state lives in company.products.
 
-const Office = preload("res://Scripts/Office/Office.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
+const Office = preload("res://Scripts/Office/Office.gd")
+const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 
 const STATUS = ["draft", "development", "testing", "ready", "released", "discontinued"]
 # How much of a full work day each role contributes to a development project.
@@ -44,9 +45,10 @@ static func compute_demand(c, sim):
 				total += int(ceil(cat.compute / 2.0))
 	return total
 
+# Shared-capacity ratio against total company demand (products, research, extra).
 static func compute_ratio(c, sim):
-	var demand = compute_demand(c, sim)
-	if demand == 0:
+	var demand = sim.compute_demand(c)
+	if demand <= 0.0:
 		return 1.0
 	return clamp(float(compute_capacity(c, sim)) / demand, 0.0, 1.0)
 
@@ -137,8 +139,8 @@ static func start_development(c, sim, id):
 	if p.budget_per_day <= 0:
 		return "Set a development budget first."
 	var cat = sim.products.categories[p.category]
-	if compute_demand(c, sim) + int(cat.compute) > compute_capacity(c, sim):
-		return "Not enough computing capacity. Add server racks or workstations."
+	if sim.compute_demand(c) + int(cat.compute) > compute_capacity(c, sim):
+		return "Not enough computing capacity. Add servers or cloud capacity in Infrastructure."
 	p.dev_needed = int(cat.dev_points)
 	p.progress = 0.0
 	p.craft = 0.0
@@ -157,8 +159,8 @@ static func start_update(c, sim, id):
 	if p.budget_per_day <= 0:
 		return "Set a development budget first."
 	var cat = sim.products.categories[p.category]
-	if compute_demand(c, sim) + int(ceil(cat.compute / 2.0)) > compute_capacity(c, sim):
-		return "Not enough computing capacity. Add server racks or workstations."
+	if sim.compute_demand(c) + int(ceil(cat.compute / 2.0)) > compute_capacity(c, sim):
+		return "Not enough computing capacity. Add servers or cloud capacity in Infrastructure."
 	p.dev_needed = int(round(cat.dev_points * sim.products.update_points_factor))
 	p.progress = 0.0
 	p.craft = 0.0
@@ -175,8 +177,8 @@ static func fix_reliability(c, sim, id):
 	if p.reliability >= p.quality:
 		return "Reliability is already as good as this product can be."
 	var cat = sim.products.categories[p.category]
-	if compute_demand(c, sim) + int(ceil(cat.compute / 2.0)) > compute_capacity(c, sim):
-		return "Not enough computing capacity. Add server racks or workstations."
+	if sim.compute_demand(c) + int(ceil(cat.compute / 2.0)) > compute_capacity(c, sim):
+		return "Not enough computing capacity. Add servers or cloud capacity in Infrastructure."
 	p.dev_needed = int(sim.products.fix_points)
 	p.progress = 0.0
 	p.craft = 0.0
