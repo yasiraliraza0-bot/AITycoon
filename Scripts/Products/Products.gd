@@ -1,0 +1,361 @@
+extends Reference
+# Product development, releases and customer rules. Commands return "" on
+# success or a message for the player. All state lives in company.products.
+
+const Office = preload("res://Scripts/Office/Office.gd")
+const Staff = preload("res://Scripts/Employees/Staff.gd")
+
+const STATUS = ["draft", "development", "testing", "ready", "released", "discontinued"]
+# How much of a full work day each role contributes to a development project.
+const FIT = {"developer": 1.0, "ml_engineer": 1.0, "data_scientist": 0.75,
+		"ai_researcher": 0.75, "infrastructure": 0.5}
+
+static func find(c, id):
+	for p in c.products:
+		if p.id == id:
+			return p
+	return null
+
+static func version_text(p):
+	return "%d.%d.%d" % [p.version[0], p.version[1], p.version[2]]
+
+static func status_text(p):
+	return {"draft": "Draft", "development": "In development", "testing": "Testing",
+			"ready": "Ready to launch", "released": "Released",
+			"discontinued": "Discontinued"}[p.status]
+
+# Computing capacity comes from office hardware: racks and workstations.
+static func compute_capacity(c, sim):
+	var racks = Office.count(c, "rack", 4)
+	var stations = Office.count(c, "workstation")
+	var raw = racks * 16 + stations * 2
+	return int(round(raw * (1.0 + min(1.0, Staff.effects(c, sim.office).infrastructure))))
+
+# What every product asks for today: development needs plus live serving load.
+static func compute_demand(c, sim):
+	var total = 0
+	for p in c.products:
+		var cat = sim.products.categories[p.category]
+		if p.status == "development":
+			total += int(cat.compute)
+		elif p.status == "released":
+			total += int(cat.serving_compute)
+			if p.update != "":
+				total += int(ceil(cat.compute / 2.0))
+	return total
+
+static func compute_ratio(c, sim):
+	var demand = compute_demand(c, sim)
+	if demand == 0:
+		return 1.0
+	return clamp(float(compute_capacity(c, sim)) / demand, 0.0, 1.0)
+
+# Why a category is not available yet, or "" when it can be created.
+static func requirement_text(c, sim, key):
+	var req = sim.products.categories[key].required
+	if req.research_done and not sim.research_done(c):
+		return "needs the %s research complete" % sim.data.research.name
+	if c.day < int(req.min_day):
+		return "needs the industry to be further along"
+	if c.reputation < int(req.min_reputation):
+		return "needs a reputation of %d" % int(req.min_reputation)
+	return ""
+
+static func create(c, sim, name, category):
+	var cfg = sim.products
+	if typeof(name) != TYPE_STRING or name.strip_edges().length() < 2 or name.strip_edges().length() > 40:
+		return "Use a name of 2 to 40 characters."
+	if not cfg.categories.has(category):
+		return "Unknown product category."
+	if c.products.size() >= int(cfg.max_products):
+		return "You cannot run more than %d products at once." % int(cfg.max_products)
+	var clean = name.strip_edges()
+	for p in c.products:
+		if p.name.to_lower() == clean.to_lower():
+			return "You already have a product called %s." % clean
+	var missing = requirement_text(c, sim, category)
+	if missing != "":
+		return "%s cannot be built yet: %s." % [cfg.categories[category].label, missing]
+	c.products.append({"id": c.next_id, "name": clean, "category": category,
+			"status": "draft", "version": [1, 0, 0], "assigned": [],
+			"budget_per_day": 0, "dev_needed": 0, "progress": 0.0, "craft": 0.0,
+			"spent": 0, "total_spent": 0, "days_left": 0, "update": "",
+			"quality": 0.0, "reliability": 0.0, "price": 0, "launched_day": -1,
+			"customers": 0, "enterprise": 0, "satisfaction": 60.0, "op_unpaid": 0,
+			"revenue_last": 0, "opex_last": 0, "opex_month": 0, "history": []})
+	c.next_id += 1
+	return ""
+
+static func assign_dev(c, sim, id, employee_id):
+	var p = find(c, id)
+	if p == null:
+		return "That product no longer exists."
+	if not p.status in ["draft", "development", "released"]:
+		return "This product is not accepting a development team."
+	var e = Staff.find(c.employees, employee_id)
+	if e == null or e.id == 0:
+		return "The founder cannot be assigned to a product."
+	if employee_id in p.assigned:
+		return "%s is already on this product." % e.name
+	for other in c.products:
+		if other != p and employee_id in other.assigned:
+			return "%s is already working on %s." % [e.name, other.name]
+	p.assigned.append(employee_id)
+	return ""
+
+static func unassign_dev(c, _sim, id, employee_id):
+	var p = find(c, id)
+	if p == null:
+		return "That product no longer exists."
+	if not employee_id in p.assigned:
+		return "That person is not on this product."
+	p.assigned.erase(employee_id)
+	return ""
+
+static func set_budget(c, sim, id, amount):
+	var p = find(c, id)
+	if p == null:
+		return "That product no longer exists."
+	if not p.status in ["draft", "development", "released"] or p.update != "":
+		return "This product's budget cannot be changed now."
+	var value = int(round(amount))
+	if value < 0 or value > int(sim.products.max_budget_per_day):
+		return "Choose a budget between 0 and %s a day." % sim.products.max_budget_per_day
+	p.budget_per_day = value
+	return ""
+
+# --- development cycle -------------------------------------------------------
+
+static func start_development(c, sim, id):
+	var p = find(c, id)
+	if p == null:
+		return "That product no longer exists."
+	if p.status != "draft":
+		return "Development on this product has already started."
+	if p.assigned.empty():
+		return "Assign at least one employee first."
+	if p.budget_per_day <= 0:
+		return "Set a development budget first."
+	var cat = sim.products.categories[p.category]
+	if compute_demand(c, sim) + int(cat.compute) > compute_capacity(c, sim):
+		return "Not enough computing capacity. Add server racks or workstations."
+	p.dev_needed = int(cat.dev_points)
+	p.progress = 0.0
+	p.craft = 0.0
+	p.spent = 0
+	p.status = "development"
+	return ""
+
+static func start_update(c, sim, id):
+	var p = find(c, id)
+	if p == null:
+		return "That product no longer exists."
+	if p.status != "released" or p.update != "":
+		return "Only a released product without work in progress can be improved."
+	if p.assigned.empty():
+		return "Assign at least one employee first."
+	if p.budget_per_day <= 0:
+		return "Set a development budget first."
+	var cat = sim.products.categories[p.category]
+	if compute_demand(c, sim) + int(ceil(cat.compute / 2.0)) > compute_capacity(c, sim):
+		return "Not enough computing capacity. Add server racks or workstations."
+	p.dev_needed = int(round(cat.dev_points * sim.products.update_points_factor))
+	p.progress = 0.0
+	p.craft = 0.0
+	p.spent = 0
+	p.update = "quality"
+	return ""
+
+static func fix_reliability(c, sim, id):
+	var p = find(c, id)
+	if p == null:
+		return "That product no longer exists."
+	if p.status != "released" or p.update != "":
+		return "Only a released product without work in progress can be patched."
+	if p.reliability >= p.quality:
+		return "Reliability is already as good as this product can be."
+	var cat = sim.products.categories[p.category]
+	if compute_demand(c, sim) + int(ceil(cat.compute / 2.0)) > compute_capacity(c, sim):
+		return "Not enough computing capacity. Add server racks or workstations."
+	p.dev_needed = int(sim.products.fix_points)
+	p.progress = 0.0
+	p.craft = 0.0
+	p.spent = 0
+	p.update = "fix"
+	return ""
+
+static func launch(c, sim, id, price):
+	var p = find(c, id)
+	if p == null:
+		return "That product no longer exists."
+	if p.status != "ready":
+		return "Finish development and testing first."
+	var value = int(round(price))
+	if value < 1 or value > int(sim.products.max_price):
+		return "Choose a monthly price between $1 and $%d." % int(sim.products.max_price)
+	p.price = value
+	p.status = "released"
+	p.launched_day = c.day
+	p.satisfaction = 60.0
+	_history(c, p, "Initial release")
+	return ""
+
+static func discontinue(c, _sim, id):
+	var p = find(c, id)
+	if p == null:
+		return "That product no longer exists."
+	if p.status != "released":
+		return "Only a released product can be discontinued."
+	p.status = "discontinued"
+	p.customers = 0
+	p.enterprise = 0
+	p.assigned = []
+	p.update = ""
+	_history(c, p, "Discontinued")
+	return ""
+
+# One day of a development cycle: team, budget and computing decide progress.
+static func _dev_day(c, sim, p, fx, ratio):
+	if _team_power(c, sim, p) <= 0.0:
+		return # nobody assigned: development pauses and costs nothing
+	if p.budget_per_day <= 0:
+		return
+	if not c.finance.spend("development", p.budget_per_day):
+		return # waiting for cash, never debt
+	p.spent += p.budget_per_day
+	p.total_spent += p.budget_per_day
+	var cat = sim.products.categories[p.category]
+	var points = _points(c, sim, p, fx, ratio)
+	var budget_factor = p.budget_per_day / float(cat.dev_cost_per_day)
+	var research_edge = min(1.0, fx.research)
+	p.progress += points
+	p.craft += points * _avg_skill(c, p) / 100.0 * (0.5 + 0.5 * research_edge) \
+			* (0.6 + 0.4 * clamp(budget_factor, 0.5, 1.5))
+	if p.progress >= p.dev_needed:
+		_complete_cycle(c, sim, p, fx)
+
+static func _complete_cycle(c, sim, p, fx):
+	var cat = sim.products.categories[p.category]
+	var craft_ratio = p.craft / float(p.dev_needed)
+	if p.status == "development":
+		p.quality = clamp(float(cat.quality_base) + 55.0 * craft_ratio, 5.0, 98.0)
+		p.reliability = clamp(float(cat.reliability_base) + 0.55 * p.quality
+				+ 20.0 * min(1.0, fx.infrastructure), 5.0, 95.0)
+		p.status = "testing"
+		p.days_left = int(cat.test_days)
+	elif p.update == "quality":
+		p.version[1] += 1
+		p.version[2] = 0
+		p.quality = clamp(p.quality + 25.0 * craft_ratio, 5.0, 98.0)
+		p.update = ""
+		_history(c, p, "Improved capabilities")
+	elif p.update == "fix":
+		p.version[2] += 1
+		p.reliability = min(p.quality, p.reliability + 20.0)
+		p.update = ""
+		_history(c, p, "Reliability patch")
+	p.progress = 0.0
+	p.craft = 0.0
+	p.spent = 0
+
+# Daily tick, called from Simulation.advance_day.
+static func advance_day(c, sim):
+	var fx = Staff.effects(c, sim.office)
+	var ratio = compute_ratio(c, sim)
+	for p in c.products:
+		if p.status == "development" or (p.status == "released" and p.update != ""):
+			_dev_day(c, sim, p, fx, ratio)
+		elif p.status == "testing":
+			p.reliability = clamp(p.reliability + 0.25 * (p.quality - p.reliability), 5.0, 95.0)
+			p.days_left -= 1
+			if p.days_left <= 0:
+				p.status = "ready"
+		elif p.status == "released":
+			var cat = sim.products.categories[p.category]
+			if c.finance.spend("development", int(cat.op_cost_per_day)):
+				p.opex_month += int(cat.op_cost_per_day)
+			else:
+				p.op_unpaid += 1 # unpaid bills anger customers
+			if ratio < 1.0:
+				p.reliability = max(5.0, p.reliability - 0.3) # overloaded serving
+
+# Monthly tick: subscriptions, customer movement, satisfaction.
+static func monthly(c, sim):
+	var fx = Staff.effects(c, sim.office)
+	var ratio = compute_ratio(c, sim)
+	for p in c.products:
+		if p.status != "released":
+			continue
+		var cat = sim.products.categories[p.category]
+		var price_rel = p.price / float(cat.price_reference)
+		var target = 0.4 * p.quality + 0.4 * p.reliability + 25.0
+		target -= 25.0 * (price_rel - 1.0)
+		target += min(12.0, fx.support) * 0.8
+		target -= (1.0 - ratio) * 30.0
+		target -= p.op_unpaid * 20.0
+		target = clamp(target, 0.0, 100.0)
+		p.satisfaction += clamp(target - p.satisfaction, -8.0, 8.0)
+		p.satisfaction = clamp(p.satisfaction, 0.0, 100.0)
+		var growth = cat.demand * (p.quality / 60.0) * (0.6 + c.reputation / 100.0)
+		growth *= 1.0 + 0.5 * fx.awareness
+		growth *= clamp(1.6 - price_rel, 0.2, 1.6)
+		growth *= p.satisfaction / 75.0
+		var churn = p.customers * clamp(float(cat.churn_base)
+				+ max(0.0, 75.0 - p.satisfaction) * 0.004, 0.02, 0.5)
+		p.customers = int(max(0, p.customers + int(round(growth)) - int(round(churn))))
+		if float(cat.enterprise_base) > 0.0:
+			if p.reliability >= 45.0:
+				var deals = cat.enterprise_base * (p.reliability / 70.0) \
+						* (0.5 + c.reputation / 100.0) * (p.satisfaction / 75.0)
+				p.enterprise += int(round(deals))
+			else:
+				p.enterprise = int(round(p.enterprise * 0.5)) # reliability scares contracts away
+		# Subscriptions are billed for the month that is just starting.
+		var revenue = p.customers * p.price
+		if c.day % 90 == 0:
+			# Enterprise contracts are paid quarterly.
+			revenue += p.enterprise * p.price * 3
+		if revenue > 0:
+			c.finance.earn(revenue)
+		p.revenue_last = revenue
+		p.opex_last = p.opex_month
+		p.opex_month = 0
+		p.op_unpaid = 0
+
+# --- helpers -----------------------------------------------------------------
+
+# Development points this product earns per day with its current setup.
+static func daily_points(c, sim, p):
+	return _points(c, sim, p, Staff.effects(c, sim.office), compute_ratio(c, sim))
+
+static func _points(c, sim, p, fx, ratio):
+	var cat = sim.products.categories[p.category]
+	var budget_factor = p.budget_per_day / float(cat.dev_cost_per_day)
+	var research_edge = min(1.0, fx.research)
+	return _team_power(c, sim, p) * budget_factor * ratio * (1.0 + 0.25 * research_edge)
+
+static func _team_power(c, sim, p):
+	var seats = Staff.seating(c, sim.office)
+	var total = 0.0
+	for id in p.assigned:
+		var e = Staff.find(c.employees, id)
+		if e == null:
+			continue # resigned or dismissed since assignment
+		total += Staff.productivity(c, sim.office, e, seats) * FIT.get(e.role, 0.5)
+	return total
+
+static func _avg_skill(c, p):
+	var sum = 0
+	var n = 0
+	for id in p.assigned:
+		var e = Staff.find(c.employees, id)
+		if e == null:
+			continue
+		sum += int(e.skill)
+		n += 1
+	return float(sum) / n if n > 0 else 0.0
+
+static func _history(c, p, note):
+	p.history.append({"day": c.day, "version": version_text(p),
+			"quality": int(round(p.quality)), "reliability": int(round(p.reliability)),
+			"note": note})
