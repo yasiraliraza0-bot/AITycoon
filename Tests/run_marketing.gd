@@ -26,7 +26,7 @@ func _init():
 	invalid = Marketing.create_campaign(company, "Bad budget", "online_ads", -1, 10)
 	check(not invalid.empty(), "negative budget rejected")
 	var result = Marketing.create_campaign(company, "Launch", "online_ads", 5000, 3)
-	check(result.empty(), "valid campaign created")
+	check(result.begins_with("Campaign funded"), "valid campaign created")
 	check(company.finance.cash == initial_cash - 5000, "campaign budget charged")
 	check(company.finance.total.operations == 5000, "campaign cost recorded as operations")
 	check(Marketing.active_count(company) == 1, "active campaign counted")
@@ -41,7 +41,7 @@ func _init():
 
 	# A running campaign accrues reach/customers and completes on its end day.
 	result = Marketing.create_campaign(company, "Social push", "social_media", 5000, 3)
-	check(result.empty(), "second campaign created")
+	check(result.begins_with("Campaign funded"), "second campaign created")
 	for i in range(3):
 		sim.advance_day(company)
 	var campaign = company.marketing.campaigns[1]
