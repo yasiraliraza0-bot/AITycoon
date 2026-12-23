@@ -1,0 +1,120 @@
+extends Reference
+# Shared theme and widget helpers.
+
+const BG = Color("#131721")
+const PANEL = Color("#1d2333")
+const LINE = Color("#313a52")
+const TEXT = Color("#e8ebf4")
+const MUTED = Color("#97a0b8")
+const ACCENT = Color("#6c8cff")
+const GOOD = Color("#57c99a")
+const BAD = Color("#f0767d")
+
+static func font(size, bold = false):
+	var f = DynamicFont.new()
+	f.font_data = load("res://Assets/Fonts/DejaVuSans%s.ttf" % ("-Bold" if bold else ""))
+	f.size = size
+	f.use_filter = true
+	return f
+
+static func box(color, border = null, padding = 14):
+	var s = StyleBoxFlat.new()
+	s.bg_color = color
+	s.set_corner_radius_all(6)
+	if border != null:
+		s.border_color = border
+		s.set_border_width_all(1)
+	s.content_margin_left = padding
+	s.content_margin_right = padding
+	s.content_margin_top = padding * 0.6
+	s.content_margin_bottom = padding * 0.6
+	return s
+
+static func theme():
+	var t = Theme.new()
+	t.default_font = font(15)
+	t.set_color("font_color", "Label", TEXT)
+	for kind in ["Button", "OptionButton", "CheckBox"]:
+		t.set_color("font_color", kind, TEXT)
+		t.set_color("font_color_hover", kind, Color.white)
+		t.set_color("font_color_pressed", kind, Color.white)
+		t.set_color("font_color_disabled", kind, Color("#5d657c"))
+	for kind in ["Button", "OptionButton"]:
+		t.set_stylebox("normal", kind, box(Color("#272f45"), LINE))
+		t.set_stylebox("hover", kind, box(Color("#333d59"), ACCENT))
+		t.set_stylebox("pressed", kind, box(Color("#3f55ad"), ACCENT))
+		t.set_stylebox("disabled", kind, box(Color("#1a1f2c"), LINE))
+		t.set_stylebox("focus", kind, box(Color(0, 0, 0, 0), ACCENT))
+	t.set_stylebox("normal", "LineEdit", box(BG, LINE))
+	t.set_stylebox("focus", "LineEdit", box(Color(0, 0, 0, 0), ACCENT))
+	t.set_color("font_color", "LineEdit", TEXT)
+	t.set_stylebox("panel", "PanelContainer", box(PANEL, LINE, 18))
+	t.set_stylebox("bg", "ProgressBar", box(BG, LINE, 0))
+	t.set_stylebox("fg", "ProgressBar", box(ACCENT, null, 0))
+	return t
+
+static func label(text, size = 0, color = null, bold = false):
+	var l = Label.new()
+	l.text = text
+	if size > 0:
+		l.add_font_override("font", font(size, bold))
+	if color != null:
+		l.add_color_override("font_color", color)
+	return l
+
+static func note(text):
+	var l = label(text, 0, MUTED)
+	l.autowrap = true
+	l.rect_min_size.x = 240
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return l
+
+static func button(text, target, method, args = []):
+	var b = Button.new()
+	b.text = text
+	b.rect_min_size = Vector2(0, 36)
+	b.connect("pressed", target, method, args)
+	return b
+
+static func vbox(parent, gap = 10):
+	var v = VBoxContainer.new()
+	v.add_constant_override("separation", gap)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(v)
+	return v
+
+static func hbox(parent, gap = 10):
+	var h = HBoxContainer.new()
+	h.add_constant_override("separation", gap)
+	parent.add_child(h)
+	return h
+
+static func card(parent, title):
+	var panel = PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(panel)
+	var v = vbox(panel)
+	v.add_child(label(title, 14, MUTED))
+	return v
+
+# Centered card on the window background, used by the menu screens.
+static func screen(root, title, subtitle):
+	root.theme = theme()
+	var center = CenterContainer.new()
+	center.set_anchors_and_margins_preset(Control.PRESET_WIDE)
+	root.add_child(center)
+	var panel = PanelContainer.new()
+	panel.rect_min_size.x = 440
+	center.add_child(panel)
+	var v = vbox(panel, 12)
+	v.add_child(label(title, 34, null, true))
+	v.add_child(note(subtitle))
+	return v
+
+static func money(value):
+	var digits = str(int(abs(value)))
+	var i = digits.length() - 3
+	while i > 0:
+		digits = digits.insert(i, ",")
+		i -= 3
+	return ("-$" if value < 0 else "$") + digits

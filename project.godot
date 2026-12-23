@@ -1,0 +1,24 @@
+config_version=4
+
+[application]
+
+config/name="AI Tycoon"
+run/main_scene="res://Scenes/Main/MainMenu.tscn"
+run/low_processor_mode=true
+
+[autoload]
+
+GameManager="*res://Scripts/Autoload/GameManager.gd"
+
+[display]
+
+window/size/width=1280
+window/size/height=720
+window/stretch/mode="2d"
+window/stretch/aspect="expand"
+
+[rendering]
+
+quality/driver/driver_name="GLES2"
+vram_compression/import_etc=true
+environment/default_clear_color=Color( 0.075, 0.09, 0.13, 1 )
