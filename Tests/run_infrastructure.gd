@@ -459,6 +459,15 @@ func _init():
 	base.marketing.pr_events = {}
 	_reject(saves, base, "version 4 PR history not an array")
 	base = parse_json(to_json(saved_json))
+	base.marketing.pr_events[0].body = 17
+	_reject(saves, base, "version 4 PR event with non-string body")
+	base = parse_json(to_json(saved_json))
+	base.marketing.pr_events[0].options[0].label = 17
+	_reject(saves, base, "version 4 PR option with non-string label")
+	base = parse_json(to_json(saved_json))
+	base.marketing.pr_events[0].options[0].reputation = {"unknown_metric": 5}
+	_reject(saves, base, "version 4 PR option with unknown reputation key")
+	base = parse_json(to_json(saved_json))
 	base.servers = {}
 	_reject(saves, base, "servers not an array")
 	base = parse_json(to_json(saved_json))
