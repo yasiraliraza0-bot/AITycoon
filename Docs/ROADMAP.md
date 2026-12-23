@@ -64,6 +64,9 @@ Eight tiers implemented (`Data/office_tiers.json`). Upper tiers need product rev
 
 **Exit criteria:** player and competitors influence shared markets, and major changes are understandable.
 
+### Industry news
+The news feed is implemented (`Scripts/Simulation/News.gd`, `Data/Events/industry_news.json`): a deterministic schedule of historical headlines that can temporarily shift consulting demand and research costs. Competitor-driven events and market-share effects remain open Phase 5 work.
+
 ## Phase 6 — Infrastructure and finance expansion
 - Hardware inventory and upgrades.
 - Cloud rental and capacity.

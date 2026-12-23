@@ -66,6 +66,8 @@ Do not run full simulation in `_process(delta)`. The frame loop should update pr
 ## 6. Data and persistence
 Use an explicit save schema version. Persist domain state, not scene nodes or UI objects. Validate loaded data and handle missing/unknown fields safely. Keep save/load code independent from UI screens and use safe replacement/backup behavior.
 
+The industry news schedule (`Scripts/Simulation/News.gd` + `Data/Events/industry_news.json`) is deterministic and derived entirely from the day counter, so it adds no save fields and no schema version: loading a save from any earlier phase replays the same events.
+
 ## 7. Error handling
 Report invalid data with diagnostic context. Do not silently replace important missing values. Keep logs useful and do not log secrets or unnecessary personal data.
 
