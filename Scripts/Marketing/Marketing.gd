@@ -109,7 +109,8 @@ static func cancel_campaign(c, campaign_id):
 		var unused = max(0, int(campaign.duration) - days_used)
 		var refund = int(floor(float(campaign.budget) * float(unused) / float(campaign.duration)))
 		if refund > 0 and not campaign.refunded:
-			c.finance.earn(refund)
+			if not c.finance.refund("operations", refund):
+				return "Refund could not be recorded safely."
 			campaign.refunded = true
 		campaign.status = "cancelled"
 		return "Campaign cancelled. Refund: $%d." % refund
