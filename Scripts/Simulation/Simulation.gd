@@ -7,12 +7,16 @@ const Office = preload("res://Scripts/Office/Office.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
+const News = preload("res://Scripts/Simulation/News.gd")
+const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
 const DATA_PATH = "res://Data/economy.json"
 
 var data = {}
 
 var office = {} # office and staff definitions
 var hardware = {} # hardware, data-center and cloud definitions
+
+var news = News.new() # deterministic industry events (GDD section 14)
 
 func _init():
 	data = _load_json(DATA_PATH)
@@ -75,12 +79,16 @@ func compute_demand(c):
 		demand += float(hardware.research_demand)
 	return max(0.0, demand)
 
-# Developers and sales staff raise what consulting earns.
+# Developers and sales staff raise what consulting earns, and the market
+# pays more or less during industry events (News).
+func consulting_rate(c):
+	return int(round(int(data.consulting_revenue_per_day) * news.consulting_multiplier(c.day)))
+
 func daily_revenue(c):
 	if not c.consulting:
 		return 0
 	var effects = Staff.effects(c, office)
-	return int(round(int(data.consulting_revenue_per_day) * (1.0 + effects.development + effects.sales)))
+	return int(round(consulting_rate(c) * (1.0 + effects.development + effects.sales)))
 
 func research_speed(c):
 	# Hardware capacity is an integration hook: at the baseline capacity this is exactly 1.0.
@@ -93,14 +101,25 @@ func research_required():
 func research_done(c):
 	return c.research_points >= research_required()
 
+# Research pay today, after industry events such as hardware shortages.
+func research_cost_today(c):
+	return int(round(int(data.research.cost_per_day) * news.research_multiplier(c.day)))
+
 func daily_research_cost(c):
-	return int(data.research.cost_per_day) if c.research_active and not research_done(c) else 0
+	return research_cost_today(c) if c.research_active and not research_done(c) else 0
 
 func advance_day(c):
 	if c.insolvent:
 		return
 	var old_month = Calendar.date_of(c.day).month
 	c.day += 1
+	Marketing.advance_day(c)
+	if c.day % 180 == 0:
+		Marketing.add_pr_event(c, "Industry conference invitation", "Your team has been invited to present its work at an industry conference. Decide how to respond.", [
+			{"label": "Attend and present", "cost": 2500, "reputation": {"technical_credibility": 2.0, "public_perception": 1.0}},
+			{"label": "Decline politely", "cost": 0, "reputation": {"enterprise_reputation": 0.2}},
+			{"label": "Publish a written statement", "cost": 500, "reputation": {"public_perception": 0.5}}
+		])
 	if Calendar.date_of(c.day).month != old_month:
 		c.finance.start_month()
 	c.finance.earn(daily_revenue(c))

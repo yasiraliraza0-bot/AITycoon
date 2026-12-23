@@ -1,0 +1,215 @@
+extends Reference
+# Phase 5 marketing and public-relations rules. Company-owned, deterministic,
+# and independent of scene nodes. Godot 3.5 compatible.
+
+const CAMPAIGN_TYPES = {
+	"online_ads": {"label": "Online advertising", "reach": 4200.0, "conversion": 0.0030, "reputation": 0.35},
+	"social_media": {"label": "Social media", "reach": 5200.0, "conversion": 0.0022, "reputation": 0.30},
+	"search_marketing": {"label": "Search marketing", "reach": 3000.0, "conversion": 0.0040, "reputation": 0.40},
+	"enterprise_outreach": {"label": "Enterprise outreach", "reach": 900.0, "conversion": 0.0120, "reputation": 0.55},
+	"research_announcement": {"label": "Research announcement", "reach": 1800.0, "conversion": 0.0035, "reputation": 0.70}
+}
+const MIN_BUDGET = 500
+const MAX_BUDGET = 500000
+const MAX_ACTIVE = 3
+const MAX_DURATION = 60
+const REP_KEYS = ["customer_trust", "technical_credibility", "public_perception", "enterprise_reputation", "innovation"]
+
+static func defaults():
+	return {
+		"next_campaign_id": 1,
+		"campaigns": [],
+		"next_pr_id": 1,
+		"pr_events": [],
+		"reputation": {
+			"customer_trust": 50.0,
+			"technical_credibility": 50.0,
+			"public_perception": 50.0,
+			"enterprise_reputation": 50.0,
+			"innovation": 50.0
+		}
+	}
+
+static func normalize(data):
+	var result = defaults()
+	if typeof(data) != TYPE_DICTIONARY:
+		return result
+	for key in ["next_campaign_id", "next_pr_id"]:
+		var value = data.get(key, 1)
+		if typeof(value) in [TYPE_INT, TYPE_REAL] and value >= 1 and value <= 1000000:
+			result[key] = int(value)
+	if typeof(data.get("campaigns")) == TYPE_ARRAY:
+		for item in data.campaigns:
+			if _valid_campaign(item):
+				result.campaigns.append(item.duplicate(true))
+	if typeof(data.get("pr_events")) == TYPE_ARRAY:
+		for item in data.pr_events:
+			if _valid_pr(item):
+				result.pr_events.append(item.duplicate(true))
+	if typeof(data.get("reputation")) == TYPE_DICTIONARY:
+		for key in REP_KEYS:
+			var score = data.reputation.get(key, 50.0)
+			if typeof(score) in [TYPE_INT, TYPE_REAL] and score >= 0 and score <= 100:
+				result.reputation[key] = float(score)
+	return result
+
+static func _valid_campaign(item):
+	if typeof(item) != TYPE_DICTIONARY:
+		return false
+	for key in ["id", "name", "type", "status"]:
+		if typeof(item.get(key)) != TYPE_STRING:
+			return false
+	if item.id.empty() or not CAMPAIGN_TYPES.has(item.type) or not item.status in ["active", "completed", "cancelled"]:
+		return false
+	for key in ["budget", "duration", "start_day", "end_day", "reach", "customers"]:
+		var value = item.get(key)
+		if not typeof(value) in [TYPE_INT, TYPE_REAL] or value < 0 or value > 1000000000000:
+			return false
+	var effectiveness = item.get("effectiveness")
+	var refunded = item.get("refunded")
+	if not typeof(effectiveness) in [TYPE_INT, TYPE_REAL] or effectiveness < 0 or effectiveness > 1 or typeof(refunded) != TYPE_BOOL:
+		return false
+	return item.duration >= 1 and item.duration <= MAX_DURATION and item.end_day >= item.start_day
+
+static func _valid_pr(item):
+	return typeof(item) == TYPE_DICTIONARY and typeof(item.get("id")) == TYPE_STRING and typeof(item.get("title")) == TYPE_STRING and typeof(item.get("resolved")) == TYPE_BOOL and typeof(item.get("options")) == TYPE_ARRAY
+
+# Strict validation for saved marketing state. Returns "" or the reason it was rejected.
+static func validate_state(data):
+	if typeof(data) != TYPE_DICTIONARY:
+		return "marketing is not an object"
+	for key in ["next_campaign_id", "next_pr_id"]:
+		var value = data.get(key)
+		if not typeof(value) in [TYPE_INT, TYPE_REAL] or value < 1 or value > 1000000 or value != floor(value):
+			return "invalid " + key
+	if typeof(data.get("campaigns")) != TYPE_ARRAY:
+		return "campaigns is not an array"
+	var ids = {}
+	for item in data.campaigns:
+		if not _valid_campaign(item) or ids.has(item.id):
+			return "invalid campaign"
+		ids[item.id] = true
+	if typeof(data.get("pr_events")) != TYPE_ARRAY:
+		return "pr_events is not an array"
+	ids = {}
+	for item in data.pr_events:
+		if not _valid_pr(item) or ids.has(item.id):
+			return "invalid PR event"
+		ids[item.id] = true
+	if typeof(data.get("reputation")) != TYPE_DICTIONARY:
+		return "reputation is not an object"
+	for key in REP_KEYS:
+		var score = data.reputation.get(key)
+		if not typeof(score) in [TYPE_INT, TYPE_REAL] or score < 0 or score > 100:
+			return "invalid reputation"
+	return ""
+
+static func active_count(c):
+	var count = 0
+	for campaign in c.marketing.campaigns:
+		if campaign.status == "active":
+			count += 1
+	return count
+
+static func create_campaign(c, name, kind, budget, duration):
+	if not CAMPAIGN_TYPES.has(kind):
+		return "Choose a valid campaign type."
+	if name.strip_edges().empty():
+		return "Enter a campaign name."
+	if not typeof(budget) in [TYPE_INT, TYPE_REAL] or budget < MIN_BUDGET or budget > MAX_BUDGET:
+		return "Budget must be between $%d and $%d." % [MIN_BUDGET, MAX_BUDGET]
+	if duration < 3 or duration > MAX_DURATION:
+		return "Duration must be between 3 and %d days." % MAX_DURATION
+	if active_count(c) >= MAX_ACTIVE:
+		return "You can run at most %d campaigns at once." % MAX_ACTIVE
+	if not c.finance.spend("operations", int(budget)):
+		return "Not enough cash to fund this campaign."
+	var id = int(c.marketing.next_campaign_id)
+	c.marketing.next_campaign_id = id + 1
+	c.marketing.campaigns.append({
+		"id": "mkt_%d" % id, "name": name.strip_edges(), "type": kind,
+		"budget": float(budget), "duration": int(duration),
+		"start_day": c.day + 1, "end_day": c.day + int(duration),
+		"status": "active", "reach": 0.0, "customers": 0,
+		"effectiveness": _effectiveness(c, kind), "refunded": false
+	})
+	return "Campaign funded. It starts tomorrow."
+
+static func cancel_campaign(c, campaign_id):
+	for campaign in c.marketing.campaigns:
+		if campaign.id != campaign_id or campaign.status != "active":
+			continue
+		var days_used = clamp(c.day - int(campaign.start_day) + 1, 0, int(campaign.duration))
+		var unused = max(0, int(campaign.duration) - days_used)
+		var refund = int(floor(float(campaign.budget) * float(unused) / float(campaign.duration)))
+		if refund > 0 and not campaign.refunded:
+			if not c.finance.refund("operations", refund):
+				return "Refund could not be recorded safely."
+			campaign.refunded = true
+		campaign.status = "cancelled"
+		return "Campaign cancelled. Refund: $%d." % refund
+	return "That campaign is no longer active."
+
+static func advance_day(c):
+	for campaign in c.marketing.campaigns:
+		if campaign.status != "active" or c.day < campaign.start_day or c.day > campaign.end_day:
+			continue
+		var config = CAMPAIGN_TYPES[campaign.type]
+		var reach = float(config.reach) * float(campaign.budget) / max(1.0, float(campaign.duration) * 500.0)
+		reach = clamp(reach, 0.0, 20000.0)
+		campaign.reach += reach
+		var quality = _average_reputation(c.marketing)
+		var gained = int(round(reach * float(config.conversion) * float(campaign.effectiveness) * (quality / 50.0)))
+		gained = clamp(gained, 0, 500)
+		campaign.customers += gained
+		if c.day >= campaign.end_day:
+			campaign.status = "completed"
+			var rep_delta = clamp((campaign.effectiveness - 0.5) * float(config.reputation), -1.0, 1.5)
+			_change_reputation(c.marketing, "public_perception", rep_delta)
+			if gained > 0:
+				_change_reputation(c.marketing, "customer_trust", min(0.5, float(gained) / 100.0))
+
+static func _effectiveness(c, kind):
+	var skill = 0.0
+	for employee in c.employees:
+		if employee.role in ["marketing", "sales"]:
+			skill += float(employee.skill) / 100.0
+	return clamp(0.55 + min(0.25, skill * 0.08) + (_average_reputation(c.marketing) - 50.0) / 250.0, 0.2, 1.0)
+
+static func _average_reputation(marketing):
+	var total = 0.0
+	for key in REP_KEYS:
+		total += float(marketing.reputation.get(key, 50.0))
+	return total / float(REP_KEYS.size())
+
+static func _change_reputation(marketing, key, delta):
+	marketing.reputation[key] = clamp(float(marketing.reputation.get(key, 50.0)) + delta, 0.0, 100.0)
+
+static func add_pr_event(c, title, body, options):
+	var id = int(c.marketing.next_pr_id)
+	c.marketing.next_pr_id = id + 1
+	var event = {"id": "pr_%d" % id, "day": c.day, "title": title, "body": body, "options": options, "resolved": false, "resolution": ""}
+	c.marketing.pr_events.append(event)
+	if c.marketing.pr_events.size() > 50:
+		c.marketing.pr_events.pop_front()
+
+static func resolve_pr(c, event_id, option_index):
+	for event in c.marketing.pr_events:
+		if event.id != event_id or event.resolved:
+			continue
+		if option_index < 0 or option_index >= event.options.size():
+			return "Invalid PR decision."
+		var option = event.options[option_index]
+		if typeof(option) != TYPE_DICTIONARY:
+			return "Invalid PR option."
+		var cost = int(option.get("cost", 0))
+		if cost > 0 and not c.finance.spend("operations", cost):
+			return "Not enough cash for that response."
+		event.resolved = true
+		event.resolution = str(option.get("label", "Resolved"))
+		if typeof(option.get("reputation")) == TYPE_DICTIONARY:
+			for key in option.reputation:
+				if key in REP_KEYS:
+					_change_reputation(c.marketing, key, float(option.reputation[key]))
+		return "PR response recorded: " + event.resolution
+	return "This PR event was already resolved or no longer exists."

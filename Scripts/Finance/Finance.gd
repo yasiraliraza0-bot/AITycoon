@@ -3,7 +3,8 @@ extends Reference
 
 const CATEGORIES = ["revenue", "salaries", "rent", "operations", "research",
 	"maintenance", "hiring", "equipment", "infrastructure", "cloud", "utilities"]
-# Added in save version 3; older saves default these to zero.
+# Added by Phase 6 infrastructure (initially version 3) and kept in unified
+# version 4; saves from earlier formats default these to zero.
 const INFRASTRUCTURE_CATEGORIES = ["infrastructure", "cloud", "utilities"]
 const LABELS = {
 	"salaries": "Salaries", "rent": "Rent", "operations": "Operations", "research": "Research",
@@ -55,3 +56,15 @@ static func expenses_of(ledger):
 		if c != "revenue":
 			sum += ledger[c]
 	return sum
+
+# Reverse a previously recorded expense without misreporting it as revenue.
+func refund(category, amount):
+	if amount < 0 or category == "revenue" or not category in CATEGORIES:
+		push_error("Finance.refund: invalid %s %d" % [category, amount])
+		return false
+	if amount > total[category]:
+		return false
+	cash += amount
+	total[category] -= amount
+	month[category] = max(0, int(month[category]) - int(amount))
+	return true

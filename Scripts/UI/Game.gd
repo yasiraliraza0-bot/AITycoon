@@ -9,8 +9,9 @@ const ImageViewer = preload("res://Scripts/UI/ImageViewer.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
+const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
-const PAGES = ["Dashboard", "Office", "Research", "Products", "Market", "Employees", "Finance", "Infrastructure"]
+const PAGES = ["Dashboard", "Office", "Research", "Products", "Market", "News", "Employees", "Finance", "Marketing", "Infrastructure"]
 const SPEEDS = [0, 1, 2, 5]
 const INFRA_COMMANDS = ["buy_component", "sell_component", "buy_server", "decommission_server",
 	"buy_rack", "move_rack", "place_server", "install_component", "remove_component",
@@ -21,6 +22,7 @@ var clock = TimeManager.new()
 var company
 var sim
 var page = "Dashboard"
+var news_page = 0
 var office_tab = "My office"
 var staff_tab = "Directory"
 var infra_tab = "Overview"
@@ -225,3 +227,16 @@ func _on_menu():
 func _unhandled_key_input(event):
 	if event.pressed and not event.echo and event.scancode == KEY_SPACE:
 		clock.set_speed(0 if clock.speed > 0 else 1)
+
+func start_campaign(kind):
+	var label = Marketing.CAMPAIGN_TYPES[kind].label
+	message = Marketing.create_campaign(company, "%s %d" % [label, company.marketing.next_campaign_id], kind, 5000, 10)
+	refresh()
+
+func cancel_campaign(campaign_id):
+	message = Marketing.cancel_campaign(company, campaign_id)
+	refresh()
+
+func resolve_pr_event(event_id, option_index):
+	message = Marketing.resolve_pr(company, event_id, option_index)
+	refresh()

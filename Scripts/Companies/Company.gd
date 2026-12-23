@@ -2,6 +2,7 @@ extends Reference
 # All state for the player's company. No UI dependencies.
 
 const Finance = preload("res://Scripts/Finance/Finance.gd")
+const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
 const HISTORY_LIMIT = 90
 
 var name = ""
@@ -24,7 +25,7 @@ var candidates = []
 var former = []
 var next_id = 1
 var batch = 0
-var loaded_version = 3
+var loaded_version = 4
 var tier = 1
 # Phase 6 hardware and infrastructure (see Docs/INFRASTRUCTURE.md)
 var components = {} # spare components: component id -> count
@@ -35,3 +36,6 @@ var cloud_payg_units = 0
 var cloud_contracts = [] # active contract ids
 var next_infra_id = 1
 var extra_compute_demand = 0.0 # public hook for future products/markets (compute units a day)
+
+# Phase 5: persistent marketing, reputation and public-relations state.
+var marketing = Marketing.defaults()

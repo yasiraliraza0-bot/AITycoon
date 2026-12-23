@@ -108,7 +108,7 @@ All buttons call `Game.run()` which dispatches to the static `Infrastructure` co
 
 ## Save format
 
-Save version 3 adds `components`, `servers`, `racks`, `data_centers`, `cloud_payg_units`, `cloud_contracts` and `next_infra_id`. Version 1 and 2 saves still load with empty infrastructure and new ledger categories defaulted to zero; they are rewritten as version 3 on the next save. Version 3 saves are validated on load: ids, model references, rack locations, slot lists, component categories, condition, cloud limits, contract ids and `next_infra_id` ordering are checked; any violation rejects the save with a warning.
+The unified save version 4 stores `components`, `servers`, `racks`, `data_centers`, `cloud_payg_units`, `cloud_contracts` and `next_infra_id` alongside the Phase 5 marketing state. Infrastructure was originally introduced as an infrastructure-only version 3 layout; loading a version 3 save detects whether it is the marketing layout, the infrastructure layout or both, keeps whichever state is present and fills the missing block with defaults. Version 1 and 2 saves load with empty infrastructure, default marketing state and new ledger categories defaulted to zero. Migrated saves are rewritten as version 4 on the next save. Version 4 saves are validated on load: both blocks must be present, and ids, model references, rack locations, slot lists, component categories, condition, cloud limits, contract ids and `next_infra_id` ordering are checked; any violation rejects the save with a warning.
 
 ## Known limitations and balance notes
 

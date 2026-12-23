@@ -6,6 +6,7 @@ extends SceneTree
 const Simulation = preload("res://Scripts/Simulation/Simulation.gd")
 const SaveManager = preload("res://Scripts/Managers/SaveManager.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
+const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 
 var failures = 0
@@ -290,29 +291,85 @@ func _init():
 	# ------------------------------------------------------------ save/load and migration
 	check(Infrastructure.buy_component(c, hw, "ram_ddr3_16gb") == "", "buy spare for save test")
 	check(Infrastructure.set_cloud_payg(c, hw, 30) == "" and Infrastructure.cloud_buy_contract(c, hw, "contract_20_2014") == "", "add cloud state for save test")
+	check(Marketing.create_campaign(c, "Hardware launch", "online_ads", 5000, 10).begins_with("Campaign funded"), "start marketing campaign for save test")
+	Marketing.add_pr_event(c, "Press inquiry", "Reply to the press.", [{"label": "Issue statement", "cost": 100, "reputation": {"public_perception": 1.5}}])
+	var pr_id = c.marketing.pr_events[0].id
+	check(Marketing.resolve_pr(c, pr_id, 0).begins_with("PR response"), "resolve PR event for save test")
 	var saves = SaveManager.new()
 	saves.path = "user://test_infrastructure.json"
 	_cleanup(saves)
-	check(saves.save(c), "save infrastructure game")
+	check(saves.save(c), "save infrastructure and marketing game")
 	var f = File.new()
 	check(f.open(saves.path, File.READ) == OK, "saved file exists")
 	var saved_json = parse_json(f.get_as_text())
 	f.close()
-	check(int(saved_json.version) == 3 and saved_json.has("servers") and saved_json.has("racks") and saved_json.has("data_centers") and saved_json.has("components") and saved_json.has("cloud_payg_units") and saved_json.has("cloud_contracts") and saved_json.has("next_infra_id"), "save format version 3 stores infrastructure")
+	check(int(saved_json.version) == 4 and saved_json.has("marketing") and saved_json.has("servers") and saved_json.has("racks") and saved_json.has("data_centers") and saved_json.has("components") and saved_json.has("cloud_payg_units") and saved_json.has("cloud_contracts") and saved_json.has("next_infra_id"), "save format version 4 stores marketing and infrastructure")
+	check(saved_json.marketing.campaigns.size() == 1 and saved_json.marketing.pr_events[0].resolved and _near(saved_json.marketing.reputation.public_perception, 51.5, 0.0001), "saved marketing block")
 	var loaded = saves.load_company()
-	check(loaded != null and loaded.loaded_version == 3, "load version 3")
+	check(loaded != null and loaded.loaded_version == 4, "load version 4")
 	if loaded != null:
 		check(to_json(Infrastructure.save_data(loaded)) == to_json(Infrastructure.save_data(c)), "infrastructure state round trip")
-		check(loaded.finance.cash == c.finance.cash and loaded.finance.total.infrastructure == c.finance.total.infrastructure and loaded.finance.total.cloud == c.finance.total.cloud and loaded.finance.total.utilities == c.finance.total.utilities and loaded.finance.total.maintenance == c.finance.total.maintenance, "ledger round trip")
+		check(loaded.marketing.campaigns.size() == 1 and loaded.marketing.campaigns[0].id == "mkt_1" and loaded.marketing.campaigns[0].status == "active", "campaign state round trip")
+		check(loaded.marketing.pr_events.size() == 1 and loaded.marketing.pr_events[0].resolved and loaded.marketing.pr_events[0].resolution == "Issue statement", "PR state round trip")
+		check(_near(loaded.marketing.reputation.public_perception, 51.5, 0.0001), "marketing reputation round trip")
+		check(loaded.finance.cash == c.finance.cash and loaded.finance.total.infrastructure == c.finance.total.infrastructure and loaded.finance.total.cloud == c.finance.total.cloud and loaded.finance.total.utilities == c.finance.total.utilities and loaded.finance.total.maintenance == c.finance.total.maintenance and loaded.finance.total.operations == c.finance.total.operations, "ledger round trip")
 		sim.advance_day(c)
 		sim.advance_day(loaded)
 		check(loaded.finance.cash == c.finance.cash and to_json(loaded.finance.total) == to_json(c.finance.total), "same result after loading infrastructure")
-		check(saves.save(loaded), "resave version 3")
+		check(loaded.marketing.campaigns[0].status == c.marketing.campaigns[0].status and int(loaded.marketing.campaigns[0].customers) == int(c.marketing.campaigns[0].customers) and _near(loaded.marketing.reputation.public_perception, c.marketing.reputation.public_perception, 0.0001), "marketing progresses identically after loading")
+		check(saves.save(loaded), "resave version 4")
 
-	# Version 2 save: no infrastructure fields and old ledger categories only.
+	# Version 3 marketing-only save: marketing survives, infrastructure gets defaults.
+	var v3_marketing = parse_json(to_json(saved_json))
+	v3_marketing.version = 3
+	for key in ["components", "servers", "racks", "data_centers", "cloud_payg_units", "cloud_contracts", "next_infra_id"]:
+		v3_marketing.erase(key)
+	for ledger in ["month", "total"]:
+		for category in ["infrastructure", "cloud", "utilities"]:
+			v3_marketing[ledger].erase(category)
+	_write(saves.path, to_json(v3_marketing))
+	dir.remove(saves.path + ".bak")
+	dir.remove(saves.path + ".v1")
+	var old_marketing = saves.load_company()
+	check(old_marketing != null and old_marketing.loaded_version == 3, "marketing version 3 save loads")
+	check(old_marketing != null and old_marketing.marketing.campaigns.size() == 1 and old_marketing.marketing.pr_events[0].resolved and _near(old_marketing.marketing.reputation.public_perception, 51.5, 0.0001), "marketing version 3 save preserves marketing state")
+	check(old_marketing != null and old_marketing.components.empty() and old_marketing.servers.empty() and old_marketing.racks.empty() and old_marketing.data_centers.empty() and old_marketing.cloud_contracts.empty() and old_marketing.cloud_payg_units == 0 and old_marketing.next_infra_id == 1, "marketing version 3 save defaults infrastructure")
+	check(old_marketing != null and old_marketing.finance.month.infrastructure == 0 and old_marketing.finance.month.cloud == 0 and old_marketing.finance.month.utilities == 0 and old_marketing.finance.total.cloud == 0, "marketing version 3 save defaults infrastructure ledgers")
+	check(old_marketing != null and old_marketing.finance.cash == int(v3_marketing.cash), "marketing version 3 cash preserved")
+	if old_marketing != null:
+		check(saves.save(old_marketing), "migrated v3 marketing save rewrites as v4")
+		f = File.new()
+		f.open(saves.path, File.READ)
+		var rewritten_marketing = parse_json(f.get_as_text())
+		f.close()
+		check(int(rewritten_marketing.version) == 4 and rewritten_marketing.marketing.campaigns.size() == 1 and rewritten_marketing.servers is Array and rewritten_marketing.components is Dictionary, "rewritten v3 marketing save is complete v4")
+
+	# Version 3 infrastructure-only save: infrastructure survives, marketing gets defaults.
+	var v3_infra = parse_json(to_json(saved_json))
+	v3_infra.version = 3
+	v3_infra.erase("marketing")
+	_write(saves.path, to_json(v3_infra))
+	dir.remove(saves.path + ".bak")
+	dir.remove(saves.path + ".v1")
+	var old_infra = saves.load_company()
+	check(old_infra != null and old_infra.loaded_version == 3, "infrastructure version 3 save loads")
+	check(old_infra != null and old_infra.servers.size() == saved_json.servers.size() and old_infra.racks.size() == saved_json.racks.size() and old_infra.data_centers.size() == saved_json.data_centers.size() and old_infra.components.size() == saved_json.components.size() and int(old_infra.cloud_payg_units) == 30 and old_infra.cloud_contracts == ["contract_20_2014"] and int(old_infra.next_infra_id) == int(saved_json.next_infra_id), "infrastructure version 3 save preserves infrastructure state")
+	check(old_infra != null and int(old_infra.servers[0].rack) == int(saved_json.servers[0].rack) and int(old_infra.servers[0].components.cpu.size()) == 1 and old_infra.servers[0].components.cpu[0] == saved_json.servers[0].components.cpu[0] and _near(old_infra.servers[0].condition, saved_json.servers[0].condition, 0.0001), "infrastructure version 3 server state preserved")
+	check(old_infra != null and old_infra.finance.total.infrastructure == int(saved_json.total.infrastructure) and old_infra.finance.total.cloud == int(saved_json.total.cloud) and old_infra.finance.total.utilities == int(saved_json.total.utilities), "infrastructure version 3 ledgers preserved")
+	check(old_infra != null and old_infra.finance.cash == int(v3_infra.cash), "infrastructure version 3 cash preserved")
+	check(old_infra != null and old_infra.marketing.campaigns.empty() and old_infra.marketing.pr_events.empty() and _near(old_infra.marketing.reputation.public_perception, 50.0) and _near(old_infra.marketing.reputation.customer_trust, 50.0), "infrastructure version 3 save defaults marketing")
+	if old_infra != null:
+		check(saves.save(old_infra), "migrated v3 infrastructure save rewrites as v4")
+		f = File.new()
+		f.open(saves.path, File.READ)
+		var rewritten_infra = parse_json(f.get_as_text())
+		f.close()
+		check(int(rewritten_infra.version) == 4 and rewritten_infra.marketing is Dictionary and rewritten_infra.marketing.campaigns.empty() and rewritten_infra.servers.size() == saved_json.servers.size() and rewritten_infra.data_centers.size() == saved_json.data_centers.size(), "rewritten v3 infrastructure save is complete v4")
+
+	# Version 2 save: no infrastructure or marketing fields and old ledger categories only.
 	var v2 = parse_json(to_json(saved_json))
 	v2.version = 2
-	for key in ["components", "servers", "racks", "data_centers", "cloud_payg_units", "cloud_contracts", "next_infra_id"]:
+	for key in ["components", "servers", "racks", "data_centers", "cloud_payg_units", "cloud_contracts", "next_infra_id", "marketing"]:
 		v2.erase(key)
 	for ledger in ["month", "total"]:
 		for category in ["infrastructure", "cloud", "utilities"]:
@@ -323,15 +380,16 @@ func _init():
 	var old_v2 = saves.load_company()
 	check(old_v2 != null and old_v2.loaded_version == 2, "version 2 save loads")
 	check(old_v2 != null and old_v2.components.empty() and old_v2.servers.empty() and old_v2.racks.empty() and old_v2.data_centers.empty() and old_v2.cloud_contracts.empty() and old_v2.cloud_payg_units == 0 and old_v2.next_infra_id == 1, "version 2 save defaults infrastructure")
+	check(old_v2 != null and old_v2.marketing.campaigns.empty() and old_v2.marketing.pr_events.empty() and _near(old_v2.marketing.reputation.customer_trust, 50.0), "version 2 save defaults marketing")
 	check(old_v2 != null and old_v2.finance.month.infrastructure == 0 and old_v2.finance.month.cloud == 0 and old_v2.finance.month.utilities == 0 and old_v2.finance.total.cloud == 0, "version 2 ledgers default new categories")
 	check(old_v2 != null and old_v2.finance.cash == int(v2.cash), "version 2 cash preserved")
 	if old_v2 != null:
-		check(saves.save(old_v2), "migrated v2 save rewrites as v3")
+		check(saves.save(old_v2), "migrated v2 save rewrites as v4")
 		f = File.new()
 		f.open(saves.path, File.READ)
 		var rewritten = parse_json(f.get_as_text())
 		f.close()
-		check(int(rewritten.version) == 3 and rewritten.servers is Array, "rewritten save is version 3")
+		check(int(rewritten.version) == 4 and rewritten.servers is Array and rewritten.marketing is Dictionary and rewritten.marketing.campaigns.empty(), "rewritten save is version 4 with both systems")
 
 	# Version 1 save.
 	var ledger = {"revenue": 0, "salaries": 100, "rent": 60, "operations": 25, "research": 0}
@@ -343,14 +401,38 @@ func _init():
 	dir.remove(saves.path + ".v1")
 	var old_v1 = saves.load_company()
 	check(old_v1 != null and old_v1.loaded_version == 1 and old_v1.servers.empty() and old_v1.cloud_contracts.empty() and old_v1.finance.total.utilities == 0, "version 1 save migrates with empty infrastructure")
+	check(old_v1 != null and old_v1.marketing.campaigns.empty() and old_v1.marketing.pr_events.empty() and _near(old_v1.marketing.reputation.customer_trust, 50.0), "version 1 save migrates with default marketing")
 	check(old_v1 != null and old_v1.finance.cash == 99815 and old_v1.research_points == 7, "version 1 state preserved")
+	if old_v1 != null:
+		check(saves.save(old_v1), "migrated v1 save rewrites as v4")
+		f = File.new()
+		f.open(saves.path, File.READ)
+		var rewritten_v1 = parse_json(f.get_as_text())
+		f.close()
+		check(int(rewritten_v1.version) == 4 and rewritten_v1.servers is Array and rewritten_v1.marketing is Dictionary, "rewritten v1 save is version 4 with both systems")
 
-	# Corrupted version 3 saves are rejected.
+	# Corrupted version 4 saves are rejected.
 	_write(saves.path, to_json(saved_json))
 	dir.remove(saves.path + ".bak")
+	dir.remove(saves.path + ".v1")
 	var base = parse_json(to_json(saved_json))
-	base.version = 4
-	_reject(saves, base, "unsupported version 4")
+	base.version = 5
+	_reject(saves, base, "unsupported version 5")
+	base = parse_json(to_json(saved_json))
+	base.erase("marketing")
+	_reject(saves, base, "version 4 missing marketing block")
+	base = parse_json(to_json(saved_json))
+	base.marketing = "bad"
+	_reject(saves, base, "version 4 marketing not an object")
+	base = parse_json(to_json(saved_json))
+	base.marketing.campaigns[0].status = "bogus"
+	_reject(saves, base, "version 4 invalid campaign")
+	base = parse_json(to_json(saved_json))
+	base.marketing.reputation.public_perception = 250
+	_reject(saves, base, "version 4 invalid marketing reputation")
+	base = parse_json(to_json(saved_json))
+	base.marketing.pr_events = {}
+	_reject(saves, base, "version 4 PR history not an array")
 	base = parse_json(to_json(saved_json))
 	base.servers = {}
 	_reject(saves, base, "servers not an array")
@@ -400,10 +482,26 @@ func _init():
 	base = parse_json(to_json(saved_json))
 	base.month.erase("cloud")
 	base.total.erase("cloud")
-	_reject(saves, base, "version 3 ledger missing cloud category")
+	_reject(saves, base, "version 4 ledger missing cloud category")
 	base = parse_json(to_json(saved_json))
 	base.servers[0].condition = "bad"
 	_reject(saves, base, "non-numeric condition")
+
+	# Corrupted version 3 saves are rejected.
+	base = parse_json(to_json(v3_marketing))
+	base.erase("marketing")
+	_reject(saves, base, "version 3 save with neither marketing nor infrastructure")
+	base = parse_json(to_json(v3_marketing))
+	base.marketing = []
+	_reject(saves, base, "version 3 marketing not an object")
+	base = parse_json(to_json(v3_marketing))
+	base.marketing.campaigns[0].duration = 0
+	_reject(saves, base, "version 3 invalid campaign")
+	base = parse_json(to_json(saved_json))
+	base.version = 3
+	base.erase("marketing")
+	base.erase("racks")
+	_reject(saves, base, "version 3 partial infrastructure layout")
 	_cleanup(saves)
 
 	print("%d checks, %d failures" % [checks, failures])

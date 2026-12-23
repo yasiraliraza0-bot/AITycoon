@@ -699,6 +699,9 @@ static func save_data(c):
 static func _is_count(value):
 	return typeof(value) in [TYPE_INT, TYPE_REAL] and value >= 0 and value <= MAX_COUNT and value == floor(value)
 
+static func _is_condition(value):
+	return typeof(value) in [TYPE_INT, TYPE_REAL] and value >= 0 and value <= 100
+
 # Validates a saved hardware block and applies it to c. Returns "" or the reason it was rejected.
 static func load_data(c, data, hw):
 	if typeof(data) != TYPE_DICTIONARY:
@@ -753,7 +756,7 @@ static func load_data(c, data, hw):
 		if typeof(item) != TYPE_DICTIONARY or not _is_count(item.get("id")) or int(item.id) < 1 or server_ids.has(int(item.id)):
 			return "invalid server id"
 		var model = hw.servers.get(item.get("model"))
-		if model == null or not _is_count(item.get("condition")) or not _is_count(item.get("installed_day")):
+		if model == null or not _is_condition(item.get("condition")) or not _is_count(item.get("installed_day")):
 			return "invalid server"
 		var rack = int(item.get("rack")) if _is_count(item.get("rack")) else -999
 		if not (rack == LOCATION_UNPLACED or rack_ids.has(rack)):
