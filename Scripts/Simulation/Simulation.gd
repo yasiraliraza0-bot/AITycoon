@@ -6,11 +6,14 @@ const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Tiers = preload("res://Scripts/Office/Tiers.gd")
+const News = preload("res://Scripts/Simulation/News.gd")
 const DATA_PATH = "res://Data/economy.json"
 
 var data = {}
 
 var office = {} # office and staff definitions
+
+var news = News.new() # deterministic industry events (GDD section 14)
 
 func _init():
 	data = _load_json(DATA_PATH)
@@ -58,12 +61,16 @@ func daily_costs(c):
 		"maintenance": int(round((Office.upkeep(c, office) + int(Tiers.current(c, office).upkeep)) * saved * infra))
 	}
 
-# Developers and sales staff raise what consulting earns.
+# Developers and sales staff raise what consulting earns, and the market
+# pays more or less during industry events (News).
+func consulting_rate(c):
+	return int(round(int(data.consulting_revenue_per_day) * news.consulting_multiplier(c.day)))
+
 func daily_revenue(c):
 	if not c.consulting:
 		return 0
 	var effects = Staff.effects(c, office)
-	return int(round(int(data.consulting_revenue_per_day) * (1.0 + effects.development + effects.sales)))
+	return int(round(consulting_rate(c) * (1.0 + effects.development + effects.sales)))
 
 func research_speed(c):
 	return (1.0 + Staff.effects(c, office).research) * (0.5 if c.consulting else 1.0)
@@ -74,8 +81,12 @@ func research_required():
 func research_done(c):
 	return c.research_points >= research_required()
 
+# Research pay today, after industry events such as hardware shortages.
+func research_cost_today(c):
+	return int(round(int(data.research.cost_per_day) * news.research_multiplier(c.day)))
+
 func daily_research_cost(c):
-	return int(data.research.cost_per_day) if c.research_active and not research_done(c) else 0
+	return research_cost_today(c) if c.research_active and not research_done(c) else 0
 
 func advance_day(c):
 	if c.insolvent:

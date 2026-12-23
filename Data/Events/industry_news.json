@@ -1,0 +1,179 @@
+{
+	"events": [
+		{
+			"day": 0,
+			"category": "industry",
+			"headline": "A quiet January, a loud decade",
+			"text": "Industry watchers expect machine learning to move from labs into products this decade. A good year to be starting an AI company.",
+			"effect": null
+		},
+		{
+			"day": 25,
+			"category": "industry",
+			"headline": "A tech giant buys a London deep-learning lab",
+			"text": "A reported half-billion-dollar deal for a research-focused startup confirms that big money believes in neural networks. Investors take note.",
+			"effect": null
+		},
+		{
+			"day": 107,
+			"category": "market",
+			"headline": "Enterprise pilot budgets open up",
+			"text": "Corporations loosen budgets for AI pilot projects. Consulting firms report more enquiries than they can staff.",
+			"effect": {"kind": "consulting_demand", "multiplier": 1.25, "days": 60}
+		},
+		{
+			"day": 160,
+			"category": "research",
+			"headline": "Vision APIs go mainstream",
+			"text": "Image-classification services reach commodity pricing. Startups build on top of them within weeks of release.",
+			"effect": null
+		},
+		{
+			"day": 424,
+			"category": "research",
+			"headline": "Open toolkits make deep learning mainstream",
+			"text": "A widely adopted open-source machine-learning toolkit is released. Smaller teams can now run serious experiments without building their own stack.",
+			"effect": {"kind": "research_cost", "multiplier": 0.8, "days": 120}
+		},
+		{
+			"day": 577,
+			"category": "hardware",
+			"headline": "GPU supplies tighten as labs expand",
+			"text": "Research groups order computing hardware faster than fabs can ship it. Dealer prices climb and delivery windows stretch.",
+			"effect": {"kind": "research_cost", "multiplier": 1.25, "days": 90}
+		},
+		{
+			"day": 699,
+			"category": "funding",
+			"headline": "Venture money floods AI startups",
+			"text": "Funds announce dedicated AI investment programs. Even early-stage teams are fielding term sheets.",
+			"effect": {"kind": "consulting_demand", "multiplier": 1.2, "days": 90}
+		},
+		{
+			"day": 804,
+			"category": "research",
+			"headline": "A program defeats a Go grandmaster",
+			"text": "A self-taught system wins five games against one of the world's strongest players. The world suddenly believes machines can master intuition.",
+			"effect": {"kind": "consulting_demand", "multiplier": 1.3, "days": 120}
+		},
+		{
+			"day": 860,
+			"category": "industry",
+			"headline": "Self-driving pilots hit public roads",
+			"text": "Cities sign pilot agreements with autonomous-vehicle programs. Perception suppliers see their order books fill.",
+			"effect": null
+		},
+		{
+			"day": 974,
+			"category": "market",
+			"headline": "Hype cools as pilots stall",
+			"text": "Enterprises report that their AI pilots deliver slideware, not savings. Consulting budgets are quietly trimmed.",
+			"effect": {"kind": "consulting_demand", "multiplier": 0.8, "days": 90}
+		},
+		{
+			"day": 1049,
+			"category": "regulation",
+			"headline": "Lawmakers ask questions about black boxes",
+			"text": "A draft report demands explanations for automated decisions. Compliance review teams appear in corporate org charts.",
+			"effect": null
+		},
+		{
+			"day": 1258,
+			"category": "research",
+			"headline": "Attention Is All You Need",
+			"text": "A paper titled 'Attention Is All You Need' describes the transformer architecture. Reading groups everywhere change their syllabus overnight.",
+			"effect": {"kind": "research_cost", "multiplier": 0.9, "days": 120}
+		},
+		{
+			"day": 1400,
+			"category": "hardware",
+			"headline": "Accelerator shortage hits research labs",
+			"text": "A wave of large training runs empties distributor stock. Research budgets go further on paper than in practice.",
+			"effect": {"kind": "research_cost", "multiplier": 1.3, "days": 120}
+		},
+		{
+			"day": 1480,
+			"category": "industry",
+			"headline": "Voice assistants settle into every home",
+			"text": "Speaker devices ship in the hundreds of millions. The industry learns that a fixture of daily life can still be a tough business.",
+			"effect": null
+		},
+		{
+			"day": 1622,
+			"category": "research",
+			"headline": "Language models impress at conference demos",
+			"text": "Pre-trained language systems write plausible prose on demand. Enterprise audiences stop grading AI writing as a curiosity.",
+			"effect": {"kind": "consulting_demand", "multiplier": 1.25, "days": 90}
+		},
+		{
+			"day": 1857,
+			"category": "hardware",
+			"headline": "Compute prices tumble",
+			"text": "Cloud providers cut per-hour prices for accelerator instances again. What was a moonshot cluster last year is a line item today.",
+			"effect": {"kind": "research_cost", "multiplier": 0.75, "days": 120}
+		},
+		{
+			"day": 2007,
+			"category": "regulation",
+			"headline": "Regulators propose AI oversight",
+			"text": "A draft framework would audit high-risk automated systems. Uncertainty makes some clients pause their rollout plans.",
+			"effect": {"kind": "consulting_demand", "multiplier": 0.9, "days": 120}
+		},
+		{
+			"day": 2312,
+			"category": "market",
+			"headline": "A global shift to remote work",
+			"text": "Offices close worldwide and digital services become essential overnight. Automation budgets move from 'someday' to 'this quarter'.",
+			"effect": {"kind": "consulting_demand", "multiplier": 1.4, "days": 180}
+		},
+		{
+			"day": 2535,
+			"category": "research",
+			"headline": "The scaling race",
+			"text": "Larger models keep improving with size and data. Compute becomes the currency of progress, and everyone is buying.",
+			"effect": null
+		},
+		{
+			"day": 2616,
+			"category": "hardware",
+			"headline": "Accelerator prices spike worldwide",
+			"text": "Demand outstrips supply and waiting lists appear for high-end training chips. Build plans and upgrade plans are both repriced.",
+			"effect": {"kind": "research_cost", "multiplier": 1.5, "days": 180}
+		},
+		{
+			"day": 3255,
+			"category": "market",
+			"headline": "The chatbot craze",
+			"text": "A generative system crosses into everyday use, and suddenly every board wants an AI strategy by the next quarter.",
+			"effect": {"kind": "consulting_demand", "multiplier": 1.5, "days": 240}
+		},
+		{
+			"day": 3438,
+			"category": "hardware",
+			"headline": "AI chip supply crunch",
+			"text": "Accelerator makers sell out quarters of production in advance. Training plans slip and costs climb.",
+			"effect": {"kind": "research_cost", "multiplier": 1.4, "days": 180}
+		},
+		{
+			"day": 3804,
+			"category": "research",
+			"headline": "Agents that use tools",
+			"text": "Systems that browse, call APIs and book tickets become practical demos. Enterprise integration work follows quickly.",
+			"effect": {"kind": "consulting_demand", "multiplier": 1.3, "days": 240}
+		},
+		{
+			"day": 4169,
+			"category": "research",
+			"headline": "The efficiency race",
+			"text": "Smaller, cheaper models close most of the quality gap. Research spend stretches further than the market expected.",
+			"effect": {"kind": "research_cost", "multiplier": 0.8, "days": 240}
+		},
+		{
+			"day": 4397,
+			"category": "industry",
+			"headline": "Infrastructure competition intensifies",
+			"text": "Suppliers fight over power, land and silicon for data centers. Capacity is now a strategic weapon, and prices reflect it.",
+			"effect": {"kind": "research_cost", "multiplier": 1.2, "days": 180}
+		}
+	]
+}

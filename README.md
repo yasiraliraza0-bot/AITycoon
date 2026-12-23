@@ -6,7 +6,7 @@ You start a small AI company in **January 2014** with limited funding, a small o
 
 ## Project status
 
-**Phase 1 foundation and Phase 2 office and employees implemented.** Later-phase features in the design documents are planned, not yet implemented.
+**Phase 1 foundation and Phase 2 office and employees implemented, plus an industry news feed (GDD section 14).** Later-phase features in the design documents are planned, not yet implemented.
 
 ## Design pillars
 
@@ -51,9 +51,14 @@ Run from the project folder:
 godot --no-window -s Tests/run_tests.gd
 godot --no-window -s Tests/run_phase2.gd
 godot --no-window -s Tests/run_tiers.gd
+godot --no-window -s Tests/run_news.gd
 godot --no-window -s Tests/smoke.gd
 ```
 `smoke.gd` expects no existing save and writes one, so run it with a temporary user profile.
+
+## Industry news
+
+The `News` page follows a deterministic schedule of historical industry events from `Data/Events/industry_news.json`. Some events temporarily raise or lower consulting demand or research costs; the effect windows are derived from the day counter, so every save stays valid without a format change. `Tests/run_news.gd` covers the schedule.
 
 ## License
 

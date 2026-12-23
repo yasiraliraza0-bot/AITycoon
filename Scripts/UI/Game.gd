@@ -9,7 +9,7 @@ const ImageViewer = preload("res://Scripts/UI/ImageViewer.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
-const PAGES = ["Dashboard", "Office", "Research", "Products", "Market", "Employees", "Finance"]
+const PAGES = ["Dashboard", "Office", "Research", "Products", "Market", "News", "Employees", "Finance"]
 const SPEEDS = [0, 1, 2, 5]
 
 var clock = TimeManager.new()
