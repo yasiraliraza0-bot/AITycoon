@@ -59,13 +59,13 @@ static func _valid_campaign(item):
 	for key in ["id", "name", "type", "status"]:
 		if typeof(item.get(key)) != TYPE_STRING:
 			return false
-	if not CAMPAIGN_TYPES.has(item.type) or not item.status in ["active", "completed", "cancelled"]:
+	if item.id.empty() or not CAMPAIGN_TYPES.has(item.type) or not item.status in ["active", "completed", "cancelled"]:
 		return false
 	for key in ["budget", "duration", "start_day", "end_day", "reach", "customers"]:
 		var value = item.get(key)
 		if typeof(value) not in [TYPE_INT, TYPE_REAL] or value < 0 or value > 1000000000000:
 			return false
-	return item.duration >= 1 and item.duration <= MAX_DURATION and item.end_day >= item.start_day
+	var effectiveness = item.get("effectiveness")\n\tvar refunded = item.get("refunded")\n\tif typeof(effectiveness) not in [TYPE_INT, TYPE_REAL] or effectiveness < 0 or effectiveness > 1 or typeof(refunded) != TYPE_BOOL:\n\t\treturn false\n\treturn item.duration >= 1 and item.duration <= MAX_DURATION and item.end_day >= item.start_day
 
 static func _valid_pr(item):
 	return typeof(item) == TYPE_DICTIONARY and typeof(item.get("id")) == TYPE_STRING and typeof(item.get("title")) == TYPE_STRING and typeof(item.get("resolved")) == TYPE_BOOL and typeof(item.get("options")) == TYPE_ARRAY
