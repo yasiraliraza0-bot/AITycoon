@@ -2,6 +2,7 @@ extends Reference
 # All state for the player's company. No UI dependencies.
 
 const Finance = preload("res://Scripts/Finance/Finance.gd")
+const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
 const HISTORY_LIMIT = 90
 
 var name = ""
@@ -26,3 +27,6 @@ var next_id = 1
 var batch = 0
 var loaded_version = 2
 var tier = 1
+
+# Phase 5: persistent marketing, reputation and public-relations state.
+var marketing = Marketing.defaults()

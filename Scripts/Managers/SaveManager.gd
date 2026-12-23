@@ -2,10 +2,11 @@ extends Reference
 # Versioned JSON saves with validation and one backup.
 
 const Company = preload("res://Scripts/Companies/Company.gd")
-const VERSION = 2 # 1 was Phase 1
+const VERSION = 3 # 1 Phase 1, 2 Phase 2, 3 Phase 5 marketing
 const Office = preload("res://Scripts/Office/Office.gd")
 const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
+const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
 const MAX_NUMBER = 1000000000000.0
 
 var path = "user://savegame.json"
@@ -20,7 +21,7 @@ func save(c):
 		"consulting": c.consulting, "insolvent": c.insolvent,
 		"cash_history": c.cash_history, "rooms": c.rooms, "upgrades": c.upgrades,
 		"condition": c.condition, "candidates": c.candidates, "former": c.former,
-		"next_id": c.next_id, "tier": c.tier, "batch": c.batch}
+		"next_id": c.next_id, "tier": c.tier, "batch": c.batch, "marketing": c.marketing}
 	var file = File.new()
 	var error = file.open(path + ".tmp", File.WRITE)
 	if error != OK:
@@ -127,7 +128,7 @@ func _read(file_path):
 		if not _is_count(d.get(key)):
 			return null
 	var version = int(d.version)
-	if not version in [1, VERSION] or d.day > 100000 or not _is_number(d.get("research_points")):
+	if not version in [1, 2, VERSION] or d.day > 100000 or not _is_number(d.get("research_points")):
 		return null
 	for key in ["name", "founder", "difficulty"]:
 		if typeof(d.get(key)) != TYPE_STRING or d[key].empty():
@@ -184,6 +185,7 @@ func _read(file_path):
 	for key in ["day", "reputation"]:
 		c.set(key, int(d[key]))
 	c.research_points = float(d.research_points)
+	c.marketing = Marketing.normalize(d.get("marketing", {}))
 	if version == 1:
 		c.rooms = Office.starting_rooms(cfg)
 		Staff.refresh_candidates(c, cfg)

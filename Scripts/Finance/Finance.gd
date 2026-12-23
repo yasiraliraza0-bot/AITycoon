@@ -44,3 +44,15 @@ static func expenses_of(ledger):
 		if c != "revenue":
 			sum += ledger[c]
 	return sum
+
+# Reverse a previously recorded expense without misreporting it as revenue.
+func refund(category, amount):
+	if amount < 0 or category == "revenue" or not category in CATEGORIES:
+		push_error("Finance.refund: invalid %s %d" % [category, amount])
+		return false
+	if amount > total[category]:
+		return false
+	cash += amount
+	total[category] -= amount
+	month[category] = max(0, int(month[category]) - int(amount))
+	return true

@@ -80,3 +80,4 @@ The UI issues commands and renders results; it is not the authority for game rul
 ## 10. Save format versions
 - 1: Phase 1.
 - 2: adds rooms, upgrades, condition, staff, candidates and hiring/equipment/maintenance ledgers. Version 1 saves migrate on load, and the first overwrite keeps a `.v1` copy. Phase 1 builds cannot read version 2.
+- 3: adds company-owned marketing campaigns, PR history and reputation scores. Versions 1 and 2 load with default marketing state.
