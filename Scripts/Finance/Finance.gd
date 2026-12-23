@@ -58,7 +58,7 @@ static func expenses_of(ledger):
 	return sum
 
 # Reverse a previously recorded expense without misreporting it as revenue.
-func refund(category, amount):
+func refund(category, amount, reduce_current_month = true):
 	if amount < 0 or category == "revenue" or not category in CATEGORIES:
 		push_error("Finance.refund: invalid %s %d" % [category, amount])
 		return false
@@ -66,5 +66,9 @@ func refund(category, amount):
 		return false
 	cash += amount
 	total[category] -= amount
-	month[category] = max(0, int(month[category]) - int(amount))
+	# A refund for a prior-month purchase must not reduce unrelated spending
+	# in the current month. Callers identify whether the original charge belongs
+	# to this ledger period; lifetime totals are reversed in either case.
+	if reduce_current_month:
+		month[category] = max(0, int(month[category]) - int(amount))
 	return true
