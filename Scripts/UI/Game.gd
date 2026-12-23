@@ -8,6 +8,7 @@ const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const ImageViewer = preload("res://Scripts/UI/ImageViewer.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
+const Research = preload("res://Scripts/Research/Research.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const PAGES = ["Dashboard", "Office", "Research", "Products", "Market", "Employees", "Finance"]
 const SPEEDS = [0, 1, 2, 5]
@@ -22,6 +23,10 @@ var slot = 1
 var tool_item = "desk"
 var profile_id = -1
 var confirm_fire = -1
+var research_tab = "Tree"
+var branch = "ml"
+var tech_id = "ml_stats"
+var confirm_cancel = ""
 var message = ""
 var nav = {}
 var speed_buttons = {}
@@ -133,9 +138,29 @@ func _on_speed(speed):
 	for s in speed_buttons:
 		speed_buttons[s].pressed = s == speed
 
-func toggle_research():
-	company.research_active = not company.research_active
+func research(command, args):
+	var rules = Research
+	message = rules.callv(command, [company, sim.office] + args)
+	confirm_cancel = ""
 	refresh()
+
+func select_tech(id):
+	set_view("tech_id", id)
+
+func select_branch(key):
+	for id in sim.office.tech.order:
+		if sim.office.tech.techs[id].category == key:
+			tech_id = id
+			break
+	set_view("branch", key)
+
+func cancel_research(id):
+	if confirm_cancel == id:
+		research("cancel", [id])
+	else:
+		confirm_cancel = id
+		message = "Press again to cancel. Progress and money spent are lost."
+		refresh()
 
 func toggle_consulting():
 	company.consulting = not company.consulting

@@ -2,7 +2,7 @@ extends Reference
 # Cash in whole dollars. Cash can never go below zero.
 
 const CATEGORIES = ["revenue", "salaries", "rent", "operations", "research",
-	"maintenance", "hiring", "equipment"]
+	"maintenance", "hiring", "equipment", "compute"]
 
 var cash = 0
 var month = {}

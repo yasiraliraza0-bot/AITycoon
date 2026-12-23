@@ -78,3 +78,7 @@ The UI issues commands and renders results; it is not the authority for game rul
 ## 10. Save format versions
 - 1: Phase 1.
 - 2: adds rooms, upgrades, condition, staff, candidates and hiring/equipment/maintenance ledgers. Version 1 saves migrate on load, and the first overwrite keeps a `.v1` copy. Phase 1 builds cannot read version 2.
+- 3: research (completed, projects, breakthroughs, log, cloud). The old single project becomes `nn_foundations`. The first overwrite of an older save keeps a `.v1` or `.v2` copy.
+
+## 11. Research
+`TechData` loads and validates `Data/research.json`, `Research` holds the rules, and `TechEffects.totals()` is the only source of research bonuses. Products should read `unlock` and `language_quality` from it.

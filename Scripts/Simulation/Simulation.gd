@@ -6,6 +6,9 @@ const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Tiers = preload("res://Scripts/Office/Tiers.gd")
+const TechData = preload("res://Scripts/Research/TechData.gd")
+const TechEffects = preload("res://Scripts/Research/TechEffects.gd")
+const Research = preload("res://Scripts/Research/Research.gd")
 const DATA_PATH = "res://Data/economy.json"
 
 var data = {}
@@ -16,6 +19,9 @@ func _init():
 	data = _load_json(DATA_PATH)
 	office = _load_json("res://Data/office.json")
 	office.tiers = _load_json("res://Data/office_tiers.json").tiers
+	office.tech = TechData.load_data()
+	for error in office.tech.errors:
+		push_error("research.json: " + error)
 
 func _load_json(path):
 	var file = File.new()
@@ -49,7 +55,7 @@ func daily_costs(c):
 	var salaries = 0
 	for e in c.employees:
 		salaries += int(e.salary_per_day)
-	var saved = 1.0 - effects.savings
+	var saved = 1.0 - effects.savings - TechEffects.totals(c, office).ops_saving
 	var infra = max(0.5, 1.0 - 0.25 * effects.infrastructure)
 	return {
 		"salaries": salaries * percent / 100,
@@ -63,19 +69,7 @@ func daily_revenue(c):
 	if not c.consulting:
 		return 0
 	var effects = Staff.effects(c, office)
-	return int(round(int(data.consulting_revenue_per_day) * (1.0 + effects.development + effects.sales)))
-
-func research_speed(c):
-	return (1.0 + Staff.effects(c, office).research) * (0.5 if c.consulting else 1.0)
-
-func research_required():
-	return int(data.research.days) * 2
-
-func research_done(c):
-	return c.research_points >= research_required()
-
-func daily_research_cost(c):
-	return int(data.research.cost_per_day) if c.research_active and not research_done(c) else 0
+	return int(round(int(data.consulting_revenue_per_day) * (1.0 + effects.development + effects.sales + TechEffects.totals(c, office).consulting)))
 
 func advance_day(c):
 	if c.insolvent:
@@ -90,19 +84,13 @@ func advance_day(c):
 		if not c.finance.spend(category, costs[category]):
 			c.finance.spend(category, c.finance.cash) # pay what is left
 			c.insolvent = true
-	var cost = daily_research_cost(c)
-	if cost > 0 and not c.insolvent:
-		# Unaffordable research waits; it never creates debt.
-		if c.finance.spend("research", cost):
-			c.research_points = min(research_required(), c.research_points + 2.0 * research_speed(c))
-			if research_done(c):
-				c.research_active = false
-				c.reputation += int(data.research.reputation_reward)
+	if not c.insolvent:
+		Research.advance_day(c, office)
 	if not c.insolvent:
 		Staff.advance_day(c, office)
 		if c.day % 30 == 0:
 			# Marketing builds awareness, which builds reputation.
-			c.reputation += int(Staff.effects(c, office).awareness + 0.5)
+			c.reputation += int(Staff.effects(c, office).awareness + 0.5) + int(TechEffects.totals(c, office).trust)
 			Staff.refresh_candidates(c, office)
 	c.cash_history.append(c.finance.cash)
 	if c.cash_history.size() > Company.HISTORY_LIMIT:

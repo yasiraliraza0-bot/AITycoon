@@ -2,7 +2,8 @@ extends Reference
 # Versioned JSON saves with validation and one backup.
 
 const Company = preload("res://Scripts/Companies/Company.gd")
-const VERSION = 2 # 1 was Phase 1
+const VERSION = 3 # 1 Phase 1, 2 Phase 2 and office tiers
+const TechData = preload("res://Scripts/Research/TechData.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
@@ -16,7 +17,8 @@ func save(c):
 		"difficulty": c.difficulty, "day": c.day, "reputation": c.reputation,
 		"employees": c.employees, "cash": c.finance.cash,
 		"month": c.finance.month, "total": c.finance.total,
-		"research_points": c.research_points, "research_active": c.research_active,
+		"completed": c.completed, "projects": c.projects, "breakthroughs": c.breakthroughs,
+		"research_log": c.research_log, "cloud": c.cloud,
 		"consulting": c.consulting, "insolvent": c.insolvent,
 		"cash_history": c.cash_history, "rooms": c.rooms, "upgrades": c.upgrades,
 		"condition": c.condition, "candidates": c.candidates, "former": c.former,
@@ -31,9 +33,10 @@ func save(c):
 	# Keep the old backup if the current file is damaged.
 	if _read(path) != null:
 		dir.copy(path, path + ".bak")
-		# Keep the Phase 1 file once, so upgrading can be undone.
-		if int(_read(path).loaded_version) == 1 and not File.new().file_exists(path + ".v1"):
-			dir.copy(path, path + ".v1")
+		# Keep each older file once, so an upgrade can be undone.
+		var old = int(_read(path).loaded_version)
+		if old < VERSION and not File.new().file_exists("%s.v%d" % [path, old]):
+			dir.copy(path, "%s.v%d" % [path, old])
 	error = dir.rename(path + ".tmp", path)
 	if error != OK:
 		return _fail("Could not replace the save file (error %d)." % error)
@@ -71,6 +74,7 @@ func _config():
 	file.open("res://Data/office_tiers.json", File.READ)
 	cfg.tiers = parse_json(file.get_as_text()).tiers
 	file.close()
+	cfg.tech = TechData.load_data()
 	return cfg
 
 func _people(list, cfg):
@@ -127,14 +131,14 @@ func _read(file_path):
 		if not _is_count(d.get(key)):
 			return null
 	var version = int(d.version)
-	if not version in [1, VERSION] or d.day > 100000 or not _is_number(d.get("research_points")):
+	if not version in [1, 2, VERSION] or d.day > 100000:
 		return null
 	for key in ["name", "founder", "difficulty"]:
 		if typeof(d.get(key)) != TYPE_STRING or d[key].empty():
 			return null
 	if not d.difficulty in ["easy", "normal", "hard"]:
 		return null
-	for key in ["research_active", "consulting", "insolvent"]:
+	for key in ["consulting", "insolvent"]:
 		if typeof(d.get(key)) != TYPE_BOOL:
 			return null
 	if typeof(d.get("employees")) != TYPE_ARRAY or typeof(d.get("cash_history")) != TYPE_ARRAY:
@@ -173,17 +177,16 @@ func _read(file_path):
 		if typeof(d.get(ledger)) != TYPE_DICTIONARY:
 			return null
 		for category in c.finance.CATEGORIES:
-			# Phase 1 ledgers have no maintenance, hiring or equipment.
-			var value = d[ledger].get(category, 0 if version == 1 else null)
+			# Older ledgers lack the newer categories.
+			var value = d[ledger].get(category, 0 if version < VERSION else null)
 			if not _is_count(value):
 				return null
 			c.finance.get(ledger)[category] = int(value)
 	c.finance.cash = int(d.cash)
-	for key in ["name", "founder", "difficulty", "research_active", "consulting", "insolvent"]:
+	for key in ["name", "founder", "difficulty", "consulting", "insolvent"]:
 		c.set(key, d[key])
 	for key in ["day", "reputation"]:
 		c.set(key, int(d[key]))
-	c.research_points = float(d.research_points)
 	if version == 1:
 		c.rooms = Office.starting_rooms(cfg)
 		Staff.refresh_candidates(c, cfg)
@@ -194,4 +197,58 @@ func _read(file_path):
 		c.tier = int(d.tier)
 	else:
 		c.tier = Tiers.fitting(c, cfg)
+	if version < VERSION:
+		if not _migrate_research(c, d, cfg):
+			return null
+	elif not _read_research(c, d, cfg):
+		return null
 	return c
+
+# The old single project becomes the "nn_foundations" technology.
+func _migrate_research(c, d, cfg):
+	if not _is_number(d.get("research_points")) or typeof(d.get("research_active")) != TYPE_BOOL:
+		return false
+	var t = cfg.tech.techs.nn_foundations
+	var days = float(d.research_points) / 2.0
+	if days >= t.research_duration:
+		c.completed = ["nn_foundations"]
+	elif days > 0 or d.research_active:
+		c.projects["nn_foundations"] = {"progress": days, "paid": int(days * 150), "active": d.research_active,
+			"boost": false, "rolled": false, "team": [0] if d.research_active else []}
+	return true
+
+func _read_research(c, d, cfg):
+	if typeof(d.get("completed")) != TYPE_ARRAY or typeof(d.get("projects")) != TYPE_DICTIONARY \
+			or typeof(d.get("breakthroughs")) != TYPE_ARRAY or typeof(d.get("research_log")) != TYPE_ARRAY \
+			or not _is_count(d.get("cloud")):
+		return false
+	for id in d.completed:
+		if not cfg.tech.techs.has(id) or id in c.completed:
+			return false
+		c.completed.append(id)
+	for id in d.projects:
+		var p = d.projects[id]
+		if not cfg.tech.techs.has(id) or id in c.completed or typeof(p) != TYPE_DICTIONARY \
+				or not _is_number(p.get("progress")) or not _is_count(p.get("paid")) or typeof(p.get("team")) != TYPE_ARRAY:
+			return false
+		for key in ["active", "boost", "rolled"]:
+			if typeof(p.get(key)) != TYPE_BOOL:
+				return false
+		var team = []
+		for member in p.team:
+			if not _is_count(member) or Staff.find(c.employees, int(member)) == null:
+				return false
+			team.append(int(member))
+		c.projects[id] = {"progress": float(p.progress), "paid": int(p.paid), "active": p.active,
+			"boost": p.boost, "rolled": p.rolled, "team": team}
+	for b in d.breakthroughs:
+		if typeof(b) != TYPE_DICTIONARY or not b.get("kind") in ["speed", "efficiency", "accuracy"] \
+				or not cfg.tech.techs.has(b.get("tech")) or not _is_count(b.get("day")):
+			return false
+		c.breakthroughs.append({"tech": b.tech, "kind": b.kind, "day": int(b.day)})
+	for entry in d.research_log:
+		if typeof(entry) != TYPE_DICTIONARY or typeof(entry.get("text")) != TYPE_STRING or not _is_count(entry.get("day")):
+			return false
+		c.research_log.append({"day": int(entry.day), "text": entry.text})
+	c.cloud = int(d.cloud)
+	return true

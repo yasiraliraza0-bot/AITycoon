@@ -4,6 +4,7 @@ extends SceneTree
 const Simulation = preload("res://Scripts/Simulation/Simulation.gd")
 const SaveManager = preload("res://Scripts/Managers/SaveManager.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
+const Research = preload("res://Scripts/Research/Research.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 
 var failures = 0
@@ -53,7 +54,7 @@ func _init():
 	cash = c.finance.cash
 	check(Office.build(c, cfg, 3, "server") == "" and Office.place(c, cfg, 3, 0, "rack") == "", "server room")
 	check(cash - c.finance.cash == 17000, "purchase cost")
-	check(sim.research_speed(c) > 1.0, "rack speeds research")
+	check(Research.capacity(c, cfg) >= 14, "rack adds compute")
 
 	# Every role changes its effect.
 	for role in cfg.roles:
@@ -120,7 +121,7 @@ func _init():
 		"research_active": true, "consulting": false, "insolvent": false, "cash_history": [100000, 99815]}))
 	f.close()
 	var old = saves.load_company()
-	check(old != null and old.finance.cash == 99815 and old.research_points == 7
+	check(old != null and old.finance.cash == 99815 and old.projects.nn_foundations.progress == 3.5
 		and Office.seats(old, cfg).size() == 2 and old.employees[0].id == 0, "Phase 1 save migrates")
 	check(saves.save(old) and File.new().file_exists(saves.path + ".v1"), "Phase 1 copy kept")
 	for suffix in ["", ".bak", ".v1"]:

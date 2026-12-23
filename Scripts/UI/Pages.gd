@@ -5,6 +5,8 @@ const UI = preload("res://Scripts/UI/UI.gd")
 const LineChart = preload("res://Scripts/UI/LineChart.gd")
 const OfficePages = preload("res://Scripts/UI/OfficePages.gd")
 const StaffPages = preload("res://Scripts/UI/StaffPages.gd")
+const ResearchPages = preload("res://Scripts/UI/ResearchPages.gd")
+const Research = preload("res://Scripts/Research/Research.gd")
 const Finance = preload("res://Scripts/Finance/Finance.gd")
 
 static func build(page, root, game):
@@ -19,12 +21,12 @@ static func build(page, root, game):
 			UI.stat(row, "Reputation", str(c.reputation))
 			UI.stat(row, "Employees", str(c.employees.size()))
 			_chart(root, c)
-			_research(root, game)
+			ResearchPages.summary(root, game)
 		"Research":
-			_research(root, game)
+			ResearchPages.build(root, game)
 		"Products":
 			var v = UI.card(root, "Consulting services")
-			v.add_child(UI.note("Earn %s a day doing client work, more with developers and sales staff. Research runs at half speed while you consult." % UI.money(int(sim.data.consulting_revenue_per_day))))
+			v.add_child(UI.note("Earn %s a day doing client work, more with developers and sales staff. The founder researches at half power while consulting." % UI.money(int(sim.data.consulting_revenue_per_day))))
 			v.add_child(UI.button("Stop consulting" if c.consulting else "Start consulting", game, "toggle_consulting"))
 			UI.card(root, "Your products").add_child(UI.note("No products yet. Product development is planned for Phase 4."))
 		"Office":
@@ -41,7 +43,7 @@ static func build(page, root, game):
 			_chart(root, c)
 
 static func _daily_expenses(sim, c):
-	var total = sim.daily_research_cost(c)
+	var total = Research.cloud_cost(c, sim.office)
 	for amount in sim.daily_costs(c).values():
 		total += amount
 	return total
@@ -57,28 +59,8 @@ static func _chart(root, c):
 static func _ledger(row, title, ledger):
 	var v = UI.card(row, title)
 	UI.line(v, "Revenue", UI.money(ledger.revenue), UI.GOOD)
-	for key in ["salaries", "rent", "operations", "maintenance", "research", "hiring", "equipment"]:
+	for key in ["salaries", "rent", "operations", "maintenance", "research", "compute", "hiring", "equipment"]:
 		UI.line(v, key.capitalize(), UI.money(ledger[key]))
 	var net = ledger.revenue - Finance.expenses_of(ledger)
 	UI.line(v, "Net result", UI.money(net), UI.GOOD if net >= 0 else UI.BAD)
 
-static func _research(root, game):
-	var c = game.company
-	var sim = game.sim
-	var info = sim.data.research
-	var v = UI.card(root, "Research: " + info.name)
-	var bar = ProgressBar.new()
-	bar.max_value = sim.research_required()
-	bar.value = c.research_points
-	bar.percent_visible = false
-	bar.rect_min_size.y = 14
-	v.add_child(bar)
-	v.add_child(UI.label("%d%% complete" % int(100.0 * c.research_points / sim.research_required())))
-	if sim.research_done(c):
-		v.add_child(UI.note("Complete. Your reputation rose by %d." % int(info.reputation_reward)))
-		return
-	var text = "%s a day. Speed %d%%, about %d days left." % [UI.money(int(info.cost_per_day)), int(round(100 * sim.research_speed(c))), int(ceil((sim.research_required() - c.research_points) / (2.0 * sim.research_speed(c))))]
-	if c.research_active and c.finance.cash < int(info.cost_per_day):
-		text = "Waiting: not enough cash to fund research."
-	v.add_child(UI.note(text))
-	v.add_child(UI.button("Pause research" if c.research_active else "Start research", game, "toggle_research"))
