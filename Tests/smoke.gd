@@ -5,12 +5,16 @@ extends SceneTree
 var step = 0
 
 func _init():
+	connect("idle_frame", self, "_idle")
 	change_scene("res://Scenes/Main/MainMenu.tscn")
 
-func _idle(_delta):
+# SceneTree emits idle_frame once per rendered frame. SceneTree does not call
+# a user-defined _idle(delta) method automatically.
+func _idle():
 	step += 1
-	var gm = root.get_node("GameManager")
 	var s = current_scene
+	if s == null:
+		return
 	if step == 3:
 		assert(s.continue_button.disabled)
 		s._on_new()
@@ -38,4 +42,3 @@ func _idle(_delta):
 		print("loaded ", s.company.name, " day ", s.company.day, " cash ", s.company.finance.cash)
 		print("SMOKE DONE")
 		quit()
-	return false
