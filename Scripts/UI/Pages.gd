@@ -7,6 +7,7 @@ const OfficePages = preload("res://Scripts/UI/OfficePages.gd")
 const StaffPages = preload("res://Scripts/UI/StaffPages.gd")
 const Finance = preload("res://Scripts/Finance/Finance.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
+const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
 const NEWS_PAGE_SIZE = 12
 
 static func build(page, root, game):
@@ -44,6 +45,8 @@ static func build(page, root, game):
 			_ledger(row, "This month", c.finance.month)
 			_ledger(row, "Since founding", c.finance.total)
 			_chart(root, c)
+		"Marketing":
+			_marketing(root, game)
 
 static func _daily_expenses(sim, c):
 	var total = sim.daily_research_cost(c)
@@ -153,3 +156,35 @@ static func _news(root, game):
 		UI.line(v, _effect_text(effect), "next change " + Calendar.text(effect.next_change), color)
 		v.add_child(UI.note("Sources: " + PoolStringArray(effect.sources).join(", ")))
 
+
+# Marketing dashboard: all actions call company-domain rules, not UI-side math.
+static func _marketing(root, game):
+	var c = game.company
+	var m = c.marketing
+	var intro = UI.card(root, "Marketing and reputation")
+	intro.add_child(UI.note("Campaign budgets are charged from company cash when launched. Campaigns build reach and customers over their active days. Reputation changes are based on campaign outcomes and PR decisions."))
+	var reputation = UI.card(root, "Company reputation")
+	for key in Marketing.REP_KEYS:
+		UI.line(reputation, key.replace("_", " ").capitalize(), "%.1f / 100" % float(m.reputation[key]))
+	var create = UI.card(root, "Launch a campaign — $5,000 / 10 days")
+	for kind in Marketing.CAMPAIGN_TYPES:
+		create.add_child(UI.button("Launch " + Marketing.CAMPAIGN_TYPES[kind].label, game, "start_campaign", [kind]))
+	var campaigns = UI.card(root, "Campaign history")
+	if m.campaigns.empty():
+		campaigns.add_child(UI.note("No campaigns launched yet."))
+	for campaign in m.campaigns:
+		var details = "%s — %s | $%d | %d customers | %s" % [campaign.name, campaign.type.replace("_", " ").capitalize(), int(campaign.budget), int(campaign.customers), campaign.status.capitalize()]
+		campaigns.add_child(UI.note(details))
+		if campaign.status == "active":
+			campaigns.add_child(UI.button("Cancel " + campaign.name, game, "cancel_campaign", [campaign.id]))
+	var pr = UI.card(root, "Public relations")
+	if m.pr_events.empty():
+		pr.add_child(UI.note("No PR decisions are waiting. New invitations can arrive as the company progresses."))
+	for event in m.pr_events:
+		pr.add_child(UI.label(event.title, 0, null, true))
+		pr.add_child(UI.note(event.body))
+		if event.resolved:
+			pr.add_child(UI.note("Decision: " + event.resolution))
+		else:
+			for i in event.options.size():
+				pr.add_child(UI.button(event.options[i].label, game, "resolve_pr_event", [event.id, i]))
