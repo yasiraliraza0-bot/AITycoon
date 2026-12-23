@@ -2,12 +2,15 @@ extends Reference
 # Versioned JSON saves with validation and one backup.
 
 const Company = preload("res://Scripts/Companies/Company.gd")
-const VERSION = 3 # 1 Phase 1, 2 Phase 2, 3 Phase 5 marketing
+const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
+const VERSION = 4 # 1 Phase 1, 2 Phase 2, 3 Phase 5 marketing or Phase 6 infrastructure, 4 unified
 const Office = preload("res://Scripts/Office/Office.gd")
 const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
 const MAX_NUMBER = 1000000000000.0
+const INFRASTRUCTURE_KEYS = ["components", "servers", "racks", "data_centers",
+	"cloud_payg_units", "cloud_contracts", "next_infra_id"]
 
 var path = "user://savegame.json"
 var last_error = ""
@@ -22,6 +25,7 @@ func save(c):
 		"cash_history": c.cash_history, "rooms": c.rooms, "upgrades": c.upgrades,
 		"condition": c.condition, "candidates": c.candidates, "former": c.former,
 		"next_id": c.next_id, "tier": c.tier, "batch": c.batch, "marketing": c.marketing}
+	data.merge(Infrastructure.save_data(c), true)
 	var file = File.new()
 	var error = file.open(path + ".tmp", File.WRITE)
 	if error != OK:
@@ -73,6 +77,15 @@ func _config():
 	cfg.tiers = parse_json(file.get_as_text()).tiers
 	file.close()
 	return cfg
+
+func _hardware_config():
+	var file = File.new()
+	if file.open("res://Data/hardware.json", File.READ) != OK:
+		push_error("Cannot open Data/hardware.json for save validation.")
+		return {}
+	var hw = parse_json(file.get_as_text())
+	file.close()
+	return hw if typeof(hw) == TYPE_DICTIONARY else {}
 
 func _people(list, cfg):
 	if typeof(list) != TYPE_ARRAY:
@@ -128,7 +141,7 @@ func _read(file_path):
 		if not _is_count(d.get(key)):
 			return null
 	var version = int(d.version)
-	if not version in [1, 2, VERSION] or d.day > 100000 or not _is_number(d.get("research_points")):
+	if not version in [1, 2, 3, VERSION] or d.day > 100000 or not _is_number(d.get("research_points")):
 		return null
 	for key in ["name", "founder", "difficulty"]:
 		if typeof(d.get(key)) != TYPE_STRING or d[key].empty():
@@ -175,7 +188,14 @@ func _read(file_path):
 			return null
 		for category in c.finance.CATEGORIES:
 			# Phase 1 ledgers have no maintenance, hiring or equipment.
-			var value = d[ledger].get(category, 0 if version == 1 else null)
+			# Versions before 4 may predate the infrastructure, cloud and utilities
+			# categories (v3 marketing saves omit them; v3 infrastructure saves include them).
+			var fallback = null
+			if version == 1:
+				fallback = 0
+			elif version < 4 and category in c.finance.INFRASTRUCTURE_CATEGORIES:
+				fallback = 0
+			var value = d[ledger].get(category, fallback)
 			if not _is_count(value):
 				return null
 			c.finance.get(ledger)[category] = int(value)
@@ -185,6 +205,23 @@ func _read(file_path):
 	for key in ["day", "reputation"]:
 		c.set(key, int(d[key]))
 	c.research_points = float(d.research_points)
+	# Version 3 was introduced independently by Phase 5 marketing and Phase 6
+	# infrastructure, so v3 saves can hold either block or both. Version 4 holds both.
+	var has_marketing = d.has("marketing")
+	var has_infrastructure = _has_infrastructure_data(d)
+	if version >= 3:
+		if has_marketing:
+			var marketing_error = Marketing.validate_state(d.marketing)
+			if marketing_error != "":
+				push_warning("Rejected save: %s" % marketing_error)
+				return null
+		if version == 3 and not has_marketing and not has_infrastructure:
+			push_warning("Rejected save: version 3 save has neither marketing nor infrastructure data")
+			return null
+		if version >= 4 and (not has_marketing or not has_infrastructure):
+			push_warning("Rejected save: version 4 save needs marketing and infrastructure data")
+			return null
+	# Missing marketing state (v1/v2 or an infrastructure-only v3 save) normalizes to defaults.
 	c.marketing = Marketing.normalize(d.get("marketing", {}))
 	if version == 1:
 		c.rooms = Office.starting_rooms(cfg)
@@ -196,4 +233,16 @@ func _read(file_path):
 		c.tier = int(d.tier)
 	else:
 		c.tier = Tiers.fitting(c, cfg)
+	# A v3 marketing-only save has no infrastructure block and keeps the defaults.
+	if has_infrastructure:
+		var error = Infrastructure.load_data(c, d, _hardware_config())
+		if error != "":
+			push_warning("Rejected save: %s" % error)
+			return null
 	return c
+
+func _has_infrastructure_data(d):
+	for key in INFRASTRUCTURE_KEYS:
+		if d.has(key):
+			return true
+	return false

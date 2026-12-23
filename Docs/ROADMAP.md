@@ -65,18 +65,25 @@ Eight tiers implemented (`Data/office_tiers.json`). Upper tiers need product rev
 **Exit criteria:** player and competitors influence shared markets, and major changes are understandable.
 
 ### Marketing, reputation and PR
-A first company-level marketing loop is implemented in `Scripts/Marketing/Marketing.gd`: paid campaigns, daily reach/customer acquisition, campaign completion, reputation categories, and one-shot PR decisions. Campaigns use the existing company finance ledger and are persisted in save version 3. This is a foundation, not the complete living-industry simulation; products, customer segments, market share, competitor campaigns and richer PR event generation remain open.
+A first company-level marketing loop is implemented in `Scripts/Marketing/Marketing.gd`: paid campaigns, daily reach/customer acquisition, campaign completion, reputation categories, and one-shot PR decisions. Campaigns use the existing company finance ledger and are persisted in the unified save format (version 4; Phase 5 originally introduced them as save version 3, and marketing-only version 3 saves still load and migrate). This is a foundation, not the complete living-industry simulation; products, customer segments, market share, competitor campaigns and richer PR event generation remain open.
 
 ### Industry news
 The news feed is implemented (`Scripts/Simulation/News.gd`, `Data/Events/industry_news.json`): a deterministic schedule of historical headlines that can temporarily shift consulting demand and research costs. Competitor-driven events and market-share effects remain open Phase 5 work.
 
 ## Phase 6 — Infrastructure and finance expansion
-- Hardware inventory and upgrades.
-- Cloud rental and capacity.
-- Infrastructure operating costs.
-- Investment offers and equity.
-- Loans and repayment.
-- Partnerships and acquisitions in later sub-phases.
+### Infrastructure (implemented, awaiting manual playtest)
+- [x] Hardware inventory and upgrades (`Data/hardware.json`, `Scripts/Infrastructure/Infrastructure.gd`).
+- [x] Server management: racks, placement, power/cooling limits, wear, repair and decommissioning.
+- [x] Historical hardware catalogue with release dates from January 2014 onward.
+- [x] Cloud rental and capacity: reserved contracts and metered on-demand units.
+- [x] Data centers with construction, expansion and operating limits.
+- [x] Infrastructure operating costs and new finance ledger categories.
+- [x] Infrastructure UI pages and unified save format version 4 (v1/v2/v3 migration).
+- [ ] Investment offers and equity.
+- [ ] Loans and repayment.
+- [ ] Partnerships and acquisitions in later sub-phases.
+
+See `Docs/INFRASTRUCTURE.md`. The remaining Phase 6 funding items are still pending, so the phase is not complete.
 
 **Exit criteria:** infrastructure and funding choices create meaningful trade-offs reflected in finances.
 

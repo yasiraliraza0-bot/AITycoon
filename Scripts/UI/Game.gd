@@ -8,10 +8,15 @@ const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const ImageViewer = preload("res://Scripts/UI/ImageViewer.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
-const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
+const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
-const PAGES = ["Dashboard", "Office", "Research", "Products", "Market", "News", "Employees", "Finance", "Marketing"]
+const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
+const PAGES = ["Dashboard", "Office", "Research", "Products", "Market", "News", "Employees", "Finance", "Marketing", "Infrastructure"]
 const SPEEDS = [0, 1, 2, 5]
+const INFRA_COMMANDS = ["buy_component", "sell_component", "buy_server", "decommission_server",
+	"buy_rack", "move_rack", "place_server", "install_component", "remove_component",
+	"repair_server", "construct_datacenter", "expand_datacenter", "set_cloud_payg",
+	"cloud_buy_contract", "cloud_cancel_contract"]
 
 var clock = TimeManager.new()
 var company
@@ -20,6 +25,8 @@ var page = "Dashboard"
 var news_page = 0
 var office_tab = "My office"
 var staff_tab = "Directory"
+var infra_tab = "Overview"
+var infra_catalogue = "CPU"
 var slot = 1
 var tool_item = "desk"
 var profile_id = -1
@@ -143,11 +150,18 @@ func toggle_consulting():
 	company.consulting = not company.consulting
 	refresh()
 
-# Runs an Office or Staff rule and shows why it failed, if it did.
+# Runs an Office, Staff or Infrastructure rule and shows why it failed, if it did.
 func run(command, args):
 	var staff_commands = ["hire", "fire", "search", "give_raise", "assign"]
-	var target = Staff if command in staff_commands else Office
-	message = target.callv(command, [company, sim.office] + args)
+	var target = Office
+	var prefix = [company, sim.office]
+	if command in staff_commands:
+		target = Staff
+	elif command in INFRA_COMMANDS:
+		target = Infrastructure
+		prefix = [company, sim.hardware]
+	# Call through a variable: the parser rejects callv() on a class name directly.
+	message = target.callv(command, prefix + args)
 	confirm_fire = -1
 	refresh()
 
