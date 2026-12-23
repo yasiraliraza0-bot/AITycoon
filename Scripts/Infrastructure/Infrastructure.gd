@@ -228,7 +228,11 @@ static func move_rack(c, hw, rack_id, location):
 	if site_rack_count(c, loc) + 1 > int(site.racks):
 		return "%s cannot hold another rack (%d rack limit)." % [site.label, int(site.racks)]
 	# The servers inside the rack move with it, so check the destination power budget.
-	var power = site_power(c, hw, loc)
+	# Include the rack's own overhead draw as well as the installed servers.
+	var rack_def = hw.racks.get(rack.model)
+	if rack_def == null:
+		return "Unknown rack hardware definition."
+	var power = site_power(c, hw, loc) + float(rack_def.power)
 	for s in c.servers:
 		if int(s.rack) == int(rack.id):
 			power += server_power(hw, s)
@@ -702,6 +706,67 @@ static func _is_count(value):
 static func _is_condition(value):
 	return typeof(value) in [TYPE_INT, TYPE_REAL] and value >= 0 and value <= 100
 
+static func _topology_site(hw, data_centers, location):
+	if int(location) == LOCATION_LOCAL:
+		var local = hw.local_office
+		return {"label": local.label, "racks": int(local.rack_limit),
+			"power_w": float(local.power_limit_w), "cooling_w": float(local.power_limit_w)}
+	for dc in data_centers:
+		if int(dc.id) != int(location):
+			continue
+		var definition = hw.data_centers.get(dc.model)
+		if definition == null or int(dc.level) < 0 or int(dc.level) >= definition.levels.size():
+			return null
+		var level = definition.levels[int(dc.level)]
+		return {"label": definition.label, "racks": int(level.racks),
+			"power_w": float(level.power_w), "cooling_w": float(level.cooling_w)}
+	return null
+
+# Validate the reconstructed physical layout before accepting a save.
+# Checks each rack and every hosted site, including rack overhead power.
+static func _validate_topology(hw, data_centers, racks, servers):
+	var site_totals = {}
+	for rack in racks:
+		var rack_def = hw.racks.get(rack.model)
+		if rack_def == null:
+			return "unknown rack model in topology"
+		var used_units = 0
+		var rack_watts = float(rack_def.power)
+		for server in servers:
+			if int(server.rack) != int(rack.id):
+				continue
+			var server_model = hw.servers.get(server.model)
+			if server_model == null:
+				return "unknown server model in topology"
+			used_units += int(server_model.capacity)
+			rack_watts += server_power(hw, server)
+		if used_units > int(rack_def.capacity):
+			return "rack exceeds its rack-unit capacity"
+		if rack_watts > float(rack_def.power_capacity) + EPSILON:
+			return "rack exceeds its power-strip capacity"
+		var location = int(rack.location)
+		if location == LOCATION_UNPLACED:
+			continue
+		var site = _topology_site(hw, data_centers, location)
+		if site == null:
+			return "rack references an unavailable site"
+		var key = str(location)
+		if not site_totals.has(key):
+			site_totals[key] = {"racks": 0, "power_w": 0.0}
+		site_totals[key].racks += 1
+		site_totals[key].power_w += rack_watts
+	for key in site_totals:
+		var location = int(key)
+		var site = _topology_site(hw, data_centers, location)
+		var totals = site_totals[key]
+		if totals.racks > int(site.racks):
+			return "%s exceeds its rack limit" % site.label
+		if totals.power_w > float(site.power_w) + EPSILON:
+			return "%s exceeds its power limit" % site.label
+		if totals.power_w > float(site.cooling_w) + EPSILON:
+			return "%s exceeds its cooling limit" % site.label
+	return ""
+
 # Validates a saved hardware block and applies it to c. Returns "" or the reason it was rejected.
 static func load_data(c, data, hw):
 	if typeof(data) != TYPE_DICTIONARY:
@@ -800,6 +865,9 @@ static func load_data(c, data, hw):
 	for old_id in server_ids:
 		if old_id >= int(next_id):
 			return "next_infra_id is too small"
+	var topology_error = _validate_topology(hw, data_centers, racks, servers)
+	if topology_error != "":
+		return topology_error
 	c.components = components
 	c.data_centers = data_centers
 	c.racks = racks
