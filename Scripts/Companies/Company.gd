@@ -30,3 +30,5 @@ var tier = 1
 
 # Phase 5: persistent marketing, reputation and public-relations state.
 var marketing = Marketing.defaults()
+# Phase 4
+var products = []

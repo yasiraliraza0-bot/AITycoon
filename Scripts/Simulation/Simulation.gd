@@ -7,6 +7,7 @@ const Office = preload("res://Scripts/Office/Office.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const News = preload("res://Scripts/Simulation/News.gd")
+const Products = preload("res://Scripts/Products/Products.gd")
 const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
 const DATA_PATH = "res://Data/economy.json"
 
@@ -16,10 +17,13 @@ var office = {} # office and staff definitions
 
 var news = News.new() # deterministic industry events (GDD section 14)
 
+var products = {} # product category definitions (Phase 4)
+
 func _init():
 	data = _load_json(DATA_PATH)
 	office = _load_json("res://Data/office.json")
 	office.tiers = _load_json("res://Data/office_tiers.json").tiers
+	products = _load_json("res://Data/Products/categories.json")
 
 func _load_json(path):
 	var file = File.new()
@@ -118,11 +122,13 @@ func advance_day(c):
 				c.research_active = false
 				c.reputation += int(data.research.reputation_reward)
 	if not c.insolvent:
+		Products.advance_day(c, self)
 		Staff.advance_day(c, office)
 		if c.day % 30 == 0:
 			# Marketing builds awareness, which builds reputation.
 			c.reputation += int(Staff.effects(c, office).awareness + 0.5)
 			Staff.refresh_candidates(c, office)
+			Products.monthly(c, self)
 	c.cash_history.append(c.finance.cash)
 	if c.cash_history.size() > Company.HISTORY_LIMIT:
 		c.cash_history.pop_front()
