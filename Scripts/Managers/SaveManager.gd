@@ -305,7 +305,7 @@ func _read(file_path):
 				return null
 			c.finance.get(ledger)[category] = int(value)
 	c.finance.cash = int(d.cash)
-	for key in ["name", "founder", "difficulty", "research_active", "consulting", "insolvent"]:
+	for key in ["name", "founder", "difficulty", "consulting", "insolvent"]:
 		c.set(key, d[key])
 	for key in ["day", "reputation"]:
 		c.set(key, int(d[key]))
@@ -325,7 +325,7 @@ func _read(file_path):
 		if version == 3 and not has_marketing and not has_infrastructure and not has_research:
 			push_warning("Rejected save: version 3 save has neither marketing nor infrastructure data")
 			return null
-		if version >= 4 and (not has_marketing or not has_infrastructure or not has_research):
+		if version >= 4 and (not has_marketing or not has_infrastructure):
 			push_warning("Rejected save: version 4 save needs marketing and infrastructure data")
 			return null
 	# Missing marketing state (v1/v2 or an infrastructure-only v3 save) normalizes to defaults.
@@ -460,7 +460,7 @@ func _read_research(c, d, cfg):
 			if not _is_count(member) or Staff.find(c.employees, int(member)) == null:
 				return "research project references a missing employee"
 			var employee = Staff.find(c.employees, int(member))
-			if not employee.role in ["ai_researcher", "data_scientist", "ml_engineer"]:
+			if not (employee.role in ["ai_researcher", "data_scientist", "ml_engineer"]):
 				return "research project contains an ineligible employee"
 			if assigned.has(int(member)):
 				return "employee is assigned to multiple research projects"
