@@ -37,7 +37,7 @@ static func _portfolio(root, game):
 		if p.status == "released":
 			UI.line(card, "Quality / reliability", "%d / %d" % [int(round(p.quality)), int(round(p.reliability))])
 			UI.line(card, "Customers", "%d (+%d enterprise contracts)" % [p.customers, p.enterprise])
-			UI.line(card, "Monthly revenue", UI.money(p.revenue_last), UI.GOOD if p.revenue_last >= p.opex_last else UI.BAD)
+			UI.line(card, "Last billing", UI.money(p.revenue_last), UI.GOOD if p.revenue_last >= p.opex_last else UI.BAD)
 			UI.line(card, "Operating cost", "%s a month" % UI.money(max(p.opex_last, p.opex_month)))
 		elif p.status in ["development", "testing", "ready"]:
 			UI.line(card, "Progress", "%d%%" % int(100.0 * p.progress / max(1, p.dev_needed)) if p.dev_needed > 0 else "—")
@@ -87,6 +87,7 @@ static func _develop(root, game):
 			_ready(root, game, p)
 
 static func _new_product(root, game):
+	var c = game.company
 	var sim = game.sim
 	var v = UI.card(root, "Start a new product")
 	var input = LineEdit.new()
@@ -113,16 +114,13 @@ static func _new_product(root, game):
 
 static func _cost_note(cat):
 	var months = int(round(float(cat.dev_points) / 84.0 / 30.0))
-	return "Needs %d compute units, about %d months with a small team, %s a day to develop and %s a day to run." % [
+	return "Needs %d compute units, roughly %d month(s) with a small team, %s a day to develop and %s a day to run." % [
 			int(cat.compute), max(1, months), UI.money(int(cat.dev_cost_per_day)), UI.money(int(cat.op_cost_per_day))]
 
 static func _draft(root, game, p):
 	var v = UI.card(root, "%s — draft" % p.name)
 	_team(root, game, p, v)
-	var h = UI.hbox(v)
-	var spin = _spin(game, "product_budget", int(game.sim.products.max_budget_per_day))
-	h.add_child(spin)
-	h.add_child(UI.command("Set budget", game, "set_budget", [p.id]))
+	_budget(v, game, p)
 	v.add_child(UI.command("Begin development", game, "start_development", [p.id],
 			p.assigned.empty() or p.budget_per_day <= 0))
 	v.add_child(UI.note("Budget pays for speed; a reference budget is %s a day." % UI.money(int(game.sim.products.categories[p.category].dev_cost_per_day))))
@@ -141,6 +139,8 @@ static func _progress(root, game, p):
 	var days = int(ceil((p.dev_needed - p.progress) / max(0.01, Products.daily_points(c, game.sim, p))))
 	UI.line(v, "Progress", "%d%%, about %d days left" % [int(100.0 * p.progress / max(1, p.dev_needed)), days])
 	UI.line(v, "Team", "%d people, %s a day" % [p.assigned.size(), UI.money(p.budget_per_day)])
+	if p.update == "":
+		_budget(v, game, p)
 	_team(root, game, p, v)
 
 static func _testing(root, game, p):
@@ -187,6 +187,8 @@ static func _profile(root, game, p):
 		actions.add_child(UI.button("Confirm discontinue" if sure else "Discontinue", game, "discontinue_product", [p.id]))
 		if busy:
 			actions.add_child(UI.note("A version update is in progress."))
+		else:
+			_budget(actions, game, p)
 	if p.status == "released":
 		_team(root, game, p, v)
 	var history = UI.card(root, "Version history")
@@ -196,6 +198,18 @@ static func _profile(root, game, p):
 		UI.line(history, "%s v%s" % [Calendar.text(entry.day), entry.version],
 				"quality %d, reliability %d — %s" % [entry.quality, entry.reliability, entry.note])
 	v.add_child(UI.button("Back to the product list", game, "show_product", [-1]))
+
+# The field starts at this product's own budget, so products do not share one value.
+static func _budget(v, game, p):
+	var h = UI.hbox(v)
+	var spin = SpinBox.new()
+	spin.max_value = int(game.sim.products.max_budget_per_day)
+	spin.step = 10
+	spin.value = p.budget_per_day if p.budget_per_day > 0 else int(game.sim.products.categories[p.category].dev_cost_per_day)
+	h.add_child(spin)
+	var b = UI.button("Set daily budget", game, "apply_budget", [p.id, spin])
+	b.disabled = game.company.insolvent
+	h.add_child(b)
 
 # --- shared team block ----------------------------------------------------------
 

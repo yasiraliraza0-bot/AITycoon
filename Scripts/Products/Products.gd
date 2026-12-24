@@ -4,6 +4,7 @@ extends Reference
 
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
+const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 
 const STATUS = ["draft", "development", "testing", "ready", "released", "discontinued"]
@@ -25,23 +26,25 @@ static func status_text(p):
 			"ready": "Ready to launch", "released": "Released",
 			"discontinued": "Discontinued"}[p.status]
 
-# Computing capacity comes from office hardware: racks and workstations.
+# The Infrastructure system is the only source of computing capacity: baseline,
+# hosted servers, cloud contracts and pay-as-you-go.
 static func compute_capacity(c, sim):
-	var racks = Office.count(c, "rack", 4)
-	var stations = Office.count(c, "workstation")
-	var raw = racks * 16 + stations * 2
-	return int(round(raw * (1.0 + min(1.0, Staff.effects(c, sim.office).infrastructure))))
+	return int(floor(Infrastructure.total_capacity(c, sim.hardware) + 0.0001))
+
+# A cycle only occupies computers while someone is paid to work on it.
+static func _working(p):
+	return not p.assigned.empty() and p.budget_per_day > 0
 
 # What every product asks for today: development needs plus live serving load.
 static func compute_demand(c, sim):
 	var total = 0
 	for p in c.products:
 		var cat = sim.products.categories[p.category]
-		if p.status == "development":
+		if p.status == "development" and _working(p):
 			total += int(cat.compute)
 		elif p.status == "released":
 			total += int(cat.serving_compute)
-			if p.update != "":
+			if p.update != "" and _working(p):
 				total += int(ceil(cat.compute / 2.0))
 	return total
 
@@ -274,14 +277,14 @@ static func advance_day(c, sim):
 				p.status = "ready"
 		elif p.status == "released":
 			var cat = sim.products.categories[p.category]
-			if c.finance.spend("development", int(cat.op_cost_per_day)):
+			if c.finance.spend("product_ops", int(cat.op_cost_per_day)):
 				p.opex_month += int(cat.op_cost_per_day)
 			else:
 				p.op_unpaid += 1 # unpaid bills anger customers
 			if ratio < 1.0:
 				p.reliability = max(5.0, p.reliability - 0.3) # overloaded serving
 
-# Monthly tick: subscriptions, customer movement, satisfaction.
+# Calendar-month tick: subscriptions, customer movement, satisfaction.
 static func monthly(c, sim):
 	var fx = Staff.effects(c, sim.office)
 	var ratio = compute_ratio(c, sim)
@@ -300,6 +303,8 @@ static func monthly(c, sim):
 		p.satisfaction = clamp(p.satisfaction, 0.0, 100.0)
 		var growth = cat.demand * (p.quality / 60.0) * (0.6 + c.reputation / 100.0)
 		growth *= 1.0 + 0.5 * fx.awareness
+		# Public reputation is 50 at the start, which leaves growth unchanged.
+		growth *= (c.marketing.reputation.customer_trust + c.marketing.reputation.public_perception) / 100.0
 		growth *= clamp(1.6 - price_rel, 0.2, 1.6)
 		growth *= p.satisfaction / 75.0
 		var churn = p.customers * clamp(float(cat.churn_base)
@@ -308,13 +313,14 @@ static func monthly(c, sim):
 		if float(cat.enterprise_base) > 0.0:
 			if p.reliability >= 45.0:
 				var deals = cat.enterprise_base * (p.reliability / 70.0) \
-						* (0.5 + c.reputation / 100.0) * (p.satisfaction / 75.0)
+						* (0.5 + c.reputation / 100.0) * (p.satisfaction / 75.0) \
+						* (c.marketing.reputation.enterprise_reputation / 50.0)
 				p.enterprise += int(round(deals))
 			else:
 				p.enterprise = int(round(p.enterprise * 0.5)) # reliability scares contracts away
 		# Subscriptions are billed for the month that is just starting.
 		var revenue = p.customers * p.price
-		if c.day % 90 == 0:
+		if Calendar.date_of(c.day).month in [1, 4, 7, 10]:
 			# Enterprise contracts are paid quarterly.
 			revenue += p.enterprise * p.price * 3
 		if revenue > 0:
@@ -335,6 +341,11 @@ static func _points(c, sim, p, fx, ratio):
 	var budget_factor = p.budget_per_day / float(cat.dev_cost_per_day)
 	var research_edge = min(1.0, fx.research)
 	return _team_power(c, sim, p) * budget_factor * ratio * (1.0 + 0.25 * research_edge)
+
+# Called when someone leaves the company.
+static func release_employee(c, employee_id):
+	for p in c.products:
+		p.assigned.erase(employee_id)
 
 static func _team_power(c, sim, p):
 	var seats = Staff.seating(c, sim.office)

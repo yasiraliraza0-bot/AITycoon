@@ -47,6 +47,8 @@ Eight tiers implemented (`Data/office_tiers.json`). Upper tiers need product rev
 **Exit criteria:** research is reproducible, prerequisites are enforced, and completed research unlocks a usable capability.
 
 ## Phase 4 — Products
+Implemented; awaiting manual playtest and balancing.
+
 - Product categories and definitions.
 - Development projects and resource allocation.
 - Product evaluation and release.

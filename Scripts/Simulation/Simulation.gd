@@ -118,6 +118,10 @@ func advance_day(c):
 		return
 	var old_month = Calendar.date_of(c.day).month
 	c.day += 1
+	var new_month = Calendar.date_of(c.day).month != old_month
+	# Reset the month first, so charges made today stay in the new month.
+	if new_month:
+		c.finance.start_month()
 	Marketing.advance_day(c)
 	if c.day % 180 == 0:
 		Marketing.add_pr_event(c, "Industry conference invitation", "Your team has been invited to present its work at an industry conference. Decide how to respond.", [
@@ -125,8 +129,6 @@ func advance_day(c):
 			{"label": "Decline politely", "cost": 0, "reputation": {"enterprise_reputation": 0.2}},
 			{"label": "Publish a written statement", "cost": 500, "reputation": {"public_perception": 0.5}}
 		])
-	if Calendar.date_of(c.day).month != old_month:
-		c.finance.start_month()
 	c.finance.earn(daily_revenue(c))
 	var costs = daily_costs(c)
 	for category in costs:
@@ -149,6 +151,7 @@ func advance_day(c):
 			# Marketing builds awareness, which builds reputation.
 			c.reputation += int(Staff.effects(c, office).awareness + 0.5)
 			Staff.refresh_candidates(c, office)
+		if new_month:
 			Products.monthly(c, self)
 	c.cash_history.append(c.finance.cash)
 	if c.cash_history.size() > Company.HISTORY_LIMIT:

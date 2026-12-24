@@ -3,6 +3,7 @@ extends SceneTree
 
 const Simulation = preload("res://Scripts/Simulation/Simulation.gd")
 const SaveManager = preload("res://Scripts/Managers/SaveManager.gd")
+const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Products = preload("res://Scripts/Products/Products.gd")
@@ -92,13 +93,14 @@ func _init():
 	check(Products.assign_dev(c, sim, p.id, researcher.id) == "", "researcher joins first product")
 
 	# --- compute requirements ----------------------------------------------------
-	check(Products.compute_capacity(c, sim) == 0, "no compute without hardware")
+	check(Products.compute_capacity(c, sim) == 10, "baseline compute only")
+	c.extra_compute_demand = 5.0
 	check(Products.set_budget(c, sim, p.id, 150) == "", "budget set")
 	check(Products.start_development(c, sim, p.id) != "", "no compute, no development")
-	check(Office.build(c, cfg, 3, "server") == "", "server room built")
-	check(Office.place(c, cfg, 3, 0, "rack") == "" and Office.place(c, cfg, 3, 1, "rack") == "", "racks placed")
+	c.extra_compute_demand = 0.0
+	check(Infrastructure.set_cloud_payg(c, sim.hardware, 23) == "", "cloud capacity bought")
 	check(Office.place(c, cfg, 1, 2, "desk") == "" and Office.place(c, cfg, 1, 3, "desk") == "", "desks for the team")
-	check(Products.compute_capacity(c, sim) == 32, "rack capacity")
+	check(Products.compute_capacity(c, sim) == 32, "cloud adds capacity")
 	check(Products.start_development(c, sim, p.id) == "", "development starts")
 	check(p.status == "development" and p.dev_needed == 120, "language project size")
 	check(Products.assign_dev(c, sim, enterprise_p.id, ops.id) == "", "engineer on second product")
@@ -142,9 +144,9 @@ func _init():
 	check(Products.launch(c, sim, enterprise_p.id, 150) == "", "enterprise launches")
 
 	# --- revenue and operating costs --------------------------------------------------
-	var dev_spend = c.finance.total.development
+	var dev_spend = c.finance.total.product_ops
 	sim.advance_day(c)
-	check(c.finance.total.development == dev_spend + 40 + 60, "operating costs charged daily")
+	check(c.finance.total.product_ops == dev_spend + 40 + 60, "operating costs charged daily")
 	var revenue_at_launch = c.finance.total.revenue
 	for i in 366:
 		sim.advance_day(c)
@@ -166,6 +168,9 @@ func _init():
 	# --- version updates -----------------------------------------------------------------
 	_ensure(c, cfg, 51, "developer", 70)
 	_ensure(c, cfg, 52, "ai_researcher", 60)
+	# People who resigned during the long run left their product team.
+	Products.assign_dev(c, sim, p.id, 51)
+	Products.assign_dev(c, sim, p.id, 52)
 	var quality = p.quality
 	check(Products.set_budget(c, sim, p.id, 400) == "", "update budget")
 	check(Products.start_update(c, sim, p.id) == "", "update starts")
@@ -195,7 +200,7 @@ func _init():
 
 	# --- overloaded computing degrades live products (white-box setup) -----------
 	var t = sim.new_company("T3", "F", "normal")
-	t.rooms[2] = {"type": "server", "level": 1, "items": ["rack", "", "", ""]}
+	t.cloud_payg_units = 7
 	t.employees.append(_employee(cfg, 51, "developer", 70))
 	var heavy = _product(100, "Load Test", "video", "development", 200, [51])
 	heavy.dev_needed = 260
@@ -206,7 +211,7 @@ func _init():
 	served.customers = 50
 	t.products.append_array([heavy, served])
 	check(Products.compute_demand(t, sim) == 28 + 6, "demand is development plus serving")
-	check(Products.compute_capacity(t, sim) == 16, "one rack is sixteen units")
+	check(Products.compute_capacity(t, sim) == 16, "baseline plus seven cloud units")
 	check(abs(Products.compute_ratio(t, sim) - 16.0 / 34.0) < 0.0001, "ratio below one")
 	var full = Products.daily_points(t, sim, heavy) / Products.compute_ratio(t, sim)
 	sim.advance_day(t)

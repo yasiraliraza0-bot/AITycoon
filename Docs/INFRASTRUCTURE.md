@@ -118,3 +118,6 @@ The unified save version 4 stores `components`, `servers`, `racks`, `data_center
 - Operating costs are rounded to whole dollars per day in `Simulation.daily_costs`, so fractional upkeep/electricity for very small setups can round to zero or one dollar.
 - Balance values (`Data/hardware.json`) are an initial pass and have not been tuned through long playtests.
 - Opening the project in the Godot editor may re-import assets and touch `.import`/`project.godot`; do not commit those generated changes.
+
+## Products
+Products use the same capacity as research. A development or update only occupies compute while it has a team and a budget. When demand exceeds capacity, development slows and released products lose reliability.

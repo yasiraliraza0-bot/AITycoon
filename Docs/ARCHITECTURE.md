@@ -85,3 +85,9 @@ The UI issues commands and renders results; it is not the authority for game rul
   - Marketing layout: company-owned marketing campaigns, PR history and reputation scores. Versions 1 and 2 load with default marketing state.
   - Infrastructure layout: hardware inventory, servers, racks, data centers, cloud contracts/on-demand units, and the `infrastructure`, `cloud` and `utilities` ledger categories (see `Docs/INFRASTRUCTURE.md`). Versions 1 and 2 load with empty infrastructure and zeroed new ledger categories.
 - 4: unified format holding both the Phase 5 marketing state and the Phase 6 infrastructure state, plus all finance ledger categories. Loading a version 3 save detects which block is present (marketing, infrastructure or both) and fills the missing block with defaults; pre-v4 saves also default missing infrastructure ledger categories to zero. Version 4 saves must contain both blocks and are validated strictly. Migrated saves are rewritten as version 4 on the next save.
+
+## Cross-system rules
+- **Compute:** `Infrastructure.total_capacity()` (baseline, hosted servers, cloud contracts, pay-as-you-go) is the only capacity. `Simulation.compute_demand()` adds research, products being worked on, products being served and the extra-demand hook. Office racks and workstations affect research and productivity, not compute.
+- **Billing:** subscriptions bill once per calendar month; enterprise contracts in January, April, July and October. The month ledger resets before any charge on the first day.
+- **Ledger:** `development` is project budgets; `product_ops` is daily running cost. Version 4 saves without `product_ops` load it as zero.
+- **Marketing:** campaign customers are added to released products; public and enterprise reputation scale product growth (neutral at 50).
