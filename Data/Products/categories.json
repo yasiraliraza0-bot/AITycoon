@@ -33,7 +33,8 @@
 			"required": {
 				"research_done": true,
 				"min_day": 0,
-				"min_reputation": 0
+				"min_reputation": 0,
+				"unlock": "speech_tool"
 			},
 			"dev_points": 120,
 			"test_days": 5,
