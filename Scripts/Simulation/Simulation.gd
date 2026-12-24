@@ -74,7 +74,7 @@ func daily_costs(c):
 	var office_maintenance = int(round((Office.upkeep(c, office) + int(Tiers.current(c, office).upkeep)) * saved * infra))
 	var extra_maintenance = int(round(float(infra_costs.maintenance) * infra))
 	var extra_utilities = int(round(float(infra_costs.utilities)))
-	var extra_cloud = int(round(float(infra_costs.cloud_contracts)))
+	var extra_cloud = int(round(float(infra_costs.cloud_contracts) + float(infra_costs.cloud_payg) * (1.0 - cloud_discount)))
 	return {
 		"salaries": salaries * percent / 100,
 		"rent": (int(data.rent_per_day) + Office.extra_rent(c, office) + int(Tiers.current(c, office).rent)) * percent / 100,
