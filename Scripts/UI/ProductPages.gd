@@ -164,7 +164,6 @@ static func _model_configuration(root, game, p):
 	graph_card.add_child(UI.note("Every model has its own computation graph. Drag a block to arrange it, then drag from a right-side port to a left-side port to connect components. Add branches, memory, vision or tool-routing blocks. Every block must have a path from Input to Output before development can begin."))
 	var graph = ModelGraph.new()
 	graph.setup(config.get("architecture_graph", ModelStudio.defaults(p.category).architecture_graph))
-	graph.rect_min_size = Vector2(980, 520)
 	graph.connect("graph_changed", game, "apply_model_graph", [p.id])
 	graph_card.add_child(graph)
 	var architecture = report.architecture
@@ -222,7 +221,6 @@ static func _profile(root, game, p):
 	var architecture_graph = ModelGraph.new()
 	architecture_graph.setup(p.model.get("architecture_graph", ModelStudio.defaults(p.category).architecture_graph))
 	architecture_graph.set_read_only(true)
-	architecture_graph.rect_min_size = Vector2(980, 520)
 	architecture_card.add_child(architecture_graph)
 	if p.launched_day >= 0:
 		UI.line(v, "Released", Calendar.text(p.launched_day))
