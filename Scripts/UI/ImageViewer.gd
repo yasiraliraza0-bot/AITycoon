@@ -36,7 +36,7 @@ func _pan(delta):
 	update()
 
 func _draw():
-	draw_rect(Rect2(Vector2(), rect_size), UI.BG)
+	draw_rect(Rect2(Vector2(), rect_size), UI.color("BG"))
 	draw_texture_rect(texture, image_rect(), false)
 
 func _gui_input(event):
