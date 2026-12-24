@@ -333,7 +333,7 @@ static func _cloud(root, game, c, hw):
 	if not Infrastructure.available(payg, c.day):
 		pc.add_child(UI.label(Infrastructure.release_text(payg), 0, UI.color("MUTED")))
 	else:
-		pc.add_child(UI.note("%s Current limit: %d units (step %d, maximum %d)." % [payg.note, int(c.cloud_payg_units), int(payg.step), int(payg.max_units)]))
+		pc.add_child(UI.note("%s Current limit: %d units (step %d, maximum %d)." % [payg.note, int(c.cloud_payg_units), int(payg.step), Research.cloud_limit(c, game.sim.office, game.sim)]))
 		var row = UI.hbox(pc, 8)
 		var step = int(payg.step)
 		var cur = int(c.cloud_payg_units)
