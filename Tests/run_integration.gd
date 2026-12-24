@@ -45,7 +45,11 @@ func _init():
 
 func _idle(_delta):
 	if gm == null:
-		gm = root.get_node("GameManager")
+		gm = root.get_node_or_null("GameManager")
+		if gm == null:
+			push_error("GameManager autoload failed; integration test cannot start.")
+			quit(1)
+			return false
 		gm.autosave = false
 		gm.saves.path = SAVE_PATH
 		_remove_saves()
@@ -155,10 +159,10 @@ func _run_phase1(game):
 	game._on_save()
 	check(game.message == "Game saved.", "game saved from UI")
 	var saved = _read_json(SAVE_PATH)
-	check(saved != null and int(saved.version) == 4, "save file is version 4")
+	check(saved != null and int(saved.version) == 5, "save file is version 5")
 	check(saved != null and saved.has("marketing") and saved.has("servers") and saved.has("racks") and saved.has("next_infra_id"), "save file contains marketing and infrastructure")
 	loaded = gm.saves.load_company()
-	check(loaded != null and loaded.loaded_version == 4, "saved game loads as version 4")
+	check(loaded != null and loaded.loaded_version == 5, "saved game loads as version 5")
 	if loaded != null:
 		check(loaded.marketing.campaigns.size() == 1 and loaded.marketing.campaigns[0].status == "completed", "marketing campaign survives save/load")
 		check(int(loaded.marketing.campaigns[0].customers) == int(campaign.customers) and abs(float(loaded.marketing.campaigns[0].reach) - float(campaign.reach)) < 0.001, "campaign results survive save/load")
