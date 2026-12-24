@@ -15,11 +15,15 @@ func setup(card_title):
 	rect_min_size = Vector2(216, 150)
 	focus_mode = Control.FOCUS_NONE
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	apply_theme()
+
+func apply_theme():
 	var style = UI.box(UI.color("CARD_BG"), UI.color("LINE"), 10)
 	var hover = UI.box(UI.color("PANEL_LIGHT"), UI.color("ACCENT"), 10)
 	add_stylebox_override("normal", style)
 	add_stylebox_override("pressed", style)
 	add_stylebox_override("hover", hover)
+	update()
 
 func set_data(new_values, text):
 	values = new_values.duplicate()
