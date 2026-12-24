@@ -2,7 +2,7 @@ extends Reference
 # Cash in whole dollars. Cash can never go below zero.
 
 const CATEGORIES = ["revenue", "salaries", "rent", "operations", "research",
-	"maintenance", "hiring", "equipment", "compute", "development", "infrastructure", "cloud", "utilities", "product_ops"]
+	"maintenance", "hiring", "equipment", "compute", "development", "infrastructure", "cloud", "utilities", "product_ops", "asset_sales"]
 # Added by Phase 6 infrastructure (initially version 3) and kept in unified
 # version 4; saves from earlier formats default these to zero.
 const INFRASTRUCTURE_CATEGORIES = ["infrastructure", "cloud", "utilities"]
@@ -11,7 +11,7 @@ const LABELS = {
 	"maintenance": "Maintenance", "hiring": "Hiring", "equipment": "Equipment",
 	"development": "Product development", "product_ops": "Product running costs",
 	"compute": "Legacy research cloud", "infrastructure": "Hardware and construction", "cloud": "Cloud services",
-	"utilities": "Electricity and cooling", "revenue": "Revenue"
+	"utilities": "Electricity and cooling", "asset_sales": "Asset resale", "revenue": "Revenue"
 }
 
 var cash = 0
@@ -23,12 +23,12 @@ func _init():
 		month[c] = 0
 		total[c] = 0
 
-func earn(amount):
-	if amount < 0:
-		push_error("Finance.earn: negative amount %d" % amount)
+func earn(amount, category = "revenue"):
+	if amount < 0 or not category in ["revenue", "asset_sales"]:
+		push_error("Finance.earn: invalid %s amount %d" % [category, amount])
 		return
 	cash += amount
-	_record("revenue", amount)
+	_record(category, amount)
 
 func spend(category, amount):
 	if amount < 0 or category == "revenue" or not category in CATEGORIES:
