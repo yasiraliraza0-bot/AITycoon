@@ -91,26 +91,37 @@ static func color(key):
 
 static func font(size, bold = false):
 	var f = DynamicFont.new()
-	var path = "res://Assets/Fonts/DejaVuSans%s.ttf" % ("-Bold" if bold else "")
-	var data = load(path)
-	if data != null:
-		f.font_data = data
+	var poppins_path = "res://Assets/Fonts/Poppins-%s.ttf" % ("SemiBold" if bold else "Regular")
+	var poppins = load(poppins_path)
+	var fallback_path = "res://Assets/Fonts/DejaVuSans%s.ttf" % ("-Bold" if bold else "")
+	var fallback = load(fallback_path)
+	if poppins != null:
+		f.font_data = poppins
+		if fallback != null:
+			f.add_fallback(fallback)
+	elif fallback != null:
+		f.font_data = fallback
 	f.size = size
 	f.use_filter = true
 	f.use_mipmaps = true
 	return f
 
-static func box(color_value, border = null, padding = 14):
+static func box(color_value, border = null, padding = 14, radius = 10, shadow = 0):
 	var s = StyleBoxFlat.new()
 	s.bg_color = color_value
-	s.set_corner_radius_all(10)
+	s.set_corner_radius_all(radius)
+	s.anti_aliasing = true
+	if shadow > 0:
+		s.shadow_color = Color(0.05, 0.02, 0.18, 0.28)
+		s.shadow_size = shadow
+		s.shadow_offset = Vector2(0, shadow / 2)
 	if border != null:
 		s.border_color = border
 		s.set_border_width_all(1)
 	s.content_margin_left = padding
 	s.content_margin_right = padding
-	s.content_margin_top = padding * 0.6
-	s.content_margin_bottom = padding * 0.6
+	s.content_margin_top = padding * 0.5
+	s.content_margin_bottom = padding * 0.5
 	return s
 
 static func theme():
