@@ -38,7 +38,7 @@ static func _portfolio(root, game):
 		if p.status == "released":
 			UI.line(card, "Quality / reliability", "%d / %d" % [int(round(p.quality)), int(round(p.reliability))])
 			UI.line(card, "Customers", "%d (+%d enterprise contracts)" % [p.customers, p.enterprise])
-			UI.line(card, "Last billing", UI.money(p.revenue_last), UI.GOOD if p.revenue_last >= p.opex_last else UI.BAD)
+			UI.line(card, "Last billing", UI.money(p.revenue_last), UI.color("GOOD") if p.revenue_last >= p.opex_last else UI.color("BAD"))
 			UI.line(card, "Operating cost", "%s a month" % UI.money(max(p.opex_last, p.opex_month)))
 		elif p.status in ["development", "testing", "ready"]:
 			UI.line(card, "Progress", "%d%%" % int(100.0 * p.progress / max(1, p.dev_needed)) if p.dev_needed > 0 else "—")
@@ -211,7 +211,7 @@ static func _profile(root, game, p):
 		UI.line(v, "Customers", "%d (+%d enterprise contracts)" % [p.customers, p.enterprise])
 		UI.line(v, "Satisfaction", "%d%%" % int(round(p.satisfaction)))
 		UI.line(v, "Price", UI.money(p.price) + " a month")
-		UI.line(v, "Revenue last month", UI.money(p.revenue_last), UI.GOOD if p.revenue_last >= p.opex_last else UI.BAD)
+		UI.line(v, "Revenue last month", UI.money(p.revenue_last), UI.color("GOOD") if p.revenue_last >= p.opex_last else UI.color("BAD"))
 		UI.line(v, "Operating cost", "%s a day" % UI.money(int(cat.op_cost_per_day)))
 		var actions = UI.card(root, "Actions")
 		var busy = p.update != ""
