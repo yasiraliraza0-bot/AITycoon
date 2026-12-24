@@ -132,10 +132,17 @@ static func validate_state(data):
 			return "invalid " + key
 	if typeof(data.get("campaigns")) != TYPE_ARRAY:
 		return "campaigns is not an array"
+	if data.campaigns.size() > 10000:
+		return "campaign history is too large"
+	var active_campaigns = 0
 	var ids = {}
 	for item in data.campaigns:
 		if not _valid_campaign(item) or ids.has(item.id):
 			return "invalid campaign"
+		if item.status == "active":
+			active_campaigns += 1
+			if active_campaigns > MAX_ACTIVE:
+				return "too many active campaigns"
 		ids[item.id] = true
 		if item.id.begins_with("mkt_") and int(item.id.substr(4)) >= int(data.next_campaign_id):
 			return "next_campaign_id would repeat an ID"
