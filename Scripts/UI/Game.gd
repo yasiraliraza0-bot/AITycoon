@@ -194,9 +194,6 @@ func run(command, args):
 			refresh()
 			return
 	confirm_action = ""
-	if command in ["start", "pause", "resume", "cancel", "assign", "unassign", "boost", "rent_cloud"]:
-		research(command, args)
-		return
 	# Fields edited on the page are read when the command is clicked, not when
 	# the button was built.
 	var call_args = args
