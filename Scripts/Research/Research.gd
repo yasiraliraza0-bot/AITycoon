@@ -88,7 +88,8 @@ static func estimated_daily_cost(c, cfg, sim):
 		var t = cfg.tech.techs[id]
 		var work = min(speed(c, cfg, id, true, sim), float(t.research_duration) - float(c.projects[id].progress))
 		if work > 0.0:
-			total += int(ceil(float(t.research_cost) * work / float(t.research_duration) * (1.5 if c.projects[id].boost else 1.0)))
+			var event_multiplier = sim.news.research_multiplier(c.day) if sim != null else 1.0
+			total += int(ceil(float(t.research_cost) * work / float(t.research_duration) * (1.5 if c.projects[id].boost else 1.0) * event_multiplier))
 	return total
 
 static func cloud_limit(c, cfg, sim = null):
@@ -259,7 +260,8 @@ static func advance_day(c, cfg, sim = null):
 		var work = min(speeds[id], t.research_duration - p.progress)
 		if work <= 0:
 			continue
-		var cost = int(ceil(t.research_cost * work / t.research_duration * (1.5 if p.boost else 1.0)))
+		var event_multiplier = sim.news.research_multiplier(c.day) if sim != null else 1.0
+		var cost = int(ceil(t.research_cost * work / t.research_duration * (1.5 if p.boost else 1.0) * event_multiplier))
 		if not c.finance.spend("research", cost):
 			continue # waits without creating debt
 		used_compute += need(c, cfg, id)
