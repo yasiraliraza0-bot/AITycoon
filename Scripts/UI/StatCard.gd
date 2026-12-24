@@ -15,8 +15,8 @@ func setup(card_title):
 	rect_min_size = Vector2(216, 150)
 	focus_mode = Control.FOCUS_NONE
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var style = UI.box(Color(1, 1, 1, 0.13), null, 0)
-	var hover = UI.box(Color(1, 1, 1, 0.22), null, 0)
+	var style = UI.box(UI.color("CARD_BG"), UI.color("LINE"), 10)
+	var hover = UI.box(UI.color("PANEL_LIGHT"), UI.color("ACCENT"), 10)
 	add_stylebox_override("normal", style)
 	add_stylebox_override("pressed", style)
 	add_stylebox_override("hover", hover)
@@ -26,9 +26,9 @@ func set_data(new_values, text):
 	footer = text
 	update()
 
-func _centered(font, y, text):
+func _centered(font, y, text, text_color = null):
 	var x = max(6, (rect_size.x - font.get_string_size(text).x) / 2)
-	draw_string(font, Vector2(x, y), text, Color.white, rect_size.x - 12)
+	draw_string(font, Vector2(x, y), text, UI.color("HEADING") if text_color == null else text_color, rect_size.x - 12)
 
 func _draw():
 	_centered(title_font, 24, title)
@@ -38,5 +38,5 @@ func _draw():
 	var width = (rect_size.x - 32) / BARS
 	for i in values.size():
 		var height = max(2.0, 78.0 * max(0.0, float(values[i])) / top)
-		draw_rect(Rect2(16 + i * width, 118 - height, width - 4, height), Color(1, 1, 1, 0.92))
-	_centered(small, 138, footer)
+		draw_rect(Rect2(16 + i * width, 118 - height, width - 4, height), UI.color("ACCENT"))
+	_centered(small, 138, footer, UI.color("MUTED"))
