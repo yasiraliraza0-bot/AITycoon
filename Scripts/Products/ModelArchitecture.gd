@@ -124,13 +124,13 @@ static func add_node(graph, kind):
 	result.next_id = int(result.get("next_id", 1)) + 1
 	result.nodes.append({"id": id, "type": kind,
 			"x": 18.0 + float(index % 4) * 162.0,
-			"y": 36.0 + float(int(index / 4)) * 140.0})
+			"y": 280.0 + float(int(index / 4)) * 120.0})
 	return {"graph": result, "id": id, "error": ""}
 
-static func removenode_by_id(graph, id):
+static func remove_node(graph, id):
 	if not validate_graph(graph):
 		return {"error": "The model graph is invalid."}
-	var node = _node(graph, id)
+	var node = node_by_id(graph, id)
 	if node == null or node.type in ["input", "output"]:
 		return {"error": "Input and output blocks cannot be removed."}
 	var result = graph.duplicate(true)
