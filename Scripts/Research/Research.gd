@@ -200,11 +200,13 @@ static func boost(c, _cfg, id):
 	c.projects[id].boost = not c.projects[id].boost
 	return ""
 
-static func rent_cloud(c, cfg, change):
+static func rent_cloud(c, cfg, change, sim = null):
 	var next = c.cloud_payg_units + change
-	var limit = cloud_limit(c, cfg)
+	var limit = cloud_limit(c, cfg, sim)
 	if next < 0 or next > limit or int(next) % CLOUD_STEP != 0:
 		return "Cloud capacity must be in steps of %d, between 0 and %d." % [CLOUD_STEP, limit]
+	if sim != null:
+		return Infrastructure.set_cloud_payg(c, sim.hardware, int(next))
 	c.cloud = int(next)
 	c.cloud_payg_units = int(next)
 	return ""
