@@ -12,6 +12,7 @@ var graph = {}
 var selected_node = ""
 var connect_from = ""
 var drag_node = ""
+var drag_changed = false
 var drag_offset = Vector2()
 var mouse_position = Vector2()
 var read_only = false
@@ -194,6 +195,7 @@ func _gui_input(event):
 				if rect.has_point(event.position):
 					selected_node = node.id
 					drag_node = node.id
+					drag_changed = false
 					drag_offset = event.position - rect.position
 					accept_event()
 					update()
@@ -203,7 +205,11 @@ func _gui_input(event):
 		else:
 			if drag_node != "":
 				drag_node = ""
-				_changed()
+				if drag_changed:
+					_changed()
+				else:
+					update()
+				drag_changed = false
 				accept_event()
 	elif event is InputEventMouseMotion:
 		mouse_position = event.position
@@ -212,6 +218,7 @@ func _gui_input(event):
 				if node.id == drag_node:
 					node.x = clamp(event.position.x - drag_offset.x, 0.0, max(0.0, rect_size.x - NODE_SIZE.x))
 					node.y = clamp(event.position.y - drag_offset.y - TOOLBAR_HEIGHT - 4, 0.0, 2800.0)
+					drag_changed = true
 					break
 		update()
 
