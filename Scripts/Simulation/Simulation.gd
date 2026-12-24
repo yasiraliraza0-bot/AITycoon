@@ -87,6 +87,8 @@ func daily_costs(c):
 func compute_demand(c):
 	var demand = float(c.extra_compute_demand)
 	demand += Research.usage(c, office)
+	if c.research_active and c.projects.empty() and not ("nn_foundations" in c.completed):
+		demand += 10.0 # legacy founder-only starter research compute
 	demand += float(Products.compute_demand(c, self))
 	return max(0.0, demand)
 
