@@ -249,14 +249,15 @@ static func advance_day(c, cfg, sim = null):
 	if c.research_active and c.projects.empty() and not ("nn_foundations" in c.completed):
 		var legacy_multiplier = sim.news.research_multiplier(c.day) if sim != null else 1.0
 		var legacy_cost = int(ceil(150.0 * legacy_multiplier))
-		if c.finance.spend("research", legacy_cost):
+		var legacy_paid = c.finance.spend("research", legacy_cost)
+		if legacy_paid:
 			var legacy_speed = sim.research_speed(c) if sim != null else 1.0
 			c.research_points += max(0.0, legacy_speed) * 2.0
 			if sim != null and c.research_points >= sim.research_required():
 				c.completed.append("nn_foundations")
 				c.reputation += int(cfg.tech.techs.nn_foundations.effects.get("reputation", 0))
 				c.research_active = false
-		return 10.0 if c.finance.total.research > 0 else 0.0
+		return 10.0 if legacy_paid else 0.0
 	var cloud_on = true
 	var used_compute = 0.0
 	var speeds = {}
