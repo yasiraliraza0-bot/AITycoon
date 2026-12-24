@@ -213,7 +213,8 @@ static func metrics(graph):
 	for kind in NODE_TYPES:
 		if counts[kind] > 0:
 			types_used += 1
-	var compute = 1.0 + max(0, nodes - 7) * 0.07 + counts.attention * 0.08 			+ counts.vision_encoder * 0.10 + counts.memory * 0.05 + counts.tool_router * 0.04
+	var compute = 1.0 + max(0, nodes - 7) * 0.07 + max(0, counts.attention - 1) * 0.08 \
+			+ counts.vision_encoder * 0.10 + counts.memory * 0.05 + counts.tool_router * 0.04
 	var bonuses = {"coding": counts.mlp * 2 + counts.tool_router * 3,
 		"debugging": counts.normalization * 2, "reasoning": counts.attention * 3,
 		"mathematics": counts.mlp * 2, "language": counts.tokenizer * 2 + counts.attention,
