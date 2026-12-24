@@ -25,7 +25,18 @@ jobs:
           mv Godot_v3.5.3-stable_linux_headless.64 godot
 
       - name: Import project resources
-        run: godot --no-window --editor --import
+        shell: bash
+        run: |
+          set +e
+          timeout 60s godot --no-window --editor
+          status=$?
+          set -e
+          if [ "$status" -ne 0 ] && [ "$status" -ne 124 ]; then
+            exit "$status"
+          fi
+          for asset in tier_1_garage tier_2_small_startup tier_3_growing_startup tier_4_established_startup tier_5_small_ai tier_6_medium_ai tier_7_major_ai tier_8_global_ai; do
+            compgen -G ".import/${asset}.webp-*.stex" > /dev/null || { echo "Missing imported asset: $asset"; exit 1; }
+          done
 
       - name: Run deterministic test suites
         shell: bash
