@@ -19,10 +19,10 @@ const OfficeView = preload("res://Scripts/UI/OfficeView.gd")
 const PAGES = ["Dashboard", "Office", "Research", "Products", "Market", "News", "Employees", "Finance", "Marketing", "Infrastructure"]
 const SPEEDS = [0, 1, 2, 5]
 const SPEED_ICONS = ["pause", "play", "fast", "faster"]
-const TOOLS = [["Research", "flask", "#c2417a"], ["News", "news", "#6c3fe0"], ["Products", "product", "#2fae4e"],
-	["Office", "office", "#8a2f8f"], ["Employees", "people", "#f0b41e"], ["Finance", "finance", "#2a1c5c"],
-	["Dashboard", "dashboard", "#5bbf3a"], ["Marketing", "marketing", "#a61f33"], ["Market", "market", "#e0314b"],
-	["Infrastructure", "servers", "#1f63d6"]]
+const TOOLS = [["Research", "flask"], ["News", "news"], ["Products", "product"],
+	["Office", "office"], ["Employees", "people"], ["Finance", "finance"],
+	["Dashboard", "dashboard"], ["Marketing", "marketing"], ["Market", "market"],
+	["Infrastructure", "servers"]]
 const TOP_HEIGHT = 54
 const BOTTOM_HEIGHT = 84
 const SIDE_WIDTH = 232
@@ -199,7 +199,7 @@ func _build_top_bar():
 	theme_popup.connect("id_pressed", self, "_on_theme_selected")
 	add_child(theme_popup)
 
-func _tool(row, icon_name, color, tip, method, args = []):
+func _tool(row, icon_name, tip, method, args = []):
 	var b = IconButton.new()
 	b.setup(icon_name, UI.color("ACCENT"), 58, tip)
 	b.connect("pressed", self, method, args)
@@ -216,12 +216,12 @@ func _build_toolbar():
 	row.alignment = BoxContainer.ALIGN_CENTER
 	row.add_constant_override("separation", 12)
 	_place(row, [0, 1, 1, 1], [8, -BOTTOM_HEIGHT + 10, -8, -12])
-	_tool(row, "build", "#2455c9", "Build and furnish rooms", "open_build")
+	_tool(row, "build", "Build and furnish rooms", "open_build")
 	for entry in TOOLS:
-		nav[entry[0]] = _tool(row, entry[1], entry[2], entry[0], "_on_nav", [entry[0]])
+		nav[entry[0]] = _tool(row, entry[1], entry[0], "_on_nav", [entry[0]])
 		nav[entry[0]].toggle_mode = true
-	_tool(row, "save", "#f08418", "Save game", "_on_save")
-	_tool(row, "menu", "#7b739c", "Save and return to the main menu", "_on_menu")
+	_tool(row, "save", "Save game", "_on_save")
+	_tool(row, "menu", "Save and return to the main menu", "_on_menu")
 
 func _on_nav(n):
 	if panel.visible and page == n:
