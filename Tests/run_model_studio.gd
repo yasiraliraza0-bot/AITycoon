@@ -29,6 +29,7 @@ func _init():
 	check(Architecture.connect_nodes(second_wire.graph, "normalization", "attention").error != "", "feedback loop is rejected")
 	check(Architecture.remove_node(second_wire.graph, memory_id).error == "", "component can be removed");
 	check(Architecture.metrics(second_wire.graph).capability_bonus.knowledge > 0, "memory component improves knowledge capability")
+	check(Architecture.metrics(second_wire.graph).compute_factor > 1.0, "advanced architecture increases compute requirements")
 	var corrupt_config = coding.duplicate(true)
 	corrupt_config.architecture_graph = {"nodes": [], "connections": []}
 	check(not ModelStudio.validate(corrupt_config), "corrupt architecture graph is rejected")
