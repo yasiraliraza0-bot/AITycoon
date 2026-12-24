@@ -130,34 +130,111 @@ static func _draft(root, game, p):
 
 static func _model_configuration(root, game, p):
 	var config = p.model
-	var card = UI.card(root, "Model capabilities")
-	card.add_child(UI.note("Tune what this model is good at. Higher settings improve category fit, but larger model configurations require more compute and take longer to train."))
+	var summary = ModelStudio.evaluation(config, p.category)
+	var hero = UI.card(root, "MODEL DEVELOPMENT STUDIO")
+	var intro = UI.hbox(hero, 10)
+	var mark = IconButton.new()
+	mark.setup("chip", Color("#3977c9"), 54, "AI model")
+	intro.add_child(mark)
+	var intro_text = UI.vbox(intro, 3)
+	intro_text.add_child(UI.label(p.name, 20, null, true))
+	intro_text.add_child(UI.note("%s model • Configure its strengths before training begins." % p.category.capitalize()))
+	var stats = UI.grid(hero, 3)
+	_model_stat(stats, "SCORE", "%d / 100" % summary.overall, "brain", "#7253c7")
+	_model_stat(stats, "CATEGORY FIT", "%d / 100" % summary.category_fit, "target", "#258b78")
+	_model_stat(stats, "COMPUTE LOAD", "%.2fx" % summary.compute_factor, "chip", "#b87925")
+
+	var cap_head = UI.hbox(root, 8)
+	var cap_icon = IconButton.new()
+	cap_icon.setup("sliders", Color("#5264b5"), 34, "Capability controls")
+	cap_head.add_child(cap_icon)
+	cap_head.add_child(UI.label("CAPABILITY TUNING", 16, null, true))
+	cap_head.add_child(UI.note("0–100 • Tune each skill, then apply your changes."))
+	var grid = UI.grid(root, 2)
+	var descriptions = {
+		"coding": "Writing and completing software code.",
+		"debugging": "Finding errors and suggesting fixes.",
+		"reasoning": "Multi-step logic and problem solving.",
+		"mathematics": "Arithmetic, algebra and quantitative tasks.",
+		"language": "Understanding and producing natural language.",
+		"knowledge": "Breadth and accuracy of learned information.",
+		"creativity": "Original ideas and generated content.",
+		"vision": "Understanding visual and image inputs.",
+		"instruction_following": "Following prompts and user requirements."
+	}
+	var icon_names = {
+		"coding": "code", "debugging": "wrench", "reasoning": "brain",
+		"mathematics": "math", "language": "language", "knowledge": "book",
+		"creativity": "sparkles", "vision": "eye",
+		"instruction_following": "target"
+	}
+	var icon_colors = {
+		"coding": "#2777bd", "debugging": "#b56a39", "reasoning": "#7654c7",
+		"mathematics": "#258b78", "language": "#397bb4", "knowledge": "#a17a36",
+		"creativity": "#b34f87", "vision": "#398d9b",
+		"instruction_following": "#6573b7"
+	}
 	for key in ModelStudio.CAPABILITIES:
-		var row = UI.hbox(card, 8)
-		row.add_child(UI.clipped(ModelStudio.LABELS[key]))
+		var item = UI.card(grid, "")
+		var head = UI.hbox(item, 8)
+		var icon = IconButton.new()
+		icon.setup(icon_names[key], Color(icon_colors[key]), 38, ModelStudio.LABELS[key])
+		head.add_child(icon)
+		var heading = UI.vbox(head, 2)
+		heading.add_child(UI.label(ModelStudio.LABELS[key], 15, null, true))
+		heading.add_child(UI.note(descriptions[key]))
+		var controls = UI.hbox(item, 6)
 		var spin = SpinBox.new()
 		spin.min_value = 0
 		spin.max_value = 100
 		spin.step = 5
 		spin.value = config.capabilities[key]
-		row.add_child(spin)
-		row.add_child(UI.button("Apply", game, "apply_model_capability", [p.id, key, spin]))
-	var tech = UI.card(root, "Model architecture and scale")
-	UI.line(tech, "Architecture", "Transformer (more architectures can be unlocked later)")
-	var size_row = UI.hbox(tech, 8)
-	size_row.add_child(UI.clipped("Model size"))
+		spin.rect_min_size.x = 88
+		controls.add_child(spin)
+		controls.add_child(UI.button("Apply", game, "apply_model_capability", [p.id, key, spin]))
+
+	var tech = UI.card(root, "MODEL SCALE & ARCHITECTURE")
+	var size_head = UI.hbox(tech, 8)
+	var size_icon = IconButton.new()
+	size_icon.setup("chip", Color("#3977c9"), 38, "Model size")
+	size_head.add_child(size_icon)
+	size_head.add_child(UI.label("Model size", 15, null, true))
 	var size_option = OptionButton.new()
 	for size_name in ["Small", "Medium", "Large", "Massive"]:
 		size_option.add_item(size_name)
 	size_option.selected = ["small", "medium", "large", "massive"].find(config.model_size)
-	size_row.add_child(size_option)
-	size_row.add_child(UI.button("Apply size", game, "apply_model_size", [p.id, size_option]))
+	size_head.add_child(size_option)
+	size_head.add_child(UI.button("Apply size", game, "apply_model_size", [p.id, size_option]))
+	UI.line(tech, "Architecture", "Transformer")
 	UI.line(tech, "Parameters", "%.1f billion" % float(config.parameters_b))
 	UI.line(tech, "Context window", "%dK tokens" % int(config.context_k))
 	UI.line(tech, "Training compute factor", "%.2fx" % ModelStudio.compute_factor(config))
-	var report = ModelStudio.evaluation(config, p.category)
-	UI.line(tech, "Current capability average", "%d / 100" % report.overall)
-	UI.line(tech, "Category fit", "%d / 100" % report.category_fit)
+	tech.add_child(UI.note("Larger models need more compute and take longer to develop. More architecture and context options can be unlocked in future research."))
+	var eval = UI.card(root, "MODEL EVALUATION PREVIEW")
+	_eval_bar(eval, "Overall capability", summary.overall)
+	_eval_bar(eval, "Fit for %s" % p.category, summary.category_fit)
+	_eval_bar(eval, "Training data quality", summary.data_quality)
+	eval.add_child(UI.note("These are configuration-based estimates, not real-world benchmark results."))
+
+static func _model_stat(parent, heading, value, icon_name, tint):
+	var card = UI.card(parent, heading)
+	var row = UI.hbox(card, 6)
+	var icon = IconButton.new()
+	icon.setup(icon_name, Color(tint), 30, heading)
+	row.add_child(icon)
+	row.add_child(UI.label(value, 18, null, true))
+
+static func _eval_bar(parent, title, score):
+	var row = UI.hbox(parent, 8)
+	row.add_child(UI.clipped(title))
+	var bar = ProgressBar.new()
+	bar.min_value = 0
+	bar.max_value = 100
+	bar.value = score
+	bar.percent_visible = false
+	bar.rect_min_size = Vector2(120, 13)
+	row.add_child(bar)
+	row.add_child(UI.label("%d" % score, 14, null, true))
 
 static func _progress(root, game, p):
 	var c = game.company
