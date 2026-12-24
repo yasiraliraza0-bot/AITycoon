@@ -1,7 +1,7 @@
 name: Godot 3.5 validation
 
 concurrency:
-  group: godot-validation-${{ github.ref }}
+  group: godot-validation-${{ github.event.pull_request.head.ref || github.ref }}
   cancel-in-progress: true
 
 on:
