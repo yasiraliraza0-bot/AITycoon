@@ -4,6 +4,7 @@ extends Reference
 
 const UI = preload("res://Scripts/UI/UI.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
+const Research = preload("res://Scripts/Research/Research.gd")
 const Finance = preload("res://Scripts/Finance/Finance.gd")
 
 const TABS = ["Overview", "Hardware", "Catalogue", "Servers", "Data centers", "Cloud", "Expenses"]
@@ -322,7 +323,7 @@ static func _cloud(root, game, c, hw):
 	var payg = hw.cloud.payg
 	var top = UI.card(root, "Cloud capacity today")
 	UI.line(top, "Reserved contracts", "%d CU" % int(round(float(s.contract_capacity))))
-	UI.line(top, "On-demand limit", "%d CU" % int(round(float(s.payg_limit))))
+	UI.line(top, "On-demand limit", "%d CU" % Research.cloud_limit(c, game.sim.office, game.sim))
 	UI.line(top, "On-demand used", "%d of %d units" % [int(round(float(s.payg_used_units))), int(c.cloud_payg_units)])
 	UI.line(top, "Cloud cost today", "%s (%s contracts, %s on-demand)" % [
 		UI.money(int(s.contract_daily_cost) + int(s.payg_cost)), UI.money(int(s.contract_daily_cost)), UI.money(int(s.payg_cost))], UI.color("ACCENT"))
@@ -336,7 +337,7 @@ static func _cloud(root, game, c, hw):
 		var row = UI.hbox(pc, 8)
 		var step = int(payg.step)
 		var cur = int(c.cloud_payg_units)
-		var max_units = int(payg.max_units)
+		var max_units = Research.cloud_limit(c, game.sim.office, game.sim)
 		row.add_child(UI.command("- %d units" % step, game, "set_cloud_payg", [max(0, cur - step)], cur <= 0))
 		row.add_child(UI.label("%d units%s" % [cur, " (max)" if cur >= max_units else ""], 0, null, true))
 		row.add_child(UI.command("+ %d units" % step, game, "set_cloud_payg", [min(max_units, cur + step)], cur >= max_units))
