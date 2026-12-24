@@ -28,6 +28,7 @@ func _init():
 	check(Architecture.connect_nodes(second_wire.graph, "normalization", "attention").error != "", "feedback loop is rejected")
 	check(Architecture.remove_node(second_wire.graph, memory_id).error == "", "component can be removed");
 	check(Architecture.metrics(second_wire.graph).capability_bonus.knowledge > 0, "memory component improves knowledge capability")
+	check(ModelStudio.validate({"capabilities": coding.capabilities, "architecture_graph": {"nodes": [], "connections": []}}) == false, "corrupt architecture graph is rejected")
 	check(coding.capabilities.coding > coding.capabilities.vision, "coding model starts with coding focus")
 	var before = ModelStudio.focus_score(coding, "coding")
 	check(ModelStudio.set_capability(coding, "coding", 95) == "", "coding capability can be tuned")
