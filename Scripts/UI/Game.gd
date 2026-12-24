@@ -73,6 +73,10 @@ var office_view
 var customers_label
 var research_label
 var cards = []
+var background
+var top_bar
+var theme_popup
+var company_label
 # Session-only samples for the side cards; not part of the save.
 var compute_history = []
 var customer_history = []
@@ -108,23 +112,15 @@ func _place(node, anchors, offsets):
 	return node
 
 func _build_background():
-	var gradient = Gradient.new()
-	gradient.colors = PoolColorArray([Color("#57469c"), Color("#8b6cb8")])
-	var texture = GradientTexture.new()
-	texture.gradient = gradient
-	var background = TextureRect.new()
-	background.texture = texture
-	background.expand = true
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(background, [0, 0, 1, 1], [0, 0, 0, 0])
+	background = UI.add_background(self)
 
 func _build_office():
 	office_view = OfficeView.new()
 	_place(office_view, [0, 0, 1, 1], [16, TOP_HEIGHT + 34, -SIDE_WIDTH, -BOTTOM_HEIGHT - 8])
 	office_view.connect("clicked", self, "open_build")
-	var name_label = UI.label(company.name, 20, null, true)
-	name_label.clip_text = true
-	_place(name_label, [0, 0, 0, 0], [20, TOP_HEIGHT + 10, 420, TOP_HEIGHT + 38])
+	company_label = UI.label(company.name, 20, null, true)
+	company_label.clip_text = true
+	_place(company_label, [0, 0, 0, 0], [20, TOP_HEIGHT + 10, 420, TOP_HEIGHT + 38])
 
 func _build_cards():
 	var column = VBoxContainer.new()
@@ -169,8 +165,9 @@ func _stat(row, icon_name, tip, target):
 	return label
 
 func _build_top_bar():
-	var bar = PanelContainer.new()
-	var style = UI.box(Color("#7a5ce0"), null, 10)
+	top_bar = PanelContainer.new()
+	var bar = top_bar
+	var style = UI.box(UI.color("TOPBAR"), UI.color("LINE"), 10)
 	style.set_corner_radius_all(0)
 	bar.add_stylebox_override("panel", style)
 	_place(bar, [0, 0, 1, 0], [0, 0, 0, TOP_HEIGHT])
@@ -182,7 +179,7 @@ func _build_top_bar():
 	date_label.align = Label.ALIGN_CENTER
 	date_label.valign = Label.VALIGN_CENTER
 	date_label.rect_min_size.x = 190
-	date_label.add_stylebox_override("normal", UI.box(Color(0, 0, 0, 0), Color(1, 1, 1, 0.7), 6))
+	date_label.add_stylebox_override("normal", UI.box(Color(0, 0, 0, 0), UI.color("LINE"), 6))
 	row.add_child(date_label)
 	for i in SPEEDS.size():
 		var s = SPEEDS[i]
@@ -192,10 +189,19 @@ func _build_top_bar():
 		b.connect("pressed", clock, "set_speed", [s])
 		speed_buttons[s] = b
 		row.add_child(b)
+	var appearance = IconButton.new()
+	appearance.setup("palette", null, 34, "Change appearance theme")
+	appearance.connect("pressed", self, "_open_theme_picker")
+	row.add_child(appearance)
+	theme_popup = PopupMenu.new()
+	for i in UI.THEME_IDS.size():
+		theme_popup.add_check_item(UI.THEME_NAMES[i], i)
+	theme_popup.connect("id_pressed", self, "_on_theme_selected")
+	add_child(theme_popup)
 
 func _tool(row, icon_name, color, tip, method, args = []):
 	var b = IconButton.new()
-	b.setup(icon_name, Color(color), 58, tip)
+	b.setup(icon_name, UI.color("ACCENT"), 58, tip)
 	b.connect("pressed", self, method, args)
 	row.add_child(b)
 	return b
@@ -204,7 +210,7 @@ func _build_toolbar():
 	status = UI.label("")
 	status.align = Label.ALIGN_CENTER
 	status.clip_text = true
-	status.add_stylebox_override("normal", UI.box(Color(0.14, 0.1, 0.3, 0.92), null, 10))
+	status.add_stylebox_override("normal", UI.box(UI.color("PANEL"), UI.color("LINE"), 10))
 	_place(status, [0, 1, 1, 1], [200, -BOTTOM_HEIGHT - 40, -SIDE_WIDTH - 190, -BOTTOM_HEIGHT - 8])
 	var row = HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGN_CENTER
@@ -244,6 +250,43 @@ func show_page(n):
 	confirm_action = ""
 	refresh()
 	scroll.set_deferred("scroll_vertical", 0)
+
+
+func _open_theme_picker():
+	for i in UI.THEME_IDS.size():
+		theme_popup.set_item_checked(i, UI.THEME_IDS[i] == GameManager.ui_theme)
+	theme_popup.popup(Rect2(get_global_mouse_position(), Vector2(2, 2)))
+
+func _on_theme_selected(index):
+	if index < 0 or index >= UI.THEME_IDS.size():
+		return
+	if GameManager.set_ui_theme(UI.THEME_IDS[index]):
+		_apply_theme()
+
+func _apply_theme():
+	UI.apply_theme(self)
+	if top_bar != null:
+		var style = UI.box(UI.color("TOPBAR"), UI.color("LINE"), 10)
+		style.set_corner_radius_all(0)
+		top_bar.add_stylebox_override("panel", style)
+	if date_label != null:
+		date_label.add_color_override("font_color", Color.white)
+		date_label.add_stylebox_override("normal", UI.box(Color(0, 0, 0, 0), UI.color("LINE"), 6))
+	for hud_label in [customers_label, cash_label, research_label]:
+		if hud_label != null:
+			hud_label.add_color_override("font_color", Color.white)
+	if company_label != null:
+		company_label.add_color_override("font_color", UI.color("HEADING"))
+	if status != null:
+		status.add_stylebox_override("normal", UI.box(UI.color("PANEL"), UI.color("LINE"), 10))
+	_retint_icons(self)
+	refresh()
+
+func _retint_icons(node):
+	if node is IconButton:
+		node.apply_theme()
+	for child in node.get_children():
+		_retint_icons(child)
 
 func _customers():
 	var total = 0
@@ -295,9 +338,9 @@ func _launch_waiting():
 # Rebuilt only on a day tick or a command, never per frame.
 func refresh():
 	var offset = scroll.scroll_vertical
-	_show_status(message, UI.TEXT)
+	_show_status(message, UI.color("TEXT"))
 	if company.insolvent:
-		_show_status("Out of cash. Your company cannot pay its bills. Start a new game from the main menu.", UI.BAD)
+		_show_status("Out of cash. Your company cannot pay its bills. Start a new game from the main menu.", UI.color("BAD"))
 	_update_hud()
 	if content != null:
 		scroll.remove_child(content)
