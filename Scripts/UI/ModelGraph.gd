@@ -27,12 +27,11 @@ func set_read_only(value):
 	if type_picker != null:
 		type_picker.disabled = value
 		for child in get_children():
-			if child is Button:
-				child.disabled = value
+			_set_disabled(child, value)
 
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	rect_min_size = Vector2(980, 360)
+	rect_min_size = Vector2(980, 520)
 	var toolbar = HBoxContainer.new()
 	toolbar.rect_position = Vector2(0, 0)
 	toolbar.rect_size = Vector2(980, TOOLBAR_HEIGHT)
@@ -61,6 +60,12 @@ func _ready():
 	set_read_only(read_only)
 	_update_status()
 	update()
+
+func _set_disabled(node, value):
+	if node is Button:
+		node.disabled = value
+	for child in node.get_children():
+		_set_disabled(child, value)
 
 func _on_add():
 	if read_only:
@@ -182,7 +187,7 @@ func _gui_input(event):
 				if rect.has_point(event.position):
 					selected_node = node.id
 					drag_node = node.id
-					drag_offset = event.position - rect.position - Vector2(0, TOOLBAR_HEIGHT + 4)
+					drag_offset = event.position - rect.position
 					accept_event()
 					update()
 					return
