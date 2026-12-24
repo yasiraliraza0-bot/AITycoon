@@ -360,7 +360,7 @@ func _read(file_path):
 			return null
 		# Infrastructure is authoritative in unified saves; keep the legacy research-cloud field synchronized.
 		c.cloud = c.cloud_payg_units
-	elif c.cloud > 0:
+	elif version == 3 and not has_marketing and c.cloud > 0:
 		var hw_for_cloud = _hardware_config()
 		if typeof(hw_for_cloud) != TYPE_DICTIONARY or c.cloud > int(hw_for_cloud.cloud.payg.max_units):
 			push_warning("Rejected save: legacy research cloud exceeds infrastructure limits")
