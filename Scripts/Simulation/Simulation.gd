@@ -69,7 +69,8 @@ func daily_costs(c):
 	var tech_saving = TechEffects.totals(c, office).ops_saving
 	var saved = clamp(1.0 - effects.savings - tech_saving, 0.5, 1.0)
 	var infra = max(0.5, 1.0 - 0.25 * effects.infrastructure)
-	var infra_costs = Infrastructure.operating_costs(c, hardware, 0.0)
+	var infra_costs = Infrastructure.operating_costs(c, hardware, compute_demand(c))
+	var cloud_discount = clamp(TechEffects.totals(c, office).cloud_discount, 0.0, 0.75)
 	var office_maintenance = int(round((Office.upkeep(c, office) + int(Tiers.current(c, office).upkeep)) * saved * infra))
 	var extra_maintenance = int(round(float(infra_costs.maintenance) * infra))
 	var extra_utilities = int(round(float(infra_costs.utilities)))
