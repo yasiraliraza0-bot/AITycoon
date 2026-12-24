@@ -57,7 +57,7 @@ static func validate_graph(graph):
 			return false
 		for key in ["x", "y"]:
 			var pos = node.get(key, null)
-			if typeof(pos) not in [TYPE_INT, TYPE_REAL] or pos < 0 or pos > 3000:
+			if not (typeof(pos) in [TYPE_INT, TYPE_REAL]) or pos < 0 or pos > 3000:
 				return false
 		ids[id] = kind
 		if kind == "input":
