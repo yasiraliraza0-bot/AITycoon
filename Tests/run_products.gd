@@ -7,6 +7,7 @@ const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Products = preload("res://Scripts/Products/Products.gd")
+const Research = preload("res://Scripts/Research/Research.gd")
 
 var failures = 0
 var checks = 0
@@ -60,7 +61,7 @@ func _init():
 
 	# --- research prerequisites -------------------------------------------------
 	check(Products.create(c, sim, "Chatly", "language") != "", "research gate blocks products")
-	c.research_active = true
+	Research.start(c, sim.office, "nn_foundations")
 	for i in 95:
 		sim.advance_day(c)
 	check(sim.research_done(c), "starter research completes")
