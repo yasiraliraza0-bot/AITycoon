@@ -7,6 +7,13 @@ const UI = preload("res://Scripts/UI/UI.gd")
 const Research = preload("res://Scripts/Research/Research.gd")
 const NODE = Vector2(236, 54)
 const GAP = Vector2(22, 10)
+var company
+var cfg
+var selected
+var places = {}
+var small = UI.font(12)
+var bold = UI.font(12, true)
+
 func _state_style(state):
 	match state:
 		"completed":
@@ -22,12 +29,6 @@ func _state_style(state):
 		_:
 			return [UI.color("BG"), UI.color("MUTED"), "Locked"]
 
-var company
-var cfg
-var selected
-var places = {}
-var small = UI.font(12)
-var bold = UI.font(12, true)
 
 func setup(c, config, branch, pick):
 	company = c
