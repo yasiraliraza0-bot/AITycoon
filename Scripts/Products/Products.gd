@@ -280,10 +280,11 @@ static func advance_day(c, sim):
 	for p in c.products:
 		if p.status == "development" or (p.status == "released" and p.update != ""):
 			var cat = sim.products.categories[p.category]
-			if p.status == "released":
+			var is_update = p.status == "released"
+			if is_update:
 				used_compute += float(cat.serving_compute)
 			if _dev_day(c, sim, p, fx, ratio):
-				used_compute += float(cat.compute)
+				used_compute += float(ceil(cat.compute / 2.0)) if is_update else float(cat.compute)
 		elif p.status == "testing":
 			p.reliability = clamp(p.reliability + 0.25 * (p.quality - p.reliability), 5.0, 95.0)
 			p.days_left -= 1
