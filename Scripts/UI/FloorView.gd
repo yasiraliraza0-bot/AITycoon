@@ -7,6 +7,7 @@ signal tile_clicked(slot, tile)
 const UI = preload("res://Scripts/UI/UI.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const WOOD = Color("#b8895a")
+const DARK = Color("#131721")
 
 var company
 var cfg
