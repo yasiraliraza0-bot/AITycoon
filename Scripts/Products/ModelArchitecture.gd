@@ -43,6 +43,9 @@ static func validate_graph(graph):
 		return false
 	if nodes.size() < 2 or nodes.size() > MAX_NODES or connections.size() > MAX_CONNECTIONS:
 		return false
+	var next_id = graph.get("next_id", 1)
+	if not (typeof(next_id) in [TYPE_INT, TYPE_REAL]) or next_id < 1 or next_id > 1000000 or next_id != floor(next_id):
+		return false
 	var ids = {}
 	var inputs = 0
 	var outputs = 0
@@ -120,8 +123,12 @@ static func add_node(graph, kind):
 		return {"error": "This model has reached the component limit."}
 	var result = graph.duplicate(true)
 	var index = result.nodes.size() - 2
-	var id = "block_%d" % int(result.get("next_id", 1))
-	result.next_id = int(result.get("next_id", 1)) + 1
+	var next_id = int(result.get("next_id", 1))
+	var id = "block_%d" % next_id
+	while node_by_id(result, id) != null:
+		next_id += 1
+		id = "block_%d" % next_id
+	result.next_id = next_id + 1
 	result.nodes.append({"id": id, "type": kind,
 			"x": 18.0 + float(index % 4) * 162.0,
 			"y": 280.0 + float(int(index / 4)) * 120.0})
