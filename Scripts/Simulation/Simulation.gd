@@ -157,7 +157,7 @@ func advance_day(c):
 			c.cloud = 0
 		var research_used = Research.advance_day(c, office, self)
 		var products_used = Products.advance_day(c, self)
-		var actual_demand = float(c.extra_compute_demand) + float(research_used) + float(products_used)
+		var actual_demand = max(0.0, float(c.extra_compute_demand) + float(research_used) + float(products_used))
 		if payg_reserved:
 			var actual_cloud = int(round(float(Infrastructure.summary(c, hardware, actual_demand).payg_cost) * (1.0 - cloud_discount)))
 			if reserved_cloud > actual_cloud:
