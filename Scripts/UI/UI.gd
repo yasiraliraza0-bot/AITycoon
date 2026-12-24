@@ -12,27 +12,34 @@ const BAD = Color("#ff8a94")
 
 static func font(size, bold = false):
 	var f = DynamicFont.new()
-	f.font_data = load("res://Assets/Fonts/DejaVuSans%s.ttf" % ("-Bold" if bold else ""))
+	f.font_data = load("res://Assets/Fonts/Poppins-%s.ttf" % ("SemiBold" if bold else "Regular"))
+	# DejaVu covers any symbol or script that Poppins lacks, such as typed names.
+	f.add_fallback(load("res://Assets/Fonts/DejaVuSans%s.ttf" % ("-Bold" if bold else "")))
 	f.size = size
 	f.use_filter = true
 	return f
 
-static func box(color, border = null, padding = 14):
+static func box(color, border = null, padding = 14, radius = 10, shadow = 0):
 	var s = StyleBoxFlat.new()
 	s.bg_color = color
-	s.set_corner_radius_all(10)
+	s.set_corner_radius_all(radius)
+	s.anti_aliasing = true
 	if border != null:
 		s.border_color = border
 		s.set_border_width_all(1)
+	if shadow > 0:
+		s.shadow_color = Color(0.05, 0.02, 0.18, 0.35)
+		s.shadow_size = shadow
+		s.shadow_offset = Vector2(0, shadow / 2)
 	s.content_margin_left = padding
 	s.content_margin_right = padding
-	s.content_margin_top = padding * 0.6
-	s.content_margin_bottom = padding * 0.6
+	s.content_margin_top = padding * 0.5
+	s.content_margin_bottom = padding * 0.5
 	return s
 
 static func theme():
 	var t = Theme.new()
-	t.default_font = font(15)
+	t.default_font = font(14)
 	t.set_color("font_color", "Label", TEXT)
 	for kind in ["Button", "OptionButton", "CheckBox"]:
 		t.set_color("font_color", kind, TEXT)
@@ -40,17 +47,27 @@ static func theme():
 		t.set_color("font_color_pressed", kind, Color.white)
 		t.set_color("font_color_disabled", kind, Color("#8a80b0"))
 	for kind in ["Button", "OptionButton"]:
-		t.set_stylebox("normal", kind, box(Color("#53429a"), LINE))
-		t.set_stylebox("hover", kind, box(Color("#6650b8"), ACCENT))
-		t.set_stylebox("pressed", kind, box(Color("#7a5ce0"), ACCENT))
-		t.set_stylebox("disabled", kind, box(Color("#342960"), LINE))
+		t.set_font("font", kind, font(14, true))
+		t.set_stylebox("normal", kind, box(Color("#5a48a6"), null, 16, 10, 3))
+		t.set_stylebox("hover", kind, box(Color("#6e59c4"), ACCENT, 16, 10, 4))
+		t.set_stylebox("pressed", kind, box(Color("#8b6cf0"), Color("#cbbcff"), 16, 10, 2))
+		t.set_stylebox("disabled", kind, box(Color("#3a2e68"), null, 16))
 		t.set_stylebox("focus", kind, box(Color(0, 0, 0, 0), ACCENT))
 	t.set_stylebox("normal", "LineEdit", box(BG, LINE))
 	t.set_stylebox("focus", "LineEdit", box(Color(0, 0, 0, 0), ACCENT))
 	t.set_color("font_color", "LineEdit", TEXT)
-	t.set_stylebox("panel", "PanelContainer", box(PANEL, LINE, 18))
-	t.set_stylebox("bg", "ProgressBar", box(BG, LINE, 0))
-	t.set_stylebox("fg", "ProgressBar", box(ACCENT, null, 0))
+	t.set_stylebox("panel", "PanelContainer", box(PANEL, Color(1, 1, 1, 0.09), 18, 14, 5))
+	t.set_stylebox("panel", "TooltipPanel", box(Color("#1f173f"), LINE, 10, 8, 4))
+	t.set_color("font_color", "TooltipLabel", TEXT)
+	t.set_stylebox("panel", "PopupMenu", box(Color("#342960"), LINE, 8, 8, 4))
+	t.set_stylebox("hover", "PopupMenu", box(Color("#6e59c4"), null, 8, 6))
+	t.set_color("font_color", "PopupMenu", TEXT)
+	t.set_stylebox("bg", "ProgressBar", box(BG, null, 0, 6))
+	t.set_stylebox("fg", "ProgressBar", box(ACCENT, null, 0, 6))
+	t.set_stylebox("scroll", "VScrollBar", box(Color(1, 1, 1, 0.05), null, 4, 4))
+	t.set_stylebox("grabber", "VScrollBar", box(Color("#7a66c8"), null, 4, 4))
+	t.set_stylebox("grabber_highlight", "VScrollBar", box(ACCENT, null, 4, 4))
+	t.set_stylebox("grabber_pressed", "VScrollBar", box(ACCENT, null, 4, 4))
 	return t
 
 static func label(text, size = 0, color = null, bold = false):
@@ -94,12 +111,26 @@ static func card(parent, title):
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(panel)
 	var v = vbox(panel)
-	v.add_child(label(title, 14, MUTED))
+	v.add_child(label(title, 14, MUTED, true))
 	return v
 
 # Centered card on the window background, used by the menu screens.
+static func backdrop():
+	var gradient = Gradient.new()
+	gradient.colors = PoolColorArray([Color("#3f2f86"), Color("#8b6cb8")])
+	var texture = GradientTexture.new()
+	texture.gradient = gradient
+	var background = TextureRect.new()
+	background.texture = texture
+	background.expand = true
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return background
+
 static func screen(root, title, subtitle):
 	root.theme = theme()
+	var background = backdrop()
+	background.set_anchors_and_margins_preset(Control.PRESET_WIDE)
+	root.add_child(background)
 	var center = CenterContainer.new()
 	center.set_anchors_and_margins_preset(Control.PRESET_WIDE)
 	root.add_child(center)
@@ -107,7 +138,7 @@ static func screen(root, title, subtitle):
 	panel.rect_min_size.x = 440
 	center.add_child(panel)
 	var v = vbox(panel, 12)
-	v.add_child(label(title, 34, null, true))
+	v.add_child(label(title, 30, null, true))
 	v.add_child(note(subtitle))
 	return v
 

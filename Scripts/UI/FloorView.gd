@@ -44,7 +44,7 @@ func _draw():
 		var r = _room_rect(slot)
 		var room = company.rooms[slot]
 		if room == null:
-			draw_rect(r, Color("#1a1f2c"))
+			draw_rect(r, Color("#332863"))
 			draw_string(small, r.position + Vector2(10, 20), "Empty space", UI.MUTED)
 		else:
 			draw_rect(r, COLORS[room.type])

@@ -100,21 +100,13 @@ func _place(node, anchors, offsets):
 	return node
 
 func _build_background():
-	var gradient = Gradient.new()
-	gradient.colors = PoolColorArray([Color("#57469c"), Color("#8b6cb8")])
-	var texture = GradientTexture.new()
-	texture.gradient = gradient
-	var background = TextureRect.new()
-	background.texture = texture
-	background.expand = true
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(background, [0, 0, 1, 1], [0, 0, 0, 0])
+	_place(UI.backdrop(), [0, 0, 1, 1], [0, 0, 0, 0])
 
 func _build_office():
 	office_view = OfficeView.new()
 	_place(office_view, [0, 0, 1, 1], [SIDE_WIDTH + 8, TOP_HEIGHT + 34, -12, -12])
 	office_view.connect("clicked", self, "open_build")
-	var name_label = UI.label(company.name, 20, null, true)
+	var name_label = UI.label(company.name, 19, null, true)
 	name_label.clip_text = true
 	_place(name_label, [0, 0, 0, 0], [SIDE_WIDTH + 12, TOP_HEIGHT + 10, SIDE_WIDTH + 412, TOP_HEIGHT + 38])
 
@@ -135,30 +127,32 @@ func _build_panel():
 	scroll.scroll_horizontal_enabled = false
 	box.add_child(scroll)
 
-func _stat(row, icon_name, tip, target):
-	var holder = UI.hbox(row, 8)
-	holder.size_flags_horizontal = SIZE_EXPAND_FILL
-	holder.alignment = BoxContainer.ALIGN_CENTER
+# A rounded chip with an icon, a small caption and the value.
+func _stat(row, icon_name, caption, target):
+	var chip = PanelContainer.new()
+	chip.size_flags_horizontal = SIZE_EXPAND_FILL
+	chip.add_stylebox_override("panel", UI.box(Color(0.12, 0.07, 0.32, 0.35), null, 10, 12))
+	row.add_child(chip)
+	var holder = UI.hbox(chip, 10)
 	var icon = IconButton.new()
-	icon.setup(icon_name, null, 32, tip)
+	icon.setup(icon_name, null, 34, "Open " + target)
 	icon.connect("pressed", self, "show_page", [target])
 	holder.add_child(icon)
-	var label = UI.label("", 19, null, true)
-	label.hint_tooltip = tip
-	label.mouse_filter = Control.MOUSE_FILTER_PASS
-	holder.add_child(label)
+	var text = UI.vbox(holder, -4)
+	text.alignment = BoxContainer.ALIGN_CENTER
+	text.add_child(UI.label(caption, 11, Color("#ddd4ff")))
+	var label = UI.label("", 18, null, true)
+	text.add_child(label)
 	return label
 
 func _build_top_bar():
 	var bar = PanelContainer.new()
-	var style = UI.box(Color("#7a5ce0"), null, 10)
-	style.set_corner_radius_all(0)
-	bar.add_stylebox_override("panel", style)
+	bar.add_stylebox_override("panel", UI.box(Color("#6f52d9"), null, 10, 0, 6))
 	_place(bar, [0, 0, 1, 0], [0, 0, 0, TOP_HEIGHT])
-	var row = UI.hbox(bar, 6)
+	var row = UI.hbox(bar, 10)
 	customers_label = _stat(row, "people", "Customers", "Products")
 	cash_label = _stat(row, "finance", "Cash", "Finance")
-	research_label = _stat(row, "flask", "Technologies researched", "Research")
+	research_label = _stat(row, "flask", "Researched", "Research")
 	date_label = UI.label("", 17, null, true)
 	date_label.align = Label.ALIGN_CENTER
 	date_label.valign = Label.VALIGN_CENTER
@@ -176,7 +170,7 @@ func _build_top_bar():
 
 func _tool(row, icon_name, color, tip, method, args = []):
 	var b = IconButton.new()
-	b.setup(icon_name, Color(color), 44, tip)
+	b.setup(icon_name, Color(color), 42, tip)
 	b.connect("pressed", self, method, args)
 	row.add_child(b)
 	return b
@@ -187,10 +181,14 @@ func _build_toolbar():
 	status.clip_text = true
 	status.add_stylebox_override("normal", UI.box(Color(0.14, 0.1, 0.3, 0.92), null, 10))
 	_place(status, [0, 1, 1, 1], [SIDE_WIDTH + 180, -52, -180, -18])
+	var dock = Panel.new()
+	dock.add_stylebox_override("panel", UI.box(Color(0.12, 0.07, 0.32, 0.45), Color(1, 1, 1, 0.1), 0, 16, 6))
+	dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(dock, [0, 0, 0, 1], [6, TOP_HEIGHT + 8, SIDE_WIDTH - 6, -8])
 	var row = VBoxContainer.new()
 	row.alignment = BoxContainer.ALIGN_CENTER
-	row.add_constant_override("separation", 6)
-	_place(row, [0, 0, 0, 1], [12, TOP_HEIGHT + 4, SIDE_WIDTH - 12, -4])
+	row.add_constant_override("separation", 5)
+	_place(row, [0, 0, 0, 1], [12, TOP_HEIGHT + 10, SIDE_WIDTH - 12, -10])
 	_tool(row, "build", "#2455c9", "Build and furnish rooms", "open_build")
 	for entry in TOOLS:
 		nav[entry[0]] = _tool(row, entry[1], entry[2], entry[0], "_on_nav", [entry[0]])

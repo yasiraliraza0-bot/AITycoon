@@ -10,9 +10,9 @@ const GAP = Vector2(22, 10)
 const STYLE = {"completed": [Color("#1f4a3a"), Color("#57c99a"), "Completed"],
 	"active": [Color("#4a3d1c"), Color("#f0c35a"), "Researching"],
 	"paused": [Color("#3d3350"), Color("#b79cf0"), "Paused"],
-	"available": [Color("#27396b"), Color("#6c8cff"), "Available"],
+	"available": [Color("#4b3a9c"), Color("#a58bff"), "Available"],
 	"waiting": [Color("#3d3350"), Color("#b79cf0"), "Not yet"],
-	"locked": [Color("#1a1f2c"), Color("#8089a3"), "Locked"]}
+	"locked": [Color("#332863"), Color("#8f83c4"), "Locked"]}
 
 var company
 var cfg
