@@ -10,6 +10,9 @@ const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const News = preload("res://Scripts/Simulation/News.gd")
 const Products = preload("res://Scripts/Products/Products.gd")
 const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
+const TechData = preload("res://Scripts/Research/TechData.gd")
+const TechEffects = preload("res://Scripts/Research/TechEffects.gd")
+const Research = preload("res://Scripts/Research/Research.gd")
 const DATA_PATH = "res://Data/economy.json"
 
 var data = {}
@@ -27,6 +30,9 @@ func _init():
 	office.tiers = _load_json("res://Data/office_tiers.json").tiers
 	products = _load_json("res://Data/Products/categories.json")
 	hardware = _load_json("res://Data/hardware.json")
+	office.tech = TechData.load_data()
+	for error in office.tech.errors:
+		push_error("research.json: " + error)
 
 func _load_json(path):
 	var file = File.new()
@@ -60,7 +66,8 @@ func daily_costs(c):
 	var salaries = 0
 	for e in c.employees:
 		salaries += int(e.salary_per_day)
-	var saved = 1.0 - effects.savings
+	var tech_saving = TechEffects.totals(c, office).ops_saving
+	var saved = clamp(1.0 - effects.savings - tech_saving, 0.5, 1.0)
 	var infra = max(0.5, 1.0 - 0.25 * effects.infrastructure)
 	var infra_costs = Infrastructure.daily_costs(c, hardware, compute_demand(c))
 	var office_maintenance = int(round((Office.upkeep(c, office) + int(Tiers.current(c, office).upkeep)) * saved * infra))
@@ -79,8 +86,7 @@ func daily_costs(c):
 # Compute units a day used by research, products and future systems.
 func compute_demand(c):
 	var demand = float(c.extra_compute_demand)
-	if c.research_active and not research_done(c):
-		demand += float(hardware.research_demand)
+	demand += Research.usage(c, office)
 	demand += float(Products.compute_demand(c, self))
 	return max(0.0, demand)
 
@@ -93,10 +99,10 @@ func daily_revenue(c):
 	if not c.consulting:
 		return 0
 	var effects = Staff.effects(c, office)
-	return int(round(consulting_rate(c) * (1.0 + effects.development + effects.sales)))
+	return int(round(consulting_rate(c) * (1.0 + effects.development + effects.sales + TechEffects.totals(c, office).consulting)))
 
 func research_speed(c):
-	# Hardware capacity is an integration hook: at the baseline capacity this is exactly 1.0.
+	# Kept as a compatibility display for the original single-project research bar.
 	var compute_factor = Infrastructure.research_compute_factor(c, hardware, compute_demand(c))
 	return (1.0 + Staff.effects(c, office).research) * (0.5 if c.consulting else 1.0) * compute_factor
 
@@ -104,14 +110,13 @@ func research_required():
 	return int(data.research.days) * 2
 
 func research_done(c):
-	return c.research_points >= research_required()
+	return "nn_foundations" in c.completed or c.research_points >= research_required()
 
-# Research pay today, after industry events such as hardware shortages.
 func research_cost_today(c):
-	return int(round(int(data.research.cost_per_day) * news.research_multiplier(c.day)))
+	return 0
 
 func daily_research_cost(c):
-	return research_cost_today(c) if c.research_active and not research_done(c) else 0
+	return 0
 
 func advance_day(c):
 	if c.insolvent:
@@ -135,21 +140,15 @@ func advance_day(c):
 		if not c.finance.spend(category, costs[category]):
 			c.finance.spend(category, c.finance.cash) # pay what is left
 			c.insolvent = true
-	var cost = daily_research_cost(c)
-	if cost > 0 and not c.insolvent:
-		# Unaffordable research waits; it never creates debt.
-		if c.finance.spend("research", cost):
-			c.research_points = min(research_required(), c.research_points + 2.0 * research_speed(c))
-			if research_done(c):
-				c.research_active = false
-				c.reputation += int(data.research.reputation_reward)
 	if not c.insolvent:
+		Research.advance_day(c, office, self)
 		Products.advance_day(c, self)
 		Staff.advance_day(c, office)
 		Infrastructure.advance_day(c, hardware, compute_demand(c))
 		if c.day % 30 == 0:
-			# Marketing builds awareness, which builds reputation.
-			c.reputation += int(Staff.effects(c, office).awareness + 0.5)
+			# Marketing builds awareness; research trust improves customer confidence.
+			c.reputation += int(Staff.effects(c, office).awareness + 0.5) + int(TechEffects.totals(c, office).trust)
+			c.marketing.reputation.customer_trust = clamp(float(c.marketing.reputation.customer_trust) + TechEffects.totals(c, office).trust, 0.0, 100.0)
 			Staff.refresh_candidates(c, office)
 		if new_month:
 			Products.monthly(c, self)
