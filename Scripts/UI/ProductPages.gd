@@ -141,7 +141,7 @@ static func _model_configuration(root, game, p):
 		spin.step = 5
 		spin.value = config.capabilities[key]
 		row.add_child(spin)
-		row.add_child(UI.command("Apply", game, "set_model_capability", [p.id, key, spin]))
+		row.add_child(UI.button("Apply", game, "apply_model_capability", [p.id, key, spin]))
 	var tech = UI.card(root, "Model architecture and scale")
 	UI.line(tech, "Architecture", "Transformer (more architectures can be unlocked later)")
 	UI.line(tech, "Model size", str(config.model_size).capitalize())
