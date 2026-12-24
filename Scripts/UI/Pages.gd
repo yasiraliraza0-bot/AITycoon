@@ -79,13 +79,13 @@ static func _chart(root, c):
 
 static func _ledger(row, title, ledger):
 	var v = UI.card(row, title)
-	UI.line(v, "Revenue", UI.money(ledger.revenue), UI.GOOD)
+	UI.line(v, "Revenue", UI.money(ledger.revenue), UI.color("GOOD"))
 	for key in Finance.CATEGORIES:
 		if key == "revenue":
 			continue
 		UI.line(v, Finance.label(key), UI.money(ledger[key]))
 	var net = ledger.revenue - Finance.expenses_of(ledger)
-	UI.line(v, "Net result", UI.money(net), UI.GOOD if net >= 0 else UI.BAD)
+	UI.line(v, "Net result", UI.money(net), UI.color("GOOD") if net >= 0 else UI.color("BAD"))
 
 static func _research(root, game):
 	ResearchPages.summary(root, game)
@@ -143,14 +143,14 @@ static func _news(root, game):
 	if pages > 1:
 		var controls = UI.hbox(feed, 8)
 		controls.add_child(UI.button("Newer", game, "set_view", ["news_page", max(0, current_page - 1)]))
-		controls.add_child(UI.label("Page %d of %d" % [current_page + 1, pages], 0, UI.MUTED))
+		controls.add_child(UI.label("Page %d of %d" % [current_page + 1, pages], 0, UI.color("MUTED")))
 		controls.add_child(UI.button("Older", game, "set_view", ["news_page", min(pages - 1, current_page + 1)]))
 	var v = UI.card(root, "Combined active industry effects")
 	var effects = news.active_effect_groups(c.day)
 	if effects.empty():
 		v.add_child(UI.note("No industry-wide effects are active today."))
 	for effect in effects:
-		var color = UI.GOOD if effect.multiplier >= 1.0 else UI.BAD
+		var color = UI.color("GOOD") if effect.multiplier >= 1.0 else UI.color("BAD")
 		UI.line(v, _effect_text(effect), "next change " + Calendar.text(effect.next_change), color)
 		v.add_child(UI.note("Sources: " + PoolStringArray(effect.sources).join(", ")))
 

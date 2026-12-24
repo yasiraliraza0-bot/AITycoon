@@ -24,7 +24,7 @@ func _ready():
 	v.add_child(difficulty_note)
 	difficulty.select(1)
 	_on_difficulty(1)
-	status = UI.label("", 0, UI.BAD)
+	status = UI.label("", 0, UI.color("BAD"))
 	v.add_child(status)
 	v.add_child(UI.button("Start company", self, "_on_start"))
 	v.add_child(UI.button("Back", GameManager, "go_to", ["MainMenu"]))

@@ -20,7 +20,7 @@ static func build(root, game):
 				var text = "%s, %s" % [e.name, "Founder" if e.id == 0 else cfg.roles[e.role].label]
 				h.add_child(UI.clipped(text))
 				if e.id != 0:
-					h.add_child(UI.label("Morale %d, productivity %d%%" % [int(e.morale), int(100 * Staff.productivity(c, cfg, e, seats))], 0, UI.MUTED))
+					h.add_child(UI.label("Morale %d, productivity %d%%" % [int(e.morale), int(100 * Staff.productivity(c, cfg, e, seats))], 0, UI.color("MUTED")))
 				h.add_child(UI.button("Profile", game, "show_profile", [e.id]))
 			if not c.former.empty():
 				var past = UI.card(root, "Former employees")
@@ -75,7 +75,7 @@ static func _profile(root, game, e, seats):
 	UI.line(v, "Morale", str(int(e.morale)))
 	UI.line(v, "Productivity", "%d%%" % int(100 * Staff.productivity(c, cfg, e, seats)))
 	v.add_child(UI.note(_effect_text(e.role) + " Below 25 morale for 30 days, they resign."))
-	v.add_child(UI.label("Department (outside their profession, output halves)", 0, UI.MUTED))
+	v.add_child(UI.label("Department (outside their profession, output halves)", 0, UI.color("MUTED")))
 	var grid = UI.grid(v, 5)
 	for key in cfg.departments:
 		grid.add_child(UI.toggle(cfg.departments[key].label, game, "run", ["assign", [e.id, key]], e.department == key))

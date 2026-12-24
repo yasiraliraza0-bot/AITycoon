@@ -19,10 +19,10 @@ const OfficeView = preload("res://Scripts/UI/OfficeView.gd")
 const PAGES = ["Dashboard", "Office", "Research", "Products", "Market", "News", "Employees", "Finance", "Marketing", "Infrastructure"]
 const SPEEDS = [0, 1, 2, 5]
 const SPEED_ICONS = ["pause", "play", "fast", "faster"]
-const TOOLS = [["Research", "flask", "#c2417a"], ["News", "news", "#6c3fe0"], ["Products", "product", "#2fae4e"],
-	["Office", "office", "#8a2f8f"], ["Employees", "people", "#f0b41e"], ["Finance", "finance", "#2a1c5c"],
-	["Dashboard", "dashboard", "#5bbf3a"], ["Marketing", "marketing", "#a61f33"], ["Market", "market", "#e0314b"],
-	["Infrastructure", "servers", "#1f63d6"]]
+const TOOLS = [["Research", "flask"], ["News", "news"], ["Products", "product"],
+	["Office", "office"], ["Employees", "people"], ["Finance", "finance"],
+	["Dashboard", "dashboard"], ["Marketing", "marketing"], ["Market", "market"],
+	["Infrastructure", "servers"]]
 const TOP_HEIGHT = 54
 const BOTTOM_HEIGHT = 84
 const SIDE_WIDTH = 232
@@ -73,6 +73,10 @@ var office_view
 var customers_label
 var research_label
 var cards = []
+var background
+var top_bar
+var theme_popup
+var company_label
 # Session-only samples for the side cards; not part of the save.
 var compute_history = []
 var customer_history = []
@@ -108,23 +112,15 @@ func _place(node, anchors, offsets):
 	return node
 
 func _build_background():
-	var gradient = Gradient.new()
-	gradient.colors = PoolColorArray([Color("#57469c"), Color("#8b6cb8")])
-	var texture = GradientTexture.new()
-	texture.gradient = gradient
-	var background = TextureRect.new()
-	background.texture = texture
-	background.expand = true
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(background, [0, 0, 1, 1], [0, 0, 0, 0])
+	background = UI.add_background(self)
 
 func _build_office():
 	office_view = OfficeView.new()
 	_place(office_view, [0, 0, 1, 1], [16, TOP_HEIGHT + 34, -SIDE_WIDTH, -BOTTOM_HEIGHT - 8])
 	office_view.connect("clicked", self, "open_build")
-	var name_label = UI.label(company.name, 20, null, true)
-	name_label.clip_text = true
-	_place(name_label, [0, 0, 0, 0], [20, TOP_HEIGHT + 10, 420, TOP_HEIGHT + 38])
+	company_label = UI.label(company.name, 20, null, true)
+	company_label.clip_text = true
+	_place(company_label, [0, 0, 0, 0], [20, TOP_HEIGHT + 10, 420, TOP_HEIGHT + 38])
 
 func _build_cards():
 	var column = VBoxContainer.new()
@@ -146,7 +142,7 @@ func _build_panel():
 	page_title.size_flags_horizontal = SIZE_EXPAND_FILL
 	head.add_child(page_title)
 	var close = IconButton.new()
-	close.setup("close", null, 32, "Back to the office (Esc)")
+	close.setup("close", UI.color("ACCENT"), 32, "Back to the office (Esc)")
 	close.connect("pressed", self, "close_page")
 	head.add_child(close)
 	scroll = ScrollContainer.new()
@@ -169,8 +165,9 @@ func _stat(row, icon_name, tip, target):
 	return label
 
 func _build_top_bar():
-	var bar = PanelContainer.new()
-	var style = UI.box(Color("#7a5ce0"), null, 10)
+	top_bar = PanelContainer.new()
+	var bar = top_bar
+	var style = UI.box(UI.color("TOPBAR"), UI.color("LINE"), 10)
 	style.set_corner_radius_all(0)
 	bar.add_stylebox_override("panel", style)
 	_place(bar, [0, 0, 1, 0], [0, 0, 0, TOP_HEIGHT])
@@ -182,7 +179,7 @@ func _build_top_bar():
 	date_label.align = Label.ALIGN_CENTER
 	date_label.valign = Label.VALIGN_CENTER
 	date_label.rect_min_size.x = 190
-	date_label.add_stylebox_override("normal", UI.box(Color(0, 0, 0, 0), Color(1, 1, 1, 0.7), 6))
+	date_label.add_stylebox_override("normal", UI.box(Color(0, 0, 0, 0), UI.color("LINE"), 6))
 	row.add_child(date_label)
 	for i in SPEEDS.size():
 		var s = SPEEDS[i]
@@ -192,10 +189,19 @@ func _build_top_bar():
 		b.connect("pressed", clock, "set_speed", [s])
 		speed_buttons[s] = b
 		row.add_child(b)
+	var appearance = IconButton.new()
+	appearance.setup("palette", null, 34, "Change appearance theme")
+	appearance.connect("pressed", self, "_open_theme_picker")
+	row.add_child(appearance)
+	theme_popup = PopupMenu.new()
+	for i in UI.THEME_IDS.size():
+		theme_popup.add_check_item(UI.THEME_NAMES[i], i)
+	theme_popup.connect("id_pressed", self, "_on_theme_selected")
+	add_child(theme_popup)
 
-func _tool(row, icon_name, color, tip, method, args = []):
+func _tool(row, icon_name, tip, method, args = []):
 	var b = IconButton.new()
-	b.setup(icon_name, Color(color), 58, tip)
+	b.setup(icon_name, UI.color("ACCENT"), 58, tip)
 	b.connect("pressed", self, method, args)
 	row.add_child(b)
 	return b
@@ -204,18 +210,18 @@ func _build_toolbar():
 	status = UI.label("")
 	status.align = Label.ALIGN_CENTER
 	status.clip_text = true
-	status.add_stylebox_override("normal", UI.box(Color(0.14, 0.1, 0.3, 0.92), null, 10))
+	status.add_stylebox_override("normal", UI.box(UI.color("PANEL"), UI.color("LINE"), 10))
 	_place(status, [0, 1, 1, 1], [200, -BOTTOM_HEIGHT - 40, -SIDE_WIDTH - 190, -BOTTOM_HEIGHT - 8])
 	var row = HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGN_CENTER
 	row.add_constant_override("separation", 12)
 	_place(row, [0, 1, 1, 1], [8, -BOTTOM_HEIGHT + 10, -8, -12])
-	_tool(row, "build", "#2455c9", "Build and furnish rooms", "open_build")
+	_tool(row, "build", "Build and furnish rooms", "open_build")
 	for entry in TOOLS:
-		nav[entry[0]] = _tool(row, entry[1], entry[2], entry[0], "_on_nav", [entry[0]])
+		nav[entry[0]] = _tool(row, entry[1], entry[0], "_on_nav", [entry[0]])
 		nav[entry[0]].toggle_mode = true
-	_tool(row, "save", "#f08418", "Save game", "_on_save")
-	_tool(row, "menu", "#7b739c", "Save and return to the main menu", "_on_menu")
+	_tool(row, "save", "Save game", "_on_save")
+	_tool(row, "menu", "Save and return to the main menu", "_on_menu")
 
 func _on_nav(n):
 	if panel.visible and page == n:
@@ -244,6 +250,47 @@ func show_page(n):
 	confirm_action = ""
 	refresh()
 	scroll.set_deferred("scroll_vertical", 0)
+
+
+func _open_theme_picker():
+	for i in UI.THEME_IDS.size():
+		theme_popup.set_item_checked(i, UI.THEME_IDS[i] == GameManager.ui_theme)
+	theme_popup.popup(Rect2(get_global_mouse_position(), Vector2(2, 2)))
+
+func _on_theme_selected(index):
+	if index < 0 or index >= UI.THEME_IDS.size():
+		return
+	if GameManager.set_ui_theme(UI.THEME_IDS[index]):
+		_apply_theme()
+
+func _apply_theme():
+	UI.apply_theme(self)
+	if page_title != null:
+		page_title.add_color_override("font_color", UI.color("HEADING"))
+	if top_bar != null:
+		var style = UI.box(UI.color("TOPBAR"), UI.color("LINE"), 10)
+		style.set_corner_radius_all(0)
+		top_bar.add_stylebox_override("panel", style)
+	if date_label != null:
+		date_label.add_color_override("font_color", Color.white)
+		date_label.add_stylebox_override("normal", UI.box(Color(0, 0, 0, 0), UI.color("LINE"), 6))
+	for hud_label in [customers_label, cash_label, research_label]:
+		if hud_label != null:
+			hud_label.add_color_override("font_color", Color.white)
+	if company_label != null:
+		company_label.add_color_override("font_color", UI.color("HEADING"))
+	if status != null:
+		status.add_stylebox_override("normal", UI.box(UI.color("PANEL"), UI.color("LINE"), 10))
+	_refresh_theme_nodes(self)
+	refresh()
+
+func _refresh_theme_nodes(node):
+	if node is IconButton or node is StatCard:
+		node.apply_theme()
+	elif node is CanvasItem:
+		node.update()
+	for child in node.get_children():
+		_refresh_theme_nodes(child)
 
 func _customers():
 	var total = 0
@@ -295,9 +342,9 @@ func _launch_waiting():
 # Rebuilt only on a day tick or a command, never per frame.
 func refresh():
 	var offset = scroll.scroll_vertical
-	_show_status(message, UI.TEXT)
+	_show_status(message, UI.color("TEXT"))
 	if company.insolvent:
-		_show_status("Out of cash. Your company cannot pay its bills. Start a new game from the main menu.", UI.BAD)
+		_show_status("Out of cash. Your company cannot pay its bills. Start a new game from the main menu.", UI.color("BAD"))
 	_update_hud()
 	if content != null:
 		scroll.remove_child(content)
@@ -512,14 +559,14 @@ func zoom_office(texture):
 
 func _on_save():
 	message = "Game saved." if GameManager.save_game() else GameManager.saves.last_error
-	_show_status(message, UI.TEXT)
+	_show_status(message, UI.color("TEXT"))
 
 func _on_menu():
 	clock.set_speed(0)
 	if GameManager.save_game():
 		GameManager.go_to("MainMenu")
 	else:
-		_show_status(GameManager.saves.last_error, UI.BAD)
+		_show_status(GameManager.saves.last_error, UI.color("BAD"))
 
 func _unhandled_key_input(event):
 	if event.pressed and not event.echo and event.scancode == KEY_ESCAPE and panel.visible:

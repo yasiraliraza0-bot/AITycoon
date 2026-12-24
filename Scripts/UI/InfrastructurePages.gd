@@ -51,7 +51,7 @@ static func _overview(root, game, c, hw):
 	UI.line(cap, "Hosted servers", "%d CU" % int(round(float(s.server_capacity))))
 	UI.line(cap, "Reserved cloud contracts", "%d CU" % int(round(float(s.contract_capacity))))
 	UI.line(cap, "On-demand cloud limit", "%d CU" % int(round(float(s.payg_limit))))
-	UI.line(cap, "Total capacity", "%d CU" % int(round(float(s.total_capacity))), UI.ACCENT)
+	UI.line(cap, "Total capacity", "%d CU" % int(round(float(s.total_capacity))), UI.color("ACCENT"))
 	UI.line(cap, "Demand served", "%d of %d CU" % [int(round(float(s.served))), int(round(float(s.demand)))])
 	cap.add_child(UI.note("Each active technology needs its own compute, shared with products. When demand exceeds capacity, research slows in proportion."))
 
@@ -69,7 +69,7 @@ static func _overview(root, game, c, hw):
 	UI.line(cost, "Electricity and cooling", UI.money(int(round(float(oc.utilities)))))
 	UI.line(cost, "Cloud contracts", UI.money(int(round(float(oc.cloud_contracts)))))
 	UI.line(cost, "Cloud on-demand", UI.money(int(round(float(oc.cloud_payg)))))
-	UI.line(cost, "Total", UI.money(int(round(float(oc.total)))), UI.ACCENT)
+	UI.line(cost, "Total", UI.money(int(round(float(oc.total)))), UI.color("ACCENT"))
 	cost.add_child(UI.note("A fresh company with no hardware pays nothing here. The Expenses tab shows the full daily breakdown and finance ledgers."))
 
 # ---------------------------------------------------------------- hardware inventory
@@ -99,7 +99,7 @@ static func _hardware(root, game, c, hw):
 		var m = Infrastructure.server_metrics(c, hw, server)
 		var row = UI.hbox(servers)
 		row.add_child(UI.clipped("#%d %s - %s" % [int(server.id), sdef.label, _location_name(c, hw, server.rack)]))
-		row.add_child(UI.label("Condition %d%%, %d CU" % [int(round(float(server.condition))), int(round(float(m.effective)))], 0, UI.MUTED))
+		row.add_child(UI.label("Condition %d%%, %d CU" % [int(round(float(server.condition))), int(round(float(m.effective)))], 0, UI.color("MUTED")))
 		row.add_child(UI.command("Decommission", game, "decommission_server", [int(server.id)]))
 	if not c.servers.empty():
 		servers.add_child(UI.note("Decommissioning returns installed parts to spares and pays salvage. Condition, parts and placement are managed on the Servers tab."))
@@ -115,7 +115,7 @@ static func _hardware(root, game, c, hw):
 			"%d of %d U, %d of %d W" % [Infrastructure.rack_units(c, hw, rack), int(rdef.capacity),
 			int(round(Infrastructure.rack_power(c, hw, rack))), int(rdef.power_capacity)])
 		var row = UI.hbox(racks)
-		row.add_child(UI.label("Move:", 0, UI.MUTED))
+		row.add_child(UI.label("Move:", 0, UI.color("MUTED")))
 		if int(rack.location) != Infrastructure.LOCATION_LOCAL:
 			row.add_child(UI.command("Office server room", game, "move_rack", [int(rack.id), Infrastructure.LOCATION_LOCAL]))
 		if int(rack.location) != Infrastructure.LOCATION_UNPLACED:
@@ -153,7 +153,7 @@ static func _component_card(root, game, c, hw, comp_id, def):
 	UI.line(v, "Power and upkeep", "%d W, %s a day" % [int(def.power), UI.money(int(round(float(def.upkeep))))])
 	UI.line(v, "Reliability", _pct(def.reliability))
 	var on_sale = Infrastructure.available(def, c.day)
-	UI.line(v, "Availability", Infrastructure.release_text(def), UI.GOOD if on_sale else UI.MUTED)
+	UI.line(v, "Availability", Infrastructure.release_text(def), UI.color("GOOD") if on_sale else UI.color("MUTED"))
 	if on_sale:
 		v.add_child(UI.command("Buy for %s" % UI.money(int(def.price)), game, "buy_component", [comp_id]))
 
@@ -168,7 +168,7 @@ static func _server_card(root, game, c, hw, model_id, def):
 		slots.append("%s %d" % [hw.categories[category].label, int(def.slots[category])])
 	UI.line(v, "Slots", PoolStringArray(slots).join(", "))
 	var on_sale = Infrastructure.available(def, c.day)
-	UI.line(v, "Availability", Infrastructure.release_text(def), UI.GOOD if on_sale else UI.MUTED)
+	UI.line(v, "Availability", Infrastructure.release_text(def), UI.color("GOOD") if on_sale else UI.color("MUTED"))
 	if on_sale:
 		v.add_child(UI.command("Buy for %s" % UI.money(int(def.price)), game, "buy_server", [model_id]))
 
@@ -179,7 +179,7 @@ static func _rack_card(root, game, c, hw, model_id, def):
 	UI.line(v, "Capacity", "%d U, %d W power strip, %d W overhead" % [int(def.capacity), int(def.power_capacity), int(def.power)])
 	UI.line(v, "Upkeep and reliability", "%s a day, %s" % [UI.money(int(round(float(def.upkeep)))), _pct(def.reliability)])
 	var on_sale = Infrastructure.available(def, c.day)
-	UI.line(v, "Availability", Infrastructure.release_text(def), UI.GOOD if on_sale else UI.MUTED)
+	UI.line(v, "Availability", Infrastructure.release_text(def), UI.color("GOOD") if on_sale else UI.color("MUTED"))
 	if on_sale:
 		v.add_child(UI.command("Buy for %s" % UI.money(int(def.price)), game, "buy_rack", [model_id]))
 
@@ -211,11 +211,11 @@ static func _server_panel(root, game, c, hw, server):
 	actions.add_child(UI.command("Decommission and salvage", game, "decommission_server", [int(server.id)]))
 
 	var rack_row = UI.hbox(v)
-	rack_row.add_child(UI.label("Rack placement", 0, UI.MUTED))
+	rack_row.add_child(UI.label("Rack placement", 0, UI.color("MUTED")))
 	if int(server.rack) != Infrastructure.LOCATION_UNPLACED:
 		rack_row.add_child(UI.command("Take out of rack", game, "place_server", [int(server.id), Infrastructure.LOCATION_UNPLACED]))
 	if c.racks.empty():
-		rack_row.add_child(UI.label("No racks owned. Buy one in the Catalogue.", 0, UI.MUTED))
+		rack_row.add_child(UI.label("No racks owned. Buy one in the Catalogue.", 0, UI.color("MUTED")))
 	for rack in c.racks:
 		if int(rack.id) == int(server.rack):
 			continue
@@ -240,7 +240,7 @@ static func _server_panel(root, game, c, hw, server):
 		if comp == null or int(c.components[comp_id]) < 1:
 			continue
 		if not has_spares:
-			v.add_child(UI.label("Install a spare", 0, UI.MUTED))
+			v.add_child(UI.label("Install a spare", 0, UI.color("MUTED")))
 			has_spares = true
 		var row = UI.hbox(v)
 		row.add_child(UI.clipped("%s spare: %s x%d" % [hw.categories[comp.category].label, comp.label, int(c.components[comp_id])]))
@@ -279,7 +279,7 @@ static func _datacenters(root, game, c, hw):
 			card.add_child(UI.note("Next level: %d racks, %d W, upkeep %s a day." % [int(next_lvl.racks), int(next_lvl.power_w), UI.money(int(round(float(next_lvl.upkeep))))]))
 			card.add_child(UI.command("Expand for %s" % UI.money(Infrastructure.expand_cost(hw, dc)), game, "expand_datacenter", [int(dc.id)]))
 		else:
-			card.add_child(UI.label("Maximum size reached", 0, UI.MUTED))
+			card.add_child(UI.label("Maximum size reached", 0, UI.color("MUTED")))
 		var names = []
 		for rack in c.racks:
 			if int(rack.location) == int(dc.id):
@@ -298,7 +298,7 @@ static func _datacenters(root, game, c, hw):
 		for i in range(0, def.levels.size()):
 			var lvl = def.levels[i]
 			var cost = "build %s" % UI.money(int(lvl.cost)) if i == 0 else "expand %s" % UI.money(int(lvl.cost))
-			card.add_child(UI.label("Level %d: %d racks, %d W, %s, upkeep %s a day" % [i + 1, int(lvl.racks), int(lvl.power_w), cost, UI.money(int(round(float(lvl.upkeep))))], 0, UI.MUTED))
+			card.add_child(UI.label("Level %d: %d racks, %d W, %s, upkeep %s a day" % [i + 1, int(lvl.racks), int(lvl.power_w), cost, UI.money(int(round(float(lvl.upkeep))))], 0, UI.color("MUTED")))
 		UI.line(card, "Electricity", "$%.2f per kWh, PUE %.2f" % [float(def.electricity_rate), float(def.pue)])
 		card.add_child(UI.command("Construct for %s" % UI.money(int(def.levels[0].cost)), game, "construct_datacenter", [model_id]))
 
@@ -325,12 +325,12 @@ static func _cloud(root, game, c, hw):
 	UI.line(top, "On-demand limit", "%d CU" % int(round(float(s.payg_limit))))
 	UI.line(top, "On-demand used", "%d of %d units" % [int(round(float(s.payg_used_units))), int(c.cloud_payg_units)])
 	UI.line(top, "Cloud cost today", "%s (%s contracts, %s on-demand)" % [
-		UI.money(int(s.contract_daily_cost) + int(s.payg_cost)), UI.money(int(s.contract_daily_cost)), UI.money(int(s.payg_cost))], UI.ACCENT)
+		UI.money(int(s.contract_daily_cost) + int(s.payg_cost)), UI.money(int(s.contract_daily_cost)), UI.money(int(s.payg_cost))], UI.color("ACCENT"))
 	top.add_child(UI.note("Reserved contracts cost the same every day (1/30 of the monthly price). On-demand compute is billed only for units used after your own servers and reserved contracts, at %s per unit a day. Cloud capacity is scaled by provider reliability." % UI.money(int(round(float(payg.price_per_unit_day))))))
 
 	var pc = UI.card(root, "On-demand cloud compute")
 	if not Infrastructure.available(payg, c.day):
-		pc.add_child(UI.label(Infrastructure.release_text(payg), 0, UI.MUTED))
+		pc.add_child(UI.label(Infrastructure.release_text(payg), 0, UI.color("MUTED")))
 	else:
 		pc.add_child(UI.note("%s Current limit: %d units (step %d, maximum %d)." % [payg.note, int(c.cloud_payg_units), int(payg.step), int(payg.max_units)]))
 		var row = UI.hbox(pc, 8)
@@ -354,9 +354,9 @@ static func _cloud(root, game, c, hw):
 		UI.line(card, "Capacity", "%d units, reliability %s" % [int(def.units), _pct(def.reliability)])
 		UI.line(card, "Price", "%s a month (%s a day)" % [UI.money(int(def.monthly_cost)), UI.money(Infrastructure.contract_daily_cost(def))])
 		if not Infrastructure.available(def, c.day):
-			UI.line(card, "Availability", Infrastructure.release_text(def), UI.MUTED)
+			UI.line(card, "Availability", Infrastructure.release_text(def), UI.color("MUTED"))
 		elif contract_id in c.cloud_contracts:
-			UI.line(card, "Status", "Active", UI.GOOD)
+			UI.line(card, "Status", "Active", UI.color("GOOD"))
 			card.add_child(UI.command("Cancel contract", game, "cloud_cancel_contract", [contract_id]))
 		else:
 			card.add_child(UI.command("Subscribe for %s a month" % UI.money(int(def.monthly_cost)), game, "cloud_buy_contract", [contract_id], c.cloud_contracts.size() >= int(hw.cloud.max_contracts)))
@@ -376,7 +376,7 @@ static func _expenses(root, game, c, hw):
 	UI.line(card, "Cooling", UI.money(int(round(float(oc.cooling)))))
 	UI.line(card, "Cloud contracts", UI.money(int(round(float(oc.cloud_contracts)))))
 	UI.line(card, "Cloud on-demand", UI.money(int(round(float(oc.cloud_payg)))))
-	UI.line(card, "Total infrastructure", UI.money(int(round(float(oc.total)))), UI.ACCENT)
+	UI.line(card, "Total infrastructure", UI.money(int(round(float(oc.total)))), UI.color("ACCENT"))
 
 	var day = UI.card(root, "Total running costs a day")
 	var total = sim.daily_research_cost(c)
@@ -384,11 +384,11 @@ static func _expenses(root, game, c, hw):
 		UI.line(day, Finance.label(key), UI.money(int(round(float(costs[key])))))
 		total += int(round(float(costs[key])))
 	UI.line(day, "Research while active", UI.money(sim.daily_research_cost(c)))
-	UI.line(day, "Total", UI.money(total), UI.ACCENT)
+	UI.line(day, "Total", UI.money(total), UI.color("ACCENT"))
 	day.add_child(UI.note("Maintenance includes office upkeep and hardware upkeep. Staff with infrastructure or finance skills lower maintenance and operations; difficulty adjusts salaries, rent, operations and office upkeep. Purchases such as hardware and construction are recorded under Hardware and construction in the ledger."))
 
 	var ledger = UI.card(root, "Finance ledgers")
-	UI.line(ledger, "Category", "This month / since founding", UI.MUTED)
+	UI.line(ledger, "Category", "This month / since founding", UI.color("MUTED"))
 	for key in Finance.CATEGORIES:
 		if key == "revenue":
 			continue

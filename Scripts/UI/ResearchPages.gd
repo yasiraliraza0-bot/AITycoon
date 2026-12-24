@@ -59,7 +59,7 @@ static func build(root, game):
 			var v = UI.card(root, "Capacity")
 			v.add_child(UI.note("Compute comes from the company infrastructure system: baseline capacity, hosted servers, reserved cloud and metered cloud. Office furniture does not create server compute. Products and research share this capacity."))
 			if game.sim.compute_demand(c) > Research.capacity(c, cfg, true, game.sim):
-				v.add_child(UI.label("Compute shortage: research is slowed.", 0, UI.BAD))
+				v.add_child(UI.label("Compute shortage: research is slowed.", 0, UI.color("BAD")))
 			var h = UI.hbox(v)
 			h.add_child(_command("Rent 10 more", game, "rent_cloud", [Research.CLOUD_STEP], c.cloud_payg_units + Research.CLOUD_STEP > Research.cloud_limit(c, cfg, game.sim)))
 			h.add_child(_command("Release 10", game, "rent_cloud", [-int(min(Research.CLOUD_STEP, c.cloud_payg_units))], c.cloud_payg_units <= 0))
