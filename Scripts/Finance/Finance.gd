@@ -30,7 +30,7 @@ func earn(amount, category = "revenue"):
 	_record(category, amount)
 
 func spend(category, amount):
-	if amount < 0 or category == "revenue" or not category in CATEGORIES:
+	if amount < 0 or category in ["revenue", "asset_sales"] or not category in CATEGORIES:
 		push_error("Finance.spend: invalid %s %d" % [category, amount])
 		return false
 	if amount > cash:
