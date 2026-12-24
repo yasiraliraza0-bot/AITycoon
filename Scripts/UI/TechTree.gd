@@ -15,6 +15,20 @@ var small = UI.font(12)
 var bold = UI.font(12, true)
 
 func _state_style(state):
+	if GameManager.ui_theme == "light":
+		match state:
+			"completed":
+				return [UI.color("PANEL_LIGHT"), UI.color("GOOD"), "Completed"]
+			"active":
+				return [UI.color("PANEL_LIGHT"), UI.color("ACCENT"), "Researching"]
+			"paused":
+				return [UI.color("PANEL_LIGHT"), UI.color("MUTED"), "Paused"]
+			"available":
+				return [UI.color("PANEL_LIGHT"), UI.color("ACCENT"), "Available"]
+			"waiting":
+				return [UI.color("PANEL"), UI.color("MUTED"), "Not yet"]
+			_:
+				return [UI.color("BG"), UI.color("MUTED"), "Locked"]
 	match state:
 		"completed":
 			return [UI.color("GOOD").darkened(0.68), UI.color("GOOD"), "Completed"]
@@ -69,7 +83,7 @@ func _draw():
 		var state = Research.status(company, cfg, id)
 		var style = _state_style(state)
 		draw_rect(r, style[0])
-		draw_rect(r, Color.white if id == selected else style[1], false, 2.0)
+		draw_rect(r, UI.color("ACCENT") if id == selected else style[1], false, 2.0)
 		draw_string(bold, r.position + Vector2(8, 20), t.name, UI.color("TEXT"), NODE.x - 12)
 		var note = style[2] + (" until %d" % t.release_year if state == "waiting" else " · %d" % t.release_year)
 		if company.projects.has(id):
