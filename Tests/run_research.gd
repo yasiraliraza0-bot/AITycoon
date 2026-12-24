@@ -33,6 +33,7 @@ func _researcher(c, id):
 	e.id = id
 	c.employees.append(e)
 	c.rooms[5] = {"type": "workspace", "level": 1, "items": ["desk", "desk", "desk", "desk"]}
+	c.candidates = [] # injected IDs must not clash with candidate IDs
 	return e
 
 func _init():
