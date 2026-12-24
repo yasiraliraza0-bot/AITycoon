@@ -201,6 +201,9 @@ func _products(list, pcfg, employees):
 		if typeof(p.get("history")) != TYPE_ARRAY:
 			return null
 		var history = []
+		var model_config = _read_model(p.get("model"), p.category)
+		if model_config == null:
+			return null
 		for h in p.history:
 			if typeof(h) != TYPE_DICTIONARY or not _is_count(h.get("day")) \
 						or typeof(h.get("version")) != TYPE_STRING or not _is_count(h.get("quality")) \
@@ -221,7 +224,7 @@ func _products(list, pcfg, employees):
 				"satisfaction": clamp(float(p.satisfaction), 0.0, 100.0),
 				"op_unpaid": int(p.op_unpaid), "revenue_last": int(p.revenue_last),
 				"opex_last": int(p.opex_last), "opex_month": int(p.opex_month),
-				"history": history, "model": _read_model(p.get("model"), p.category)})
+				"history": history, "model": model_config})
 	return result
 
 func _read_model(value, category):
