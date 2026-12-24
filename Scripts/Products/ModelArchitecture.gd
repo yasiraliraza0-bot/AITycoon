@@ -107,7 +107,7 @@ static func _visit_cycle(id, connections, visiting, visited):
 	visited[id] = true
 	return false
 
-static func _node(graph, id):
+static func node_by_id(graph, id):
 	for node in graph.nodes:
 		if node.id == id:
 			return node
@@ -127,7 +127,7 @@ static func add_node(graph, kind):
 			"y": 36.0 + float(int(index / 4)) * 140.0})
 	return {"graph": result, "id": id, "error": ""}
 
-static func remove_node(graph, id):
+static func removenode_by_id(graph, id):
 	if not validate_graph(graph):
 		return {"error": "The model graph is invalid."}
 	var node = _node(graph, id)
@@ -149,8 +149,8 @@ static func remove_node(graph, id):
 static func connect_nodes(graph, from_id, to_id):
 	if not validate_graph(graph):
 		return {"error": "The model graph is invalid."}
-	var source = _node(graph, from_id)
-	var target = _node(graph, to_id)
+	var source = node_by_id(graph, from_id)
+	var target = node_by_id(graph, to_id)
 	if source == null or target == null:
 		return {"error": "Choose two existing components."}
 	if source.type == "output" or target.type == "input":
