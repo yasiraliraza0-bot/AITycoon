@@ -32,7 +32,7 @@ func _open(game, view):
 	if view[1] != "":
 		game.set_view(view[1], view[2])
 
-func _test_appearance():
+func _test_appearance(game):
 	var original_theme = GameManager.ui_theme
 	for theme_id in UI.THEME_IDS:
 		GameManager.ui_theme = theme_id
@@ -47,7 +47,9 @@ func _test_appearance():
 		if UI.color("ACCENT") == UI.color("BG"):
 			failures += 1
 			print("FAIL: theme ", theme_id, " has no visible accent")
+		game._apply_theme()
 	GameManager.ui_theme = original_theme
+	game._apply_theme()
 
 func _press_all(game):
 	for view in VIEWS:
@@ -88,8 +90,7 @@ func _idle(_delta):
 		game.run("hire", [game.company.candidates[0].id])
 		game.product_name = "Helper"
 		game.run("create", [])
-		_test_appearance()
-		game._apply_theme()
+		_test_appearance(game)
 		# Twice, so buttons that appear after a purchase are pressed too.
 		_press_all(game)
 		_press_all(game)
