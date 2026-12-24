@@ -63,7 +63,7 @@ static func build(root, game):
 			var h = UI.hbox(v)
 			h.add_child(_command("Rent 10 more", game, "rent_cloud", [Research.CLOUD_STEP], c.cloud + Research.CLOUD_STEP > Research.cloud_limit(c, cfg, game.sim)))
 			h.add_child(_command("Release 10", game, "rent_cloud", [-Research.CLOUD_STEP], c.cloud < Research.CLOUD_STEP))
-			v.add_child(UI.note("Cloud limit: %d units." % Research.cloud_limit(c, cfg)))
+			v.add_child(UI.note("Cloud limit: %d units." % Research.cloud_limit(c, cfg, game.sim)))
 		"History":
 			var v = UI.card(root, "Research spending so far: %s, cloud %s" % [UI.money(c.finance.total.research), UI.money(c.finance.total.cloud)])
 			var fx = TechEffects.totals(c, cfg)
