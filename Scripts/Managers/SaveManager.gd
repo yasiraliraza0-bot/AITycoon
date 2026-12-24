@@ -334,7 +334,8 @@ func _read(file_path):
 			if marketing_error != "":
 				push_warning("Rejected save: %s" % marketing_error)
 				return null
-		if version == 3 and not has_marketing and not has_infrastructure and not has_research and not d.has("products"):
+		var has_products = d.has("products") and typeof(d.products) == TYPE_ARRAY and not d.products.empty()
+		if version == 3 and not has_marketing and not has_infrastructure and not has_research and not has_products:
 			push_warning("Rejected save: version 3 save has neither marketing nor infrastructure data")
 			return null
 		if version >= 4 and (not has_marketing or not has_infrastructure):
