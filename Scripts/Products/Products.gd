@@ -6,6 +6,7 @@ const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
+const TechEffects = preload("res://Scripts/Research/TechEffects.gd")
 
 const STATUS = ["draft", "development", "testing", "ready", "released", "discontinued"]
 # How much of a full work day each role contributes to a development project.
@@ -242,8 +243,10 @@ static func _dev_day(c, sim, p, fx, ratio):
 static func _complete_cycle(c, sim, p, fx):
 	var cat = sim.products.categories[p.category]
 	var craft_ratio = p.craft / float(p.dev_needed)
+	var research_fx = TechEffects.totals(c, sim.office)
 	if p.status == "development":
-		p.quality = clamp(float(cat.quality_base) + 55.0 * craft_ratio, 5.0, 98.0)
+		var language_bonus = research_fx.language_quality if p.category == "language" else 0.0
+		p.quality = clamp(float(cat.quality_base) + 55.0 * craft_ratio + 20.0 * language_bonus, 5.0, 98.0)
 		p.reliability = clamp(float(cat.reliability_base) + 0.55 * p.quality
 				+ 20.0 * min(1.0, fx.infrastructure), 5.0, 95.0)
 		p.status = "testing"
@@ -251,7 +254,8 @@ static func _complete_cycle(c, sim, p, fx):
 	elif p.update == "quality":
 		p.version[1] += 1
 		p.version[2] = 0
-		p.quality = clamp(p.quality + 25.0 * craft_ratio, 5.0, 98.0)
+		var language_bonus = research_fx.language_quality if p.category == "language" else 0.0
+		p.quality = clamp(p.quality + 25.0 * craft_ratio + 10.0 * language_bonus, 5.0, 98.0)
 		p.update = ""
 		_history(c, p, "Improved capabilities")
 	elif p.update == "fix":
