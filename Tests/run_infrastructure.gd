@@ -373,6 +373,8 @@ func _init():
 	var v3_infra = parse_json(to_json(saved_json))
 	v3_infra.version = 3
 	v3_infra.erase("marketing")
+	for key in ["completed", "projects", "breakthroughs", "research_log", "cloud"]:
+		v3_infra.erase(key)
 	_write(saves.path, to_json(v3_infra))
 	dir.remove(saves.path + ".bak")
 	dir.remove(saves.path + ".v1")
