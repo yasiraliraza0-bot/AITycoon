@@ -46,7 +46,7 @@ jobs:
             Tests/run_model_studio.gd
           do
             echo "=== $test ==="
-            timeout --kill-after=5s 180s godot --no-window -s "$test"
+            timeout --kill-after=5s 180s godot --path . --no-window -s "$test"
           done
 
   asset-and-scene-tests:
@@ -68,7 +68,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          timeout -k 5s 60s godot --no-window --editor
+          timeout -k 5s 60s godot --path . --no-window --editor
           status=$?
           set -e
           if [ "$status" -ne 0 ] && [ "$status" -ne 124 ] && [ "$status" -ne 137 ]; then
@@ -82,6 +82,6 @@ jobs:
         shell: bash
         run: |
           set -e
-          timeout --kill-after=5s 180s godot --no-window -s Tests/run_tiers.gd
-          timeout --kill-after=5s 180s godot --no-window -s Tests/run_ui.gd
-          timeout --kill-after=5s 180s godot --no-window -s Tests/smoke.gd
+          timeout --kill-after=5s 180s godot --path . --no-window -s Tests/run_tiers.gd
+          timeout --kill-after=5s 180s godot --path . --no-window -s Tests/run_ui.gd
+          timeout --kill-after=5s 180s godot --path . --no-window -s Tests/smoke.gd
