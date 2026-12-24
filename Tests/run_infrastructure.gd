@@ -350,8 +350,9 @@ func _init():
 	var v3_marketing = parse_json(to_json(saved_json))
 	v3_marketing.version = 3
 	for key in ["components", "servers", "racks", "data_centers", "cloud_payg_units", "cloud_contracts", "next_infra_id",
-			"completed", "projects", "breakthroughs", "research_log", "cloud"]:
+			"completed", "projects", "breakthroughs", "research_log"]:
 		v3_marketing.erase(key)
+	v3_marketing.cloud = 0
 	for ledger in ["month", "total"]:
 		for category in ["infrastructure", "cloud", "utilities"]:
 			v3_marketing[ledger].erase(category)
