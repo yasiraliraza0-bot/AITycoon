@@ -8,133 +8,56 @@
 		"language": {
 			"label": "Language AI",
 			"blurb": "Chat and writing assistants for a broad audience.",
-			"required": {
-				"research_done": true,
-				"min_day": 0,
-				"min_reputation": 0,
-				"unlock": "text_generator"
-			},
-			"dev_points": 120,
-			"test_days": 5,
-			"compute": 8,
-			"serving_compute": 3,
-			"dev_cost_per_day": 150,
-			"op_cost_per_day": 40,
-			"quality_base": 35,
-			"reliability_base": 30,
-			"price_reference": 30,
-			"demand": 26,
-			"enterprise_base": 0.5,
-			"churn_base": 0.05
+			"required": {"research_done": true, "min_day": 0, "min_reputation": 0},
+			"dev_points": 120, "test_days": 5, "compute": 8, "serving_compute": 3,
+			"dev_cost_per_day": 150, "op_cost_per_day": 40,
+			"quality_base": 35, "reliability_base": 30,
+			"price_reference": 30, "demand": 26, "enterprise_base": 0.5, "churn_base": 0.05
 		},
 		"voice": {
 			"label": "Voice AI",
 			"blurb": "Speech synthesis and voice interfaces.",
-			"required": {
-				"research_done": true,
-				"min_day": 0,
-				"min_reputation": 0,
-				"unlock": "speech_tool"
-			},
-			"dev_points": 120,
-			"test_days": 5,
-			"compute": 8,
-			"serving_compute": 3,
-			"dev_cost_per_day": 150,
-			"op_cost_per_day": 40,
-			"quality_base": 35,
-			"reliability_base": 30,
-			"price_reference": 25,
-			"demand": 12,
-			"enterprise_base": 0.1,
-			"churn_base": 0.06
+			"required": {"research_done": true, "min_day": 0, "min_reputation": 0},
+			"dev_points": 120, "test_days": 5, "compute": 8, "serving_compute": 3,
+			"dev_cost_per_day": 150, "op_cost_per_day": 40,
+			"quality_base": 35, "reliability_base": 30,
+			"price_reference": 25, "demand": 12, "enterprise_base": 0.1, "churn_base": 0.06
 		},
 		"coding": {
 			"label": "Coding AI",
 			"blurb": "Developer assistants that write and review code.",
-			"required": {
-				"research_done": true,
-				"min_day": 180,
-				"min_reputation": 0,
-				"unlock": "code_assistant"
-			},
-			"dev_points": 150,
-			"test_days": 5,
-			"compute": 10,
-			"serving_compute": 4,
-			"dev_cost_per_day": 150,
-			"op_cost_per_day": 50,
-			"quality_base": 35,
-			"reliability_base": 30,
-			"price_reference": 40,
-			"demand": 14,
-			"enterprise_base": 0.4,
-			"churn_base": 0.05
+			"required": {"research_done": true, "min_day": 180, "min_reputation": 0},
+			"dev_points": 150, "test_days": 5, "compute": 10, "serving_compute": 4,
+			"dev_cost_per_day": 150, "op_cost_per_day": 50,
+			"quality_base": 35, "reliability_base": 30,
+			"price_reference": 40, "demand": 14, "enterprise_base": 0.4, "churn_base": 0.05
 		},
 		"image": {
 			"label": "Image Generation AI",
 			"blurb": "Text-to-image generators for creators.",
-			"required": {
-				"research_done": true,
-				"min_day": 365,
-				"min_reputation": 0,
-				"unlock": "image_generator"
-			},
-			"dev_points": 200,
-			"test_days": 6,
-			"compute": 16,
-			"serving_compute": 6,
-			"dev_cost_per_day": 180,
-			"op_cost_per_day": 90,
-			"quality_base": 35,
-			"reliability_base": 30,
-			"price_reference": 20,
-			"demand": 18,
-			"enterprise_base": 0.1,
-			"churn_base": 0.06
+			"required": {"research_done": true, "min_day": 365, "min_reputation": 0},
+			"dev_points": 200, "test_days": 6, "compute": 16, "serving_compute": 6,
+			"dev_cost_per_day": 180, "op_cost_per_day": 90,
+			"quality_base": 35, "reliability_base": 30,
+			"price_reference": 20, "demand": 18, "enterprise_base": 0.1, "churn_base": 0.06
 		},
 		"enterprise": {
 			"label": "Enterprise AI",
 			"blurb": "Custom AI platforms sold to companies on contracts.",
-			"required": {
-				"research_done": true,
-				"min_day": 0,
-				"min_reputation": 25,
-				"unlock": "enterprise_platform"
-			},
-			"dev_points": 180,
-			"test_days": 7,
-			"compute": 12,
-			"serving_compute": 4,
-			"dev_cost_per_day": 160,
-			"op_cost_per_day": 60,
-			"quality_base": 35,
-			"reliability_base": 30,
-			"price_reference": 150,
-			"demand": 6,
-			"enterprise_base": 3,
-			"churn_base": 0.07
+			"required": {"research_done": true, "min_day": 0, "min_reputation": 25},
+			"dev_points": 180, "test_days": 7, "compute": 12, "serving_compute": 4,
+			"dev_cost_per_day": 160, "op_cost_per_day": 60,
+			"quality_base": 35, "reliability_base": 30,
+			"price_reference": 150, "demand": 6, "enterprise_base": 3.0, "churn_base": 0.07
 		},
 		"video": {
 			"label": "Video Generation AI",
 			"blurb": "Generative video for media and advertising.",
-			"required": {
-				"research_done": true,
-				"min_day": 730,
-				"min_reputation": 20
-			},
-			"dev_points": 260,
-			"test_days": 7,
-			"compute": 28,
-			"serving_compute": 8,
-			"dev_cost_per_day": 220,
-			"op_cost_per_day": 140,
-			"quality_base": 35,
-			"reliability_base": 30,
-			"price_reference": 25,
-			"demand": 8,
-			"enterprise_base": 0.2,
-			"churn_base": 0.08
+			"required": {"research_done": true, "min_day": 730, "min_reputation": 20},
+			"dev_points": 260, "test_days": 7, "compute": 28, "serving_compute": 8,
+			"dev_cost_per_day": 220, "op_cost_per_day": 140,
+			"quality_base": 35, "reliability_base": 30,
+			"price_reference": 25, "demand": 8, "enterprise_base": 0.2, "churn_base": 0.08
 		}
 	}
 }
