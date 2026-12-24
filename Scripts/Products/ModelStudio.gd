@@ -68,7 +68,7 @@ static func normalize(config, category):
 		return result
 	for key in config:
 		result[key] = config[key]
-	if not result.has("architecture_graph") or typeof(result.architecture_graph) != TYPE_DICTIONARY:
+	if not config.has("architecture_graph"):
 		result.architecture_graph = Architecture.default_graph()
 	return result
 
