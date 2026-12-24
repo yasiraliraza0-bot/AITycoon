@@ -135,6 +135,8 @@ static func validate_state(data):
 		if not _valid_campaign(item) or ids.has(item.id):
 			return "invalid campaign"
 		ids[item.id] = true
+		if item.id.begins_with("mkt_") and int(item.id.substr(4)) >= int(data.next_campaign_id):
+			return "next_campaign_id would repeat an ID"
 	if typeof(data.get("pr_events")) != TYPE_ARRAY:
 		return "pr_events is not an array"
 	ids = {}
@@ -142,6 +144,8 @@ static func validate_state(data):
 		if not _valid_pr(item) or ids.has(item.id):
 			return "invalid PR event"
 		ids[item.id] = true
+		if item.id.begins_with("pr_") and int(item.id.substr(3)) >= int(data.next_pr_id):
+			return "next_pr_id would repeat an ID"
 	if typeof(data.get("reputation")) != TYPE_DICTIONARY:
 		return "reputation is not an object"
 	for key in REP_KEYS:
@@ -212,12 +216,24 @@ static func advance_day(c):
 		var gained = int(round(reach * float(config.conversion) * float(campaign.effectiveness) * (quality / 50.0)))
 		gained = clamp(gained, 0, 500)
 		campaign.customers += gained
+		_deliver(c, gained)
 		if c.day >= campaign.end_day:
 			campaign.status = "completed"
 			var rep_delta = clamp((campaign.effectiveness - 0.5) * float(config.reputation), -1.0, 1.5)
 			_change_reputation(c.marketing, "public_perception", rep_delta)
 			if gained > 0:
 				_change_reputation(c.marketing, "customer_trust", min(0.5, float(gained) / 100.0))
+
+# Customers go to released products, split evenly. Without one there is nobody to sign up.
+static func _deliver(c, gained):
+	var live = []
+	for p in c.products:
+		if p.status == "released":
+			live.append(p)
+	if live.empty() or gained <= 0:
+		return
+	for i in live.size():
+		live[i].customers += gained / live.size() + (1 if i < gained % live.size() else 0)
 
 static func _effectiveness(c, kind):
 	var skill = 0.0

@@ -80,6 +80,8 @@ static func _leave(c, e, status):
 	c.employees.erase(e)
 	e.status = status
 	c.former.append(e)
+	for p in c.products:
+		p.assigned.erase(e.id)
 
 static func give_raise(c, _cfg, id):
 	var e = find(c.employees, id)
