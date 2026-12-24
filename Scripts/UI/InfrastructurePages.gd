@@ -4,6 +4,7 @@ extends Reference
 
 const UI = preload("res://Scripts/UI/UI.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
+const Research = preload("res://Scripts/Research/Research.gd")
 const Finance = preload("res://Scripts/Finance/Finance.gd")
 
 const TABS = ["Overview", "Hardware", "Catalogue", "Servers", "Data centers", "Cloud", "Expenses"]
@@ -50,7 +51,7 @@ static func _overview(root, game, c, hw):
 	UI.line(cap, "Baseline (no hardware)", "%d CU" % int(round(float(s.baseline))))
 	UI.line(cap, "Hosted servers", "%d CU" % int(round(float(s.server_capacity))))
 	UI.line(cap, "Reserved cloud contracts", "%d CU" % int(round(float(s.contract_capacity))))
-	UI.line(cap, "On-demand cloud limit", "%d CU" % int(round(float(s.payg_limit))))
+	UI.line(cap, "On-demand cloud limit", "%d CU" % Research.cloud_limit(c, game.sim.office, game.sim))
 	UI.line(cap, "Total capacity", "%d CU" % int(round(float(s.total_capacity))), UI.color("ACCENT"))
 	UI.line(cap, "Demand served", "%d of %d CU" % [int(round(float(s.served))), int(round(float(s.demand)))])
 	cap.add_child(UI.note("Each active technology needs its own compute, shared with products. When demand exceeds capacity, research slows in proportion."))
@@ -322,7 +323,7 @@ static func _cloud(root, game, c, hw):
 	var payg = hw.cloud.payg
 	var top = UI.card(root, "Cloud capacity today")
 	UI.line(top, "Reserved contracts", "%d CU" % int(round(float(s.contract_capacity))))
-	UI.line(top, "On-demand limit", "%d CU" % int(round(float(s.payg_limit))))
+	UI.line(top, "On-demand limit", "%d CU" % Research.cloud_limit(c, game.sim.office, game.sim))
 	UI.line(top, "On-demand used", "%d of %d units" % [int(round(float(s.payg_used_units))), int(c.cloud_payg_units)])
 	UI.line(top, "Cloud cost today", "%s (%s contracts, %s on-demand)" % [
 		UI.money(int(s.contract_daily_cost) + int(s.payg_cost)), UI.money(int(s.contract_daily_cost)), UI.money(int(s.payg_cost))], UI.color("ACCENT"))
@@ -332,11 +333,11 @@ static func _cloud(root, game, c, hw):
 	if not Infrastructure.available(payg, c.day):
 		pc.add_child(UI.label(Infrastructure.release_text(payg), 0, UI.color("MUTED")))
 	else:
-		pc.add_child(UI.note("%s Current limit: %d units (step %d, maximum %d)." % [payg.note, int(c.cloud_payg_units), int(payg.step), int(payg.max_units)]))
+		pc.add_child(UI.note("%s Current limit: %d units (step %d, maximum %d)." % [payg.note, int(c.cloud_payg_units), int(payg.step), Research.cloud_limit(c, game.sim.office, game.sim)]))
 		var row = UI.hbox(pc, 8)
 		var step = int(payg.step)
 		var cur = int(c.cloud_payg_units)
-		var max_units = int(payg.max_units)
+		var max_units = Research.cloud_limit(c, game.sim.office, game.sim)
 		row.add_child(UI.command("- %d units" % step, game, "set_cloud_payg", [max(0, cur - step)], cur <= 0))
 		row.add_child(UI.label("%d units%s" % [cur, " (max)" if cur >= max_units else ""], 0, null, true))
 		row.add_child(UI.command("+ %d units" % step, game, "set_cloud_payg", [min(max_units, cur + step)], cur >= max_units))

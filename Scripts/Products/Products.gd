@@ -8,6 +8,7 @@ const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const TechEffects = preload("res://Scripts/Research/TechEffects.gd")
 const ModelStudio = preload("res://Scripts/Products/ModelStudio.gd")
+const ModelArchitecture = preload("res://Scripts/Products/ModelArchitecture.gd")
 
 const STATUS = ["draft", "development", "testing", "ready", "released", "discontinued"]
 # How much of a full work day each role contributes to a development project.
@@ -51,11 +52,11 @@ static func compute_demand(c, sim):
 	for p in c.products:
 		var cat = sim.products.categories[p.category]
 		if p.status == "development" and _working(p):
-			total += int(ceil(float(cat.compute) * ModelStudio.compute_factor(p.model)))
+			total += int(ceil(float(cat.compute) * ModelStudio.compute_factor(p.get("model", ModelStudio.defaults(p.category)))))
 		elif p.status == "released":
 			total += int(cat.serving_compute)
 			if p.update != "" and _working(p):
-				total += int(ceil(cat.compute / 2.0))
+				total += int(ceil(cat.compute / 2.0 * ModelStudio.compute_factor(p.get("model", ModelStudio.defaults(p.category)))))
 	return total
 
 # Shared-capacity ratio against total company demand (products, research, extra).
@@ -113,6 +114,14 @@ static func set_model_size(c, _sim, id, value):
 		return "Model size can only be changed before development starts."
 	return ModelStudio.set_model_size(p.model, value)
 
+static func set_model_graph(c, _sim, id, graph):
+	var p = find(c, id)
+	if p == null:
+		return "That product no longer exists."
+	if p.status != "draft":
+		return "The architecture network can only be edited before development starts."
+	return ModelStudio.set_architecture_graph(p.model, graph)
+
 static func set_model_capability(c, _sim, id, key, value):
 	var p = find(c, id)
 	if p == null:
@@ -132,6 +141,9 @@ static func assign_dev(c, sim, id, employee_id):
 		return "The founder cannot be assigned to a product."
 	if employee_id in p.assigned:
 		return "%s is already on this product." % e.name
+	for project_id in c.projects:
+		if employee_id in c.projects[project_id].team:
+			return "%s is already assigned to research." % e.name
 	for other in c.products:
 		if other != p and employee_id in other.assigned:
 			return "%s is already working on %s." % [e.name, other.name]
@@ -167,12 +179,14 @@ static func start_development(c, sim, id):
 		return "That product no longer exists."
 	if p.status != "draft":
 		return "Development on this product has already started."
+	if not ModelArchitecture.is_buildable(p.get("model", ModelStudio.defaults(p.category)).get("architecture_graph", ModelArchitecture.default_graph())):
+		return "Connect every model component from Input through to Output before development."
 	if p.assigned.empty():
 		return "Assign at least one employee first."
 	if p.budget_per_day <= 0:
 		return "Set a development budget first."
 	var cat = sim.products.categories[p.category]
-	if sim.compute_demand(c) + int(ceil(float(cat.compute) * ModelStudio.compute_factor(p.model))) > compute_capacity(c, sim):
+	if sim.compute_demand(c) + int(ceil(float(cat.compute) * ModelStudio.compute_factor(p.get("model", ModelStudio.defaults(p.category))))) > compute_capacity(c, sim):
 		return "Not enough computing capacity. Add servers or cloud capacity in Infrastructure."
 	p.dev_needed = int(cat.dev_points)
 	p.progress = 0.0
@@ -192,7 +206,7 @@ static func start_update(c, sim, id):
 	if p.budget_per_day <= 0:
 		return "Set a development budget first."
 	var cat = sim.products.categories[p.category]
-	if sim.compute_demand(c) + int(ceil(cat.compute / 2.0)) > compute_capacity(c, sim):
+	if sim.compute_demand(c) + int(ceil(cat.compute / 2.0 * ModelStudio.compute_factor(p.get("model", ModelStudio.defaults(p.category))))) > compute_capacity(c, sim):
 		return "Not enough computing capacity. Add servers or cloud capacity in Infrastructure."
 	p.dev_needed = int(round(cat.dev_points * sim.products.update_points_factor))
 	p.progress = 0.0
@@ -276,7 +290,7 @@ static func _complete_cycle(c, sim, p, fx):
 	var research_fx = TechEffects.totals(c, sim.office)
 	if p.status == "development":
 		var language_bonus = research_fx.language_quality if p.category == "language" else 0.0
-		var model_bonus = ModelStudio.quality_bonus(p.model, p.category)
+		var model_bonus = ModelStudio.quality_bonus(p.get("model", ModelStudio.defaults(p.category)), p.category)
 		p.quality = clamp(float(cat.quality_base) + 55.0 * craft_ratio + 20.0 * language_bonus + model_bonus, 5.0, 98.0)
 		p.reliability = clamp(float(cat.reliability_base) + 0.55 * p.quality
 				+ 20.0 * min(1.0, fx.infrastructure), 5.0, 95.0)
@@ -311,7 +325,7 @@ static func advance_day(c, sim):
 				used_compute += float(cat.serving_compute)
 			if _dev_day(c, sim, p, fx, ratio):
 				if is_update:
-					used_compute += float(ceil(cat.compute / 2.0))
+					used_compute += float(ceil(cat.compute / 2.0 * ModelStudio.compute_factor(p.get("model", ModelStudio.defaults(p.category)))))
 				else:
 					used_compute += float(cat.compute)
 		elif p.status == "testing":
@@ -386,7 +400,7 @@ static func _points(c, sim, p, fx, ratio):
 	var cat = sim.products.categories[p.category]
 	var budget_factor = p.budget_per_day / float(cat.dev_cost_per_day)
 	var research_edge = min(1.0, fx.research)
-	var model_factor = ModelStudio.compute_factor(p.model)
+	var model_factor = ModelStudio.compute_factor(p.get("model", ModelStudio.defaults(p.category)))
 	return _team_power(c, sim, p) * budget_factor * ratio * (1.0 + 0.25 * research_edge) / model_factor
 
 # Called when someone leaves the company.

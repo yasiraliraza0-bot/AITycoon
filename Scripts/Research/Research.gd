@@ -196,6 +196,9 @@ static func assign(c, cfg, id, member):
 	if not c.projects.has(id) or e == null or not ROLE_WEIGHT.has(e.role):
 		return "Only researchers, data scientists and ML engineers can join."
 	var team = c.projects[id].team
+	for product in c.products:
+		if member in product.assigned and (product.status == "development" or product.update != ""):
+			return "That employee is already assigned to active product work."
 	if member in team:
 		return ""
 	if team.size() >= cfg.tech.techs[id].required_researchers + EXTRA_MEMBERS:

@@ -14,7 +14,7 @@ var places = {}
 var small = UI.font(12)
 var bold = UI.font(12, true)
 
-func _state_style(state):
+static func state_style(state):
 	if GameManager.ui_theme == "light":
 		match state:
 			"completed":
@@ -81,7 +81,7 @@ func _draw():
 		var t = cfg.tech.techs[id]
 		var r = places[id]
 		var state = Research.status(company, cfg, id)
-		var style = _state_style(state)
+		var style = state_style(state)
 		draw_rect(r, style[0])
 		draw_rect(r, UI.color("ACCENT") if id == selected else style[1], false, 2.0)
 		draw_string(bold, r.position + Vector2(8, 20), t.name, UI.color("TEXT"), NODE.x - 12)

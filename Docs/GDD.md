@@ -41,7 +41,7 @@ Projects can define prerequisites, cost, duration, staff expertise, computing re
 ## 7. Products
 Markets: Language AI, Image Generation, Video Generation, Coding Assistants, Voice AI, and Enterprise AI.
 
-Products have a category, architecture, capabilities, quality attributes, development team, computing allocation, cost, price, and support needs. Products can have versions and post-release improvements. Customers evaluate usefulness, reliability, speed, price, and support. Product stats are fictional game values, not real benchmark claims.
+Products have a category, architecture, capabilities, quality attributes, development team, computing allocation, cost, price, and support needs. Every model has its own editable computation graph: players add tokenizer, embedding, attention, MLP, normalization, memory, vision and tool-routing blocks, then connect output ports to input ports with wires. The graph must form an acyclic, fully connected path from Input to Output before training can begin. Component choices affect capability scores, quality and compute demand. Graphs are saved independently per product. Products can have versions and post-release improvements. Customers evaluate usefulness, reliability, speed, price, and support. Product stats are fictional game values, not real benchmark claims.
 
 ## 8. Employees and office
 Roles: AI researcher, ML engineer, software developer, data scientist, infrastructure engineer, marketing, sales, finance, and administrator.

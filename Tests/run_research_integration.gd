@@ -173,6 +173,8 @@ func _init():
 	# Version 4 written before research existed.
 	_clean()
 	var before = good.duplicate(true)
+	before.version = 4
+	before.erase("asset_sales")
 	for key in ["completed", "projects", "breakthroughs", "research_log", "cloud"]:
 		before.erase(key)
 	for ledger in ["month", "total"]:

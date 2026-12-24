@@ -6,6 +6,7 @@ const Products = preload("res://Scripts/Products/Products.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const ModelStudio = preload("res://Scripts/Products/ModelStudio.gd")
+const ModelGraph = preload("res://Scripts/UI/ModelGraph.gd")
 
 static func build(root, game):
 	var c = game.company
@@ -123,8 +124,9 @@ static func _draft(root, game, p):
 	_model_configuration(v, game, p)
 	_team(root, game, p, v)
 	_budget(v, game, p)
+	var graph_ready = ModelStudio.architecture_report(p.model).connected
 	v.add_child(UI.command("Begin development", game, "start_development", [p.id],
-			p.assigned.empty() or p.budget_per_day <= 0))
+			p.assigned.empty() or p.budget_per_day <= 0 or not graph_ready))
 	v.add_child(UI.note("Budget pays for speed; a reference budget is %s a day." % UI.money(int(game.sim.products.categories[p.category].dev_cost_per_day))))
 
 
@@ -158,6 +160,16 @@ static func _model_configuration(root, game, p):
 	var report = ModelStudio.evaluation(config, p.category)
 	UI.line(tech, "Current capability average", "%d / 100" % report.overall)
 	UI.line(tech, "Category fit", "%d / 100" % report.category_fit)
+	var graph_card = UI.card(root, "Model architecture network")
+	graph_card.add_child(UI.note("Every model has its own computation graph. Drag a block to arrange it, then drag from a right-side port to a left-side port to connect components. Add branches, memory, vision or tool-routing blocks. Every block must have a path from Input to Output before development can begin."))
+	var graph = ModelGraph.new()
+	graph.setup(config.get("architecture_graph", ModelStudio.defaults(p.category).architecture_graph))
+	graph.connect("graph_changed", game, "apply_model_graph", [p.id])
+	graph_card.add_child(graph)
+	var architecture = report.architecture
+	graph_card.add_child(UI.note("%d blocks · %d wires · network compute ×%.2f · %s" % [
+			architecture.node_count, architecture.connection_count, architecture.compute_factor,
+			"Connected and ready" if architecture.connected else "Network needs connections"]))
 
 static func _progress(root, game, p):
 	var c = game.company
@@ -202,6 +214,17 @@ static func _profile(root, game, p):
 	var cat = sim.products.categories[p.category]
 	var v = UI.card(root, "%s — %s" % [p.name, cat.label])
 	UI.line(v, "Status", "%s v%s" % [Products.status_text(p), Products.version_text(p)])
+	var architecture_report = ModelStudio.architecture_report(p.model)
+	var architecture_card = UI.card(root, "Model architecture")
+	UI.line(architecture_card, "Network", "%d blocks · %d connections · compute ×%.2f" % [
+			architecture_report.node_count, architecture_report.connection_count, architecture_report.compute_factor])
+	var architecture_graph = ModelGraph.new()
+	architecture_graph.setup(p.model.get("architecture_graph", ModelStudio.defaults(p.category).architecture_graph))
+	architecture_graph.set_read_only(p.status != "draft")
+	if p.status == "draft":
+		architecture_graph.connect("graph_changed", game, "apply_model_graph", [p.id])
+		architecture_card.add_child(UI.note("Draft model: drag from an output port to an input port to edit this network."))
+	architecture_card.add_child(architecture_graph)
 	if p.launched_day >= 0:
 		UI.line(v, "Released", Calendar.text(p.launched_day))
 	if p.status in ["ready", "released", "discontinued"]:
@@ -263,6 +286,9 @@ static func _team(root, game, p, v):
 		var taken = false
 		for other in c.products:
 			if other != p and e.id in other.assigned:
+				taken = true
+		for project_id in c.projects:
+			if e.id in c.projects[project_id].team:
 				taken = true
 		if not taken and not e.id in p.assigned:
 			free.append(e)

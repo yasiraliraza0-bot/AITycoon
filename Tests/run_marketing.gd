@@ -61,6 +61,14 @@ func _init():
 	check(campaign.customers > 0, "campaign acquires customers")
 	check(company.marketing.reputation.public_perception != 50.0, "campaign outcome changes reputation")
 
+	# Campaign history is bounded without discarding active work.
+	var history_company = sim.new_company("Campaign Archive", "Founder", "normal")
+	for i in range(Marketing.MAX_HISTORY + 10):
+		history_company.marketing.campaigns.append({"id": "old_%d" % i, "status": "completed"})
+	Marketing._trim_history(history_company)
+	check(history_company.marketing.campaigns.size() <= Marketing.MAX_HISTORY + Marketing.MAX_ACTIVE,
+			"campaign history stays within its configured bound")
+
 	# PR decisions are one-shot and cannot be applied twice.
 	Marketing.add_pr_event(company, "Press request", "Respond to press.", [
 		{"label": "Issue statement", "cost": 100, "reputation": {"public_perception": 1.0}}

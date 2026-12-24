@@ -96,7 +96,7 @@ static func sell_component(c, hw, comp_id, count = 1):
 	c.components[comp_id] = owned - n
 	if c.components[comp_id] <= 0:
 		c.components.erase(comp_id)
-	c.finance.earn(value)
+	c.finance.earn(value, "asset_sales")
 	return ""
 
 static func salvage_value(hw, price):
@@ -126,7 +126,7 @@ static func decommission_server(c, hw, server_id):
 			c.components[comp_id] = int(c.components.get(comp_id, 0)) + 1
 	var value = int(round(salvage_value(hw, def.price) * clamp(float(server.condition) / 100.0, 0.0, 1.0)))
 	if value > 0:
-		c.finance.earn(value)
+		c.finance.earn(value, "asset_sales")
 	c.servers.erase(server)
 	return ""
 

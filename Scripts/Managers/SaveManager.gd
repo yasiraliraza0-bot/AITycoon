@@ -10,7 +10,7 @@ const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
 const TechData = preload("res://Scripts/Research/TechData.gd")
-const VERSION = 4 # 1 Phase 1, 2 Phase 2, 3 Phase 5 marketing / Phase 6 infrastructure / Phase 4 products, 4 unified
+const VERSION = 5 # Version 5 adds the model architecture graph and asset-resale ledger.
 const MAX_NUMBER = 1000000000000.0
 const INFRASTRUCTURE_KEYS = ["components", "servers", "racks", "data_centers",
 	"cloud_payg_units", "cloud_contracts", "next_infra_id"]
@@ -230,9 +230,10 @@ func _products(list, pcfg, employees):
 func _read_model(value, category):
 	if value == null:
 		return ModelStudio.defaults(category) # Existing v4 products receive safe defaults.
-	if not ModelStudio.validate(value):
+	var normalized = ModelStudio.normalize(value, category)
+	if not ModelStudio.validate(normalized):
 		return null
-	return value.duplicate(true)
+	return normalized
 
 func _read(file_path):
 	var file = File.new()
@@ -249,7 +250,7 @@ func _read(file_path):
 		if not _is_count(d.get(key)):
 			return null
 	var version = int(d.version)
-	if not version in [1, 2, 3, VERSION] or d.day > 100000:
+	if not version in [1, 2, 3, 4, VERSION] or d.day > 100000:
 		return null
 	if d.has("research_points") and not _is_number(d.research_points):
 		return null
@@ -307,7 +308,7 @@ func _read(file_path):
 			# saves omit them; v3 infrastructure saves include them). Development
 			# was added with products, so pre-products saves of any version default it.
 			var fallback = null
-			if version == 1 or category in ["compute", "development", "product_ops"]:
+			if version == 1 or category in ["compute", "development", "product_ops", "asset_sales"]:
 				fallback = 0
 			elif version < 4 and category in c.finance.INFRASTRUCTURE_CATEGORIES:
 				fallback = 0
@@ -333,7 +334,8 @@ func _read(file_path):
 			if marketing_error != "":
 				push_warning("Rejected save: %s" % marketing_error)
 				return null
-		if version == 3 and not has_marketing and not has_infrastructure and not has_research:
+		var has_products = d.has("products") and typeof(d.products) == TYPE_ARRAY and not d.products.empty()
+		if version == 3 and not has_marketing and not has_infrastructure and not has_research and not has_products:
 			push_warning("Rejected save: version 3 save has neither marketing nor infrastructure data")
 			return null
 		if version >= 4 and (not has_marketing or not has_infrastructure):
@@ -371,7 +373,7 @@ func _read(file_path):
 			return null
 		# Infrastructure is authoritative in unified saves; keep the legacy research-cloud field synchronized.
 		c.cloud = c.cloud_payg_units
-	elif version == 3 and not has_marketing and c.cloud > 0:
+	elif version == 3 and c.cloud > 0:
 		var hw_for_cloud = _hardware_config()
 		if typeof(hw_for_cloud) != TYPE_DICTIONARY or c.cloud > int(hw_for_cloud.cloud.payg.max_units):
 			push_warning("Rejected save: legacy research cloud exceeds infrastructure limits")
@@ -426,12 +428,17 @@ func _products_consistent(c):
 		for id in p.assigned:
 			if id == 0 or busy.has(id):
 				return false
+			for project_id in c.projects:
+				if id in c.projects[project_id].team:
+					return false
 			busy[id] = true
 	return true
 
 
 func _has_research_data(d):
-	for key in ["completed", "projects", "breakthroughs", "research_log", "cloud"]:
+	# "cloud" existed in the older company schema and may appear in marketing-only v3 saves.
+	# The research block is identified by its technology/history fields, not that legacy scalar.
+	for key in ["completed", "projects", "breakthroughs", "research_log"]:
 		if d.has(key):
 			return true
 	return false
@@ -499,6 +506,10 @@ func _read_research(c, d, cfg):
 func _migrate_research(c, d, cfg):
 	if not cfg.tech.techs.has("nn_foundations"):
 		return "starter research technology is missing"
+	var legacy_cloud = d.get("cloud", 0)
+	if not _is_count(legacy_cloud):
+		return "invalid legacy cloud amount"
+	c.cloud = int(legacy_cloud)
 	var points = float(d.get("research_points", 0.0))
 	var active = bool(d.get("research_active", false))
 	var technology = cfg.tech.techs.nn_foundations

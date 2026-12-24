@@ -9,7 +9,11 @@ func _init():
 
 func _idle(_delta):
 	step += 1
-	var gm = root.get_node("GameManager")
+	var gm = root.get_node_or_null("GameManager")
+	if gm == null:
+		push_error("GameManager autoload failed; smoke test cannot start.")
+		quit(1)
+		return false
 	var s = current_scene
 	if step == 3:
 		assert(s.continue_button.disabled)

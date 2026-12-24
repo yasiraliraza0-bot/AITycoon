@@ -193,8 +193,9 @@ func _init():
 
 	cash = c.finance.cash
 	var revenue = c.finance.total.revenue
+	var asset_sales = c.finance.total.asset_sales
 	check(Infrastructure.sell_component(c, hw, "gpu_gtx_750ti", 1) == "" and not c.components.has("gpu_gtx_750ti"), "sell spare component")
-	check(c.finance.cash == cash + 45 and c.finance.total.revenue == revenue + 45, "salvage pays 30% of price")
+	check(c.finance.cash == cash + 45 and c.finance.total.revenue == revenue and c.finance.total.asset_sales == asset_sales + 45, "salvage pays 30% of price")
 	check(Infrastructure.sell_component(c, hw, "gpu_gtx_750ti", 1) != "", "cannot sell missing spare")
 	check(Infrastructure.sell_component(c, hw, "nope", 1) != "", "cannot sell unknown part")
 
@@ -290,10 +291,11 @@ func _init():
 	check(Infrastructure.server_metrics(dec, hw, dec.servers[0]).effective > 0.5, "decommission test server has capacity")
 	cash = dec.finance.cash
 	revenue = dec.finance.total.revenue
+	asset_sales = dec.finance.total.asset_sales
 	check(Infrastructure.decommission_server(dec, hw, 1) == "", "decommission server")
 	check(dec.servers.empty() and _near(Infrastructure.total_capacity(dec, hw), 10.0), "decommission removes capacity")
 	check(int(dec.components.get("cpu_core_i3_4130", 0)) == 1 and int(dec.components.get("storage_hdd_2tb", 0)) == 1 and int(dec.components.get("net_1gbe", 0)) == 1, "decommission returns parts")
-	check(dec.finance.cash == cash + 450 and dec.finance.total.revenue == revenue + 450, "decommission pays salvage")
+	check(dec.finance.cash == cash + 450 and dec.finance.total.revenue == revenue and dec.finance.total.asset_sales == asset_sales + 450, "decommission pays salvage")
 	check(Infrastructure.decommission_server(dec, hw, 1) != "", "cannot decommission missing server")
 
 	# ------------------------------------------------------------ save/load and migration
@@ -328,10 +330,10 @@ func _init():
 	invalid_topology_hw.racks.rack_24u_2014.capacity = 0
 	check(Infrastructure.load_data(topology_target, Infrastructure.save_data(c), invalid_topology_hw) != "", "save topology rejects rack U-capacity overflow")
 
-	check(int(saved_json.version) == 4 and saved_json.has("marketing") and saved_json.has("servers") and saved_json.has("racks") and saved_json.has("data_centers") and saved_json.has("components") and saved_json.has("cloud_payg_units") and saved_json.has("cloud_contracts") and saved_json.has("next_infra_id"), "save format version 4 stores marketing and infrastructure")
+	check(int(saved_json.version) == 5 and saved_json.has("marketing") and saved_json.has("servers") and saved_json.has("racks") and saved_json.has("data_centers") and saved_json.has("components") and saved_json.has("cloud_payg_units") and saved_json.has("cloud_contracts") and saved_json.has("next_infra_id"), "save format version 5 stores marketing and infrastructure")
 	check(saved_json.marketing.campaigns.size() == 1 and saved_json.marketing.pr_events[0].resolved and _near(saved_json.marketing.reputation.public_perception, 51.5, 0.0001), "saved marketing block")
 	var loaded = saves.load_company()
-	check(loaded != null and loaded.loaded_version == 4, "load version 4")
+	check(loaded != null and loaded.loaded_version == 5, "load version 5")
 	if loaded != null:
 		check(to_json(Infrastructure.save_data(loaded)) == to_json(Infrastructure.save_data(c)), "infrastructure state round trip")
 		check(loaded.marketing.campaigns.size() == 1 and loaded.marketing.campaigns[0].id == "mkt_1" and loaded.marketing.campaigns[0].status == "active", "campaign state round trip")
@@ -342,13 +344,15 @@ func _init():
 		sim.advance_day(loaded)
 		check(loaded.finance.cash == c.finance.cash and to_json(loaded.finance.total) == to_json(c.finance.total), "same result after loading infrastructure")
 		check(loaded.marketing.campaigns[0].status == c.marketing.campaigns[0].status and int(loaded.marketing.campaigns[0].customers) == int(c.marketing.campaigns[0].customers) and _near(loaded.marketing.reputation.public_perception, c.marketing.reputation.public_perception, 0.0001), "marketing progresses identically after loading")
-		check(saves.save(loaded), "resave version 4")
+		check(saves.save(loaded), "resave version 5")
 
 	# Version 3 marketing-only save: marketing survives, infrastructure gets defaults.
 	var v3_marketing = parse_json(to_json(saved_json))
 	v3_marketing.version = 3
-	for key in ["components", "servers", "racks", "data_centers", "cloud_payg_units", "cloud_contracts", "next_infra_id"]:
+	for key in ["components", "servers", "racks", "data_centers", "cloud_payg_units", "cloud_contracts", "next_infra_id",
+			"completed", "projects", "breakthroughs", "research_log"]:
 		v3_marketing.erase(key)
+	v3_marketing.cloud = 0
 	for ledger in ["month", "total"]:
 		for category in ["infrastructure", "cloud", "utilities"]:
 			v3_marketing[ledger].erase(category)
@@ -362,12 +366,12 @@ func _init():
 	check(old_marketing != null and old_marketing.finance.month.infrastructure == 0 and old_marketing.finance.month.cloud == 0 and old_marketing.finance.month.utilities == 0 and old_marketing.finance.total.cloud == 0, "marketing version 3 save defaults infrastructure ledgers")
 	check(old_marketing != null and old_marketing.finance.cash == int(v3_marketing.cash), "marketing version 3 cash preserved")
 	if old_marketing != null:
-		check(saves.save(old_marketing), "migrated v3 marketing save rewrites as v4")
+		check(saves.save(old_marketing), "migrated v3 marketing save rewrites as v5")
 		f = File.new()
 		f.open(saves.path, File.READ)
 		var rewritten_marketing = parse_json(f.get_as_text())
 		f.close()
-		check(int(rewritten_marketing.version) == 4 and rewritten_marketing.marketing.campaigns.size() == 1 and rewritten_marketing.servers is Array and rewritten_marketing.components is Dictionary, "rewritten v3 marketing save is complete v4")
+		check(int(rewritten_marketing.version) == 5 and rewritten_marketing.marketing.campaigns.size() == 1 and rewritten_marketing.servers is Array and rewritten_marketing.components is Dictionary, "rewritten v3 marketing save is complete v5")
 
 	# Version 3 infrastructure-only save: infrastructure survives, marketing gets defaults.
 	var v3_infra = parse_json(to_json(saved_json))
@@ -391,7 +395,7 @@ func _init():
 		f.open(saves.path, File.READ)
 		var rewritten_infra = parse_json(f.get_as_text())
 		f.close()
-		check(int(rewritten_infra.version) == 4 and rewritten_infra.marketing is Dictionary and rewritten_infra.marketing.campaigns.empty() and rewritten_infra.servers.size() == saved_json.servers.size() and rewritten_infra.data_centers.size() == saved_json.data_centers.size(), "rewritten v3 infrastructure save is complete v4")
+		check(int(rewritten_infra.version) == 5 and rewritten_infra.marketing is Dictionary and rewritten_infra.marketing.campaigns.empty() and rewritten_infra.servers.size() == saved_json.servers.size() and rewritten_infra.data_centers.size() == saved_json.data_centers.size(), "rewritten v3 infrastructure save is complete v5")
 
 	# Version 2 save: no infrastructure or marketing fields and old ledger categories only.
 	var v2 = parse_json(to_json(saved_json))
@@ -416,7 +420,7 @@ func _init():
 		f.open(saves.path, File.READ)
 		var rewritten = parse_json(f.get_as_text())
 		f.close()
-		check(int(rewritten.version) == 4 and rewritten.servers is Array and rewritten.marketing is Dictionary and rewritten.marketing.campaigns.empty(), "rewritten save is version 4 with both systems")
+		check(int(rewritten.version) == 5 and rewritten.servers is Array and rewritten.marketing is Dictionary and rewritten.marketing.campaigns.empty(), "rewritten save is version 5 with both systems")
 
 	# Version 1 save.
 	var ledger = {"revenue": 0, "salaries": 100, "rent": 60, "operations": 25, "research": 0}
@@ -436,15 +440,15 @@ func _init():
 		f.open(saves.path, File.READ)
 		var rewritten_v1 = parse_json(f.get_as_text())
 		f.close()
-		check(int(rewritten_v1.version) == 4 and rewritten_v1.servers is Array and rewritten_v1.marketing is Dictionary, "rewritten v1 save is version 4 with both systems")
+		check(int(rewritten_v1.version) == 5 and rewritten_v1.servers is Array and rewritten_v1.marketing is Dictionary, "rewritten v1 save is version 5 with both systems")
 
-	# Corrupted version 4 saves are rejected.
+	# Corrupted version 5 saves are rejected.
 	_write(saves.path, to_json(saved_json))
 	dir.remove(saves.path + ".bak")
 	dir.remove(saves.path + ".v1")
 	var base = parse_json(to_json(saved_json))
-	base.version = 5
-	_reject(saves, base, "unsupported version 5")
+	base.version = 6
+	_reject(saves, base, "unsupported version 6")
 	base = parse_json(to_json(saved_json))
 	base.erase("marketing")
 	_reject(saves, base, "version 4 missing marketing block")

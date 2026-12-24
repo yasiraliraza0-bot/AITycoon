@@ -15,6 +15,7 @@ const MIN_BUDGET = 500
 const MAX_BUDGET = 500000
 const MAX_ACTIVE = 3
 const MAX_DURATION = 60
+const MAX_HISTORY = 100
 const REP_KEYS = ["customer_trust", "technical_credibility", "public_perception", "enterprise_reputation", "innovation"]
 
 static func defaults():
@@ -44,6 +45,7 @@ static func normalize(data):
 		for item in data.campaigns:
 			if _valid_campaign(item):
 				result.campaigns.append(item.duplicate(true))
+	_trim_campaigns(result.campaigns)
 	if typeof(data.get("pr_events")) == TYPE_ARRAY:
 		for item in data.pr_events:
 			if _valid_pr(item):
@@ -130,10 +132,17 @@ static func validate_state(data):
 			return "invalid " + key
 	if typeof(data.get("campaigns")) != TYPE_ARRAY:
 		return "campaigns is not an array"
+	if data.campaigns.size() > 10000:
+		return "campaign history is too large"
+	var active_campaigns = 0
 	var ids = {}
 	for item in data.campaigns:
 		if not _valid_campaign(item) or ids.has(item.id):
 			return "invalid campaign"
+		if item.status == "active":
+			active_campaigns += 1
+			if active_campaigns > MAX_ACTIVE:
+				return "too many active campaigns"
 		ids[item.id] = true
 		if item.id.begins_with("mkt_") and int(item.id.substr(4)) >= int(data.next_campaign_id):
 			return "next_campaign_id would repeat an ID"
@@ -183,6 +192,7 @@ static func create_campaign(c, name, kind, budget, duration):
 		"status": "active", "reach": 0.0, "customers": 0,
 		"effectiveness": _effectiveness(c, kind), "refunded": false
 	})
+	_trim_history(c)
 	return "Campaign funded. It starts tomorrow."
 
 static func cancel_campaign(c, campaign_id):
@@ -223,8 +233,24 @@ static func advance_day(c):
 			_change_reputation(c.marketing, "public_perception", rep_delta)
 			if gained > 0:
 				_change_reputation(c.marketing, "customer_trust", min(0.5, float(gained) / 100.0))
+	_trim_history(c)
 
 # Customers go to released products, split evenly. Without one there is nobody to sign up.
+# Keep a bounded campaign ledger while never removing active campaigns.
+static func _trim_history(c):
+	_trim_campaigns(c.marketing.campaigns)
+
+static func _trim_campaigns(campaigns):
+	while campaigns.size() > MAX_HISTORY + MAX_ACTIVE:
+		var removed = false
+		for i in range(campaigns.size()):
+			if campaigns[i].status != "active":
+				campaigns.remove(i)
+				removed = true
+				break
+		if not removed:
+			break
+
 static func _deliver(c, gained):
 	var live = []
 	for p in c.products:

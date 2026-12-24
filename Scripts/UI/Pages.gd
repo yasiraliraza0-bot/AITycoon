@@ -80,11 +80,12 @@ static func _chart(root, c):
 static func _ledger(row, title, ledger):
 	var v = UI.card(row, title)
 	UI.line(v, "Revenue", UI.money(ledger.revenue), UI.color("GOOD"))
+	UI.line(v, "Asset sales", UI.money(ledger.asset_sales), UI.color("GOOD"))
 	for key in Finance.CATEGORIES:
-		if key == "revenue":
+		if key in ["revenue", "asset_sales"]:
 			continue
 		UI.line(v, Finance.label(key), UI.money(ledger[key]))
-	var net = ledger.revenue - Finance.expenses_of(ledger)
+	var net = ledger.revenue + ledger.asset_sales - Finance.expenses_of(ledger)
 	UI.line(v, "Net result", UI.money(net), UI.color("GOOD") if net >= 0 else UI.color("BAD"))
 
 static func _research(root, game):

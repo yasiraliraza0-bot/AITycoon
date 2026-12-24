@@ -78,8 +78,11 @@ static func palette():
 		}
 	}
 	var selected = "midnight"
-	if GameManager.ui_theme in THEME_IDS:
-		selected = GameManager.ui_theme
+	var main_loop = Engine.get_main_loop()
+	if main_loop is SceneTree:
+		var manager = main_loop.root.get_node_or_null("GameManager")
+		if manager != null and manager.ui_theme in THEME_IDS:
+			selected = manager.ui_theme
 	return themes[selected]
 
 static func color(key):

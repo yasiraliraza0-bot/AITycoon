@@ -32,10 +32,10 @@ func _open(game, view):
 	if view[1] != "":
 		game.set_view(view[1], view[2])
 
-func _test_appearance(game):
-	var original_theme = GameManager.ui_theme
+func _test_appearance(game, manager):
+	var original_theme = manager.ui_theme
 	for theme_id in UI.THEME_IDS:
-		GameManager.ui_theme = theme_id
+		manager.ui_theme = theme_id
 		var colors = UI.palette()
 		for key in ["BG_TOP", "BG_BOTTOM", "PANEL", "CARD_BG", "LINE", "TEXT", "ACCENT", "GOOD", "BAD"]:
 			if not colors.has(key):
@@ -48,7 +48,7 @@ func _test_appearance(game):
 			failures += 1
 			print("FAIL: theme ", theme_id, " has no visible accent")
 		game._apply_theme()
-	GameManager.ui_theme = original_theme
+	manager.ui_theme = original_theme
 	game._apply_theme()
 
 func _press_all(game):
@@ -76,7 +76,11 @@ func _press_all(game):
 
 func _idle(_delta):
 	frame += 1
-	var manager = root.get_node("GameManager")
+	var manager = root.get_node_or_null("GameManager")
+	if manager == null:
+		push_error("GameManager autoload failed; UI test cannot start.")
+		quit(1)
+		return false
 	if frame == 3:
 		var sim = manager.simulation
 		var c = sim.new_company("UI Labs", "U", "normal")
@@ -90,7 +94,7 @@ func _idle(_delta):
 		game.run("hire", [game.company.candidates[0].id])
 		game.product_name = "Helper"
 		game.run("create", [])
-		_test_appearance(game)
+		_test_appearance(game, manager)
 		# Twice, so buttons that appear after a purchase are pressed too.
 		_press_all(game)
 		_press_all(game)

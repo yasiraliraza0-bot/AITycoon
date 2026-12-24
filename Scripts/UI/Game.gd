@@ -27,10 +27,10 @@ const TOP_HEIGHT = 54
 const BOTTOM_HEIGHT = 84
 const SIDE_WIDTH = 232
 const PRODUCT_COMMANDS = ["create", "set_budget", "start_development", "launch",
-	"start_update", "fix_reliability", "assign_dev", "unassign_dev", "set_model_capability", "set_model_size"]
+	"start_update", "fix_reliability", "assign_dev", "unassign_dev", "set_model_capability", "set_model_size", "set_model_graph"]
 const INFRA_COMMANDS = ["buy_component", "sell_component", "buy_server", "decommission_server",
 	"buy_rack", "move_rack", "place_server", "install_component", "remove_component",
-	"repair_server", "construct_datacenter", "expand_datacenter", "set_cloud_payg",
+	"repair_server", "construct_datacenter", "expand_datacenter",
 	"cloud_buy_contract", "cloud_cancel_contract"]
 
 var clock = TimeManager.new()
@@ -402,6 +402,13 @@ func run(command, args):
 			refresh()
 			return
 	confirm_action = ""
+	if command == "set_cloud_payg":
+		var requested_units = int(args[0]) if not args.empty() else company.cloud_payg_units
+		message = Research.rent_cloud(company, sim.office, requested_units - company.cloud_payg_units, sim)
+		confirm_fire = -1
+		confirm_discontinue = -1
+		refresh()
+		return
 	# Fields edited on the page are read when the command is clicked, not when
 	# the button was built.
 	var call_args = args
@@ -468,6 +475,9 @@ func apply_model_size(id, option):
 func apply_model_capability(id, key, spin):
 	spin.apply()
 	run("set_model_capability", [id, key, spin.value])
+
+func apply_model_graph(graph, id):
+	run("set_model_graph", [id, graph])
 
 func apply_budget(id, spin):
 	spin.apply()
