@@ -20,6 +20,7 @@ var type_picker
 
 func setup(value):
 	graph = value.duplicate(true) if typeof(value) == TYPE_DICTIONARY else Architecture.default_graph()
+	_update_size()
 	update()
 
 func set_read_only(value):
@@ -31,7 +32,7 @@ func set_read_only(value):
 
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	rect_min_size = Vector2(980, 520)
+	_update_size()
 	var toolbar = HBoxContainer.new()
 	toolbar.rect_position = Vector2(0, 0)
 	toolbar.rect_size = Vector2(980, TOOLBAR_HEIGHT)
@@ -123,7 +124,7 @@ func _draw():
 		var b = _node_rect(target).position + Vector2(0, NODE_SIZE.y * 0.5)
 		_draw_wire(a, b, UI.color("ACCENT"))
 	if connect_from != "":
-		var source = Architecture._node(graph, connect_from)
+		var source = Architecture.node_by_id(graph, connect_from)
 		if source != null:
 			var a = _node_rect(source).position + Vector2(NODE_SIZE.x, NODE_SIZE.y * 0.5)
 			_draw_wire(a, mouse_position, UI.color("GOOD"))
@@ -203,12 +204,19 @@ func _gui_input(event):
 		if drag_node != "":
 			for node in graph.nodes:
 				if node.id == drag_node:
-					node.x = clamp(event.position.x - drag_offset.x, 0.0, 2800.0)
+					node.x = clamp(event.position.x - drag_offset.x, 0.0, max(0.0, rect_size.x - NODE_SIZE.x))
 					node.y = clamp(event.position.y - drag_offset.y - TOOLBAR_HEIGHT - 4, 0.0, 2800.0)
 					break
 		update()
 
+func _update_size():
+	var max_y = 0.0
+	for node in graph.get("nodes", []):
+		max_y = max(max_y, float(node.get("y", 0.0)))
+	rect_min_size = Vector2(980, max(360.0, max_y + TOOLBAR_HEIGHT + NODE_SIZE.y + 24.0))
+
 func _changed():
+	_update_size()
 	_update_status()
 	update()
 	emit_signal("graph_changed", graph.duplicate(true))
