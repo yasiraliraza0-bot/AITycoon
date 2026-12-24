@@ -36,14 +36,13 @@ func save(c):
 	file.close()
 	var dir = Directory.new()
 	# Keep the old backup if the current file is damaged.
-	if _read(path) != null:
+	var previous = _read(path)
+	if previous != null:
 		dir.copy(path, path + ".bak")
-		# Keep the Phase 1 and 2 files once, so upgrading can be undone.
-		var before = int(_read(path).loaded_version)
-		if before == 1 and not File.new().file_exists(path + ".v1"):
-			dir.copy(path, path + ".v1")
-		if before == 2 and not File.new().file_exists(path + ".v2"):
-			dir.copy(path, path + ".v2")
+		# Keep each older format once, so upgrading can be undone.
+		var keep = "%s.v%d" % [path, previous.loaded_version]
+		if previous.loaded_version < VERSION and not File.new().file_exists(keep):
+			dir.copy(path, keep)
 	error = dir.rename(path + ".tmp", path)
 	if error != OK:
 		return _fail("Could not replace the save file (error %d)." % error)
@@ -73,7 +72,13 @@ func _is_count(value):
 func _is_number(value):
 	return typeof(value) in [TYPE_INT, TYPE_REAL] and value >= 0 and value <= MAX_NUMBER
 
+var _cfg = null
+var _hw = null
+
+# Definitions are parsed once, not on every read.
 func _config():
+	if _cfg != null:
+		return _cfg
 	var file = File.new()
 	file.open("res://Data/office.json", File.READ)
 	var cfg = parse_json(file.get_as_text())
@@ -84,16 +89,22 @@ func _config():
 	file.open("res://Data/Products/categories.json", File.READ)
 	cfg.products = parse_json(file.get_as_text())
 	file.close()
+	_cfg = cfg
 	return cfg
 
 func _hardware_config():
+	if _hw != null:
+		return _hw
 	var file = File.new()
 	if file.open("res://Data/hardware.json", File.READ) != OK:
 		push_error("Cannot open Data/hardware.json for save validation.")
 		return {}
 	var hw = parse_json(file.get_as_text())
 	file.close()
-	return hw if typeof(hw) == TYPE_DICTIONARY else {}
+	if typeof(hw) != TYPE_DICTIONARY:
+		return {}
+	_hw = hw
+	return hw
 
 func _people(list, cfg):
 	if typeof(list) != TYPE_ARRAY:
@@ -130,6 +141,8 @@ func _rooms(list, cfg):
 			return null
 		for item in room.items:
 			if typeof(item) != TYPE_STRING or (item != "" and not cfg.items.has(item)):
+				return null
+			if item != "" and not room.type in cfg.items[item].rooms:
 				return null
 		result.append({"type": room.type, "level": int(room.level), "items": room.items})
 	return result
@@ -259,6 +272,9 @@ func _read(file_path):
 		c.condition = clamp(float(d.condition), 0.0, 100.0)
 		c.next_id = int(d.next_id)
 		c.batch = int(d.batch)
+	if version > 1 and not _ids_consistent(c):
+		push_warning("Rejected save: employee IDs contradict each other")
+		return null
 	for value in d.cash_history:
 		if not _is_count(value):
 			return null
@@ -272,7 +288,7 @@ func _read(file_path):
 			# saves omit them; v3 infrastructure saves include them). Development
 			# was added with products, so pre-products saves of any version default it.
 			var fallback = null
-			if version == 1 or category == "development":
+			if version == 1 or category in ["development", "product_ops"]:
 				fallback = 0
 			elif version < 4 and category in c.finance.INFRASTRUCTURE_CATEGORIES:
 				fallback = 0
@@ -331,7 +347,46 @@ func _read(file_path):
 			push_warning("Rejected save: invalid products state")
 			return null
 		c.products = loaded_products
+		if not _products_consistent(c):
+			push_warning("Rejected save: products contradict each other")
+			return null
 	return c
+
+# One founder, no repeated IDs, and next_id above every ID in use.
+func _ids_consistent(c):
+	var seen = {}
+	var founders = 0
+	# Former staff are history only, so they just keep the counter above them.
+	for e in c.former:
+		c.next_id = int(max(c.next_id, e.id + 1))
+	for e in c.employees + c.candidates:
+		if seen.has(e.id):
+			return false
+		seen[e.id] = true
+		# A low counter is repairable, so repair it instead of losing the save.
+		c.next_id = int(max(c.next_id, e.id + 1))
+	for e in c.employees:
+		if e.id == 0:
+			founders += 1
+	return founders == 1
+
+func _products_consistent(c):
+	var ids = {}
+	var names = {}
+	var busy = {}
+	for p in c.products:
+		if ids.has(p.id) or names.has(p.name.to_lower()):
+			return false
+		c.next_id = int(max(c.next_id, p.id + 1))
+		if p.status == "released" and (p.price < 1 or p.launched_day < 0):
+			return false
+		ids[p.id] = true
+		names[p.name.to_lower()] = true
+		for id in p.assigned:
+			if id == 0 or busy.has(id):
+				return false
+			busy[id] = true
+	return true
 
 func _has_infrastructure_data(d):
 	for key in INFRASTRUCTURE_KEYS:
