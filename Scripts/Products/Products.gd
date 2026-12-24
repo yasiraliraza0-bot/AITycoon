@@ -8,6 +8,7 @@ const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const TechEffects = preload("res://Scripts/Research/TechEffects.gd")
 const ModelStudio = preload("res://Scripts/Products/ModelStudio.gd")
+const ModelArchitecture = preload("res://Scripts/Products/ModelArchitecture.gd")
 
 const STATUS = ["draft", "development", "testing", "ready", "released", "discontinued"]
 # How much of a full work day each role contributes to a development project.
@@ -113,6 +114,14 @@ static func set_model_size(c, _sim, id, value):
 		return "Model size can only be changed before development starts."
 	return ModelStudio.set_model_size(p.model, value)
 
+static func set_model_graph(c, _sim, id, graph):
+	var p = find(c, id)
+	if p == null:
+		return "That product no longer exists."
+	if p.status != "draft":
+		return "The architecture network can only be edited before development starts."
+	return ModelStudio.set_architecture_graph(p.model, graph)
+
 static func set_model_capability(c, _sim, id, key, value):
 	var p = find(c, id)
 	if p == null:
@@ -132,6 +141,9 @@ static func assign_dev(c, sim, id, employee_id):
 		return "The founder cannot be assigned to a product."
 	if employee_id in p.assigned:
 		return "%s is already on this product." % e.name
+	for project_id in c.projects:
+		if employee_id in c.projects[project_id].team:
+			return "%s is already assigned to research." % e.name
 	for other in c.products:
 		if other != p and employee_id in other.assigned:
 			return "%s is already working on %s." % [e.name, other.name]
@@ -167,6 +179,8 @@ static func start_development(c, sim, id):
 		return "That product no longer exists."
 	if p.status != "draft":
 		return "Development on this product has already started."
+	if not ModelArchitecture.is_buildable(p.model.get("architecture_graph", ModelArchitecture.default_graph())):
+		return "Connect every model component from Input through to Output before development."
 	if p.assigned.empty():
 		return "Assign at least one employee first."
 	if p.budget_per_day <= 0:
