@@ -52,7 +52,7 @@ static func build(root, game):
 					"Output %d%%, %s" % [int(100 * Research.power(c, cfg, e, seats)), "idle" if on == "" else cfg.tech.techs[on].name])
 		"Compute":
 			var row = UI.hbox(root, 14)
-			UI.stat(row, "Capacity", str(int(Research.capacity(c, cfg))))
+			UI.stat(row, "Capacity", str(int(Research.capacity(c, cfg, true, game.sim))))
 			UI.stat(row, "In use", str(int(ceil(game.sim.compute_demand(c)))))
 			UI.stat(row, "On-demand cloud units", str(c.cloud))
 			UI.stat(row, "Cloud cost a day", UI.money(Research.cloud_cost(c, cfg, game.sim)))
