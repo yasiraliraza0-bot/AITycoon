@@ -557,14 +557,14 @@ func zoom_office(texture):
 
 func _on_save():
 	message = "Game saved." if GameManager.save_game() else GameManager.saves.last_error
-	_show_status(message, UI.TEXT)
+	_show_status(message, UI.color("TEXT"))
 
 func _on_menu():
 	clock.set_speed(0)
 	if GameManager.save_game():
 		GameManager.go_to("MainMenu")
 	else:
-		_show_status(GameManager.saves.last_error, UI.BAD)
+		_show_status(GameManager.saves.last_error, UI.color("BAD"))
 
 func _unhandled_key_input(event):
 	if event.pressed and not event.echo and event.scancode == KEY_ESCAPE and panel.visible:
