@@ -281,14 +281,16 @@ func _apply_theme():
 		company_label.add_color_override("font_color", UI.color("HEADING"))
 	if status != null:
 		status.add_stylebox_override("normal", UI.box(UI.color("PANEL"), UI.color("LINE"), 10))
-	_retint_icons(self)
+	_refresh_theme_nodes(self)
 	refresh()
 
-func _retint_icons(node):
-	if node is IconButton:
+func _refresh_theme_nodes(node):
+	if node is IconButton or node is StatCard:
 		node.apply_theme()
+	elif node is CanvasItem:
+		node.update()
 	for child in node.get_children():
-		_retint_icons(child)
+		_refresh_theme_nodes(child)
 
 func _customers():
 	var total = 0
