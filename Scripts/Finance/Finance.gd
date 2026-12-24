@@ -3,8 +3,7 @@ extends Reference
 
 const CATEGORIES = ["revenue", "salaries", "rent", "operations", "research",
 	"maintenance", "hiring", "equipment", "compute", "development", "infrastructure", "cloud", "utilities", "product_ops", "asset_sales"]
-# Added by Phase 6 infrastructure (initially version 3) and kept in unified
-# version 4; saves from earlier formats default these to zero.
+# Asset resale is an income category, not operating revenue. Older saves default it to zero.
 const INFRASTRUCTURE_CATEGORIES = ["infrastructure", "cloud", "utilities"]
 const LABELS = {
 	"salaries": "Salaries", "rent": "Rent", "operations": "Operations", "research": "Research",
