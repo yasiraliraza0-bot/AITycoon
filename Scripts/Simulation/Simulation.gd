@@ -139,6 +139,10 @@ func advance_day(c):
 		])
 	c.finance.earn(daily_revenue(c))
 	var costs = daily_costs(c)
+	# PAYG is shown in daily_costs for the UI, but reserved and reconciled below
+	# only after we know which compute work can actually execute.
+	var displayed_payg = int(round(float(Infrastructure.operating_costs(c, hardware, compute_demand(c)).cloud_payg) * (1.0 - clamp(TechEffects.totals(c, office).cloud_discount, 0.0, 0.75))))
+	costs.cloud = max(0, int(costs.cloud) - displayed_payg)
 	for category in costs:
 		if not c.finance.spend(category, costs[category]):
 			c.finance.spend(category, c.finance.cash) # pay what is left
