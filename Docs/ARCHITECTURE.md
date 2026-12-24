@@ -91,3 +91,5 @@ The UI issues commands and renders results; it is not the authority for game rul
 - **Billing:** subscriptions bill once per calendar month; enterprise contracts in January, April, July and October. The month ledger resets before any charge on the first day.
 - **Ledger:** `development` is project budgets; `product_ops` is daily running cost. Version 4 saves without `product_ops` load it as zero.
 - **Marketing:** campaign customers are added to released products; public and enterprise reputation scale product growth (neutral at 50).
+- **Research:** `TechData` validates the 45-technology prerequisite graph; `Research` owns projects, teams, progress and breakthroughs; `TechEffects.totals()` centralizes completed-technology bonuses. `Company.cloud` is a compatibility mirror; Infrastructure is the authoritative compute pool.
+- **Metered compute billing:** reserve the projected PAYG charge and expected workload spend before work. If the reservation is unaffordable, PAYG capacity is disabled for that tick. Reconcile the reservation against research and product compute actually executed, refunding unused capacity.
