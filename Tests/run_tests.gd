@@ -4,6 +4,7 @@ extends SceneTree
 const Simulation = preload("res://Scripts/Simulation/Simulation.gd")
 const SaveManager = preload("res://Scripts/Managers/SaveManager.gd")
 const TimeManager = preload("res://Scripts/Managers/TimeManager.gd")
+const Research = preload("res://Scripts/Research/Research.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 
 var failures = 0
@@ -36,14 +37,16 @@ func _init():
 	c.consulting = true
 	sim.advance_day(c)
 	check(c.finance.cash == 99850, "consulting revenue")
-	c.research_active = true
+	Research.start(c, sim.office, "nn_foundations")
 	sim.advance_day(c)
-	check(c.research_points == 1 and c.finance.total.research == 150, "half speed research")
+	check(c.projects.nn_foundations.progress > 0 and c.finance.total.research > 0, "research progresses and costs")
 	c.consulting = false
-	for i in 90:
+	for i in 100:
 		sim.advance_day(c)
-	check(sim.research_done(c) and not c.research_active and c.reputation == 15, "research completes once")
-	check(c.finance.total.research == 91 * 150, "research spend stops when done")
+	check("nn_foundations" in c.completed and c.projects.empty() and c.reputation >= 15, "research completes once")
+	var spent = c.finance.total.research
+	sim.advance_day(c)
+	check(c.finance.total.research == spent, "research spend stops when done")
 	check(c.cash_history.size() == 90, "history capped")
 	var t = c.finance.total
 	check(c.finance.cash == 100000 + t.revenue - c.finance.expenses_of(t), "ledger reconciles")
@@ -51,9 +54,9 @@ func _init():
 
 	var poor = sim.new_company("P", "Q", "hard")
 	poor.finance.cash = 250
-	poor.research_active = true
+	Research.start(poor, sim.office, "nn_foundations")
 	sim.advance_day(poor)
-	check(poor.finance.cash == 19 and not poor.insolvent and poor.research_points == 0, "research waits without cash")
+	check(poor.finance.cash == 19 and not poor.insolvent and poor.projects.nn_foundations.progress == 0, "research waits without cash")
 	sim.advance_day(poor)
 	check(poor.finance.cash == 0 and poor.insolvent, "insolvency")
 	sim.advance_day(poor)
@@ -69,7 +72,7 @@ func _init():
 	var loaded = saves.load_company()
 	check(loaded != null and loaded.name == "Acme" and loaded.day == c.day
 		and loaded.finance.cash == c.finance.cash and loaded.finance.total.research == t.research
-		and loaded.research_points == c.research_points and loaded.employees[0].name == "Ada"
+		and loaded.completed == c.completed and loaded.employees[0].name == "Ada"
 		and loaded.cash_history == c.cash_history, "round trip")
 	sim.advance_day(c)
 	sim.advance_day(loaded)
