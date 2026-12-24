@@ -284,7 +284,10 @@ static func advance_day(c, sim):
 			if is_update:
 				used_compute += float(cat.serving_compute)
 			if _dev_day(c, sim, p, fx, ratio):
-				used_compute += float(ceil(cat.compute / 2.0)) if is_update else float(cat.compute)
+				if is_update:
+					used_compute += float(ceil(cat.compute / 2.0))
+				else:
+					used_compute += float(cat.compute)
 		elif p.status == "testing":
 			p.reliability = clamp(p.reliability + 0.25 * (p.quality - p.reliability), 5.0, 95.0)
 			p.days_left -= 1
