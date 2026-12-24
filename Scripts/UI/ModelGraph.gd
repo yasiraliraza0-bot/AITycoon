@@ -133,6 +133,8 @@ func _draw():
 		var selected = node.id == selected_node
 		var fill = UI.color("PANEL_LIGHT") if selected else UI.color("CARD_BG")
 		draw_rect(rect, fill)
+		var node_accent = UI.color("GOOD") if node.type in ["input", "embedding", "memory"] else UI.color("ACCENT")
+		draw_rect(Rect2(rect.position, Vector2(NODE_SIZE.x, 5)), node_accent)
 		draw_rect(rect, UI.color("ACCENT") if selected else UI.color("LINE"), false, 2.0)
 		var title = Architecture.NODE_LABELS.get(node.type, node.type)
 		draw_string(UI.font(12, true), rect.position + Vector2(9, 25), title, UI.color("TEXT"), NODE_SIZE.x - 18)
@@ -155,6 +157,10 @@ func _draw_wire(a, b, color):
 		var point = inv * inv * inv * a + 3.0 * inv * inv * t * control_a 				+ 3.0 * inv * t * t * control_b + t * t * t * b
 		draw_line(previous, point, color, 2.5)
 		previous = point
+	var direction = (b - previous).normalized()
+	var side = Vector2(-direction.y, direction.x)
+	draw_colored_polygon(PoolVector2Array([b, b - direction * 10.0 + side * 5.0,
+			b - direction * 10.0 - side * 5.0]), color)
 
 func _gui_input(event):
 	if read_only:
