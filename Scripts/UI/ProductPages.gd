@@ -5,6 +5,7 @@ const UI = preload("res://Scripts/UI/UI.gd")
 const Products = preload("res://Scripts/Products/Products.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
+const ModelStudio = preload("res://Scripts/Products/ModelStudio.gd")
 
 static func build(root, game):
 	var c = game.company
@@ -118,12 +119,45 @@ static func _cost_note(cat):
 			int(cat.compute), max(1, months), UI.money(int(cat.dev_cost_per_day)), UI.money(int(cat.op_cost_per_day))]
 
 static func _draft(root, game, p):
-	var v = UI.card(root, "%s — draft" % p.name)
+	var v = UI.card(root, "%s — model configuration" % p.name)
+	_model_configuration(v, game, p)
 	_team(root, game, p, v)
 	_budget(v, game, p)
 	v.add_child(UI.command("Begin development", game, "start_development", [p.id],
 			p.assigned.empty() or p.budget_per_day <= 0))
 	v.add_child(UI.note("Budget pays for speed; a reference budget is %s a day." % UI.money(int(game.sim.products.categories[p.category].dev_cost_per_day))))
+
+
+static func _model_configuration(root, game, p):
+	var config = p.model
+	var card = UI.card(root, "Model capabilities")
+	card.add_child(UI.note("Tune what this model is good at. Higher settings improve category fit, but larger model configurations require more compute and take longer to train."))
+	for key in ModelStudio.CAPABILITIES:
+		var row = UI.hbox(card, 8)
+		row.add_child(UI.clipped(ModelStudio.LABELS[key]))
+		var spin = SpinBox.new()
+		spin.min_value = 0
+		spin.max_value = 100
+		spin.step = 5
+		spin.value = config.capabilities[key]
+		row.add_child(spin)
+		row.add_child(UI.button("Apply", game, "apply_model_capability", [p.id, key, spin]))
+	var tech = UI.card(root, "Model architecture and scale")
+	UI.line(tech, "Architecture", "Transformer (more architectures can be unlocked later)")
+	var size_row = UI.hbox(tech, 8)
+	size_row.add_child(UI.clipped("Model size"))
+	var size_option = OptionButton.new()
+	for size_name in ["Small", "Medium", "Large", "Massive"]:
+		size_option.add_item(size_name)
+	size_option.selected = ["small", "medium", "large", "massive"].find(config.model_size)
+	size_row.add_child(size_option)
+	size_row.add_child(UI.button("Apply size", game, "apply_model_size", [p.id, size_option]))
+	UI.line(tech, "Parameters", "%.1f billion" % float(config.parameters_b))
+	UI.line(tech, "Context window", "%dK tokens" % int(config.context_k))
+	UI.line(tech, "Training compute factor", "%.2fx" % ModelStudio.compute_factor(config))
+	var report = ModelStudio.evaluation(config, p.category)
+	UI.line(tech, "Current capability average", "%d / 100" % report.overall)
+	UI.line(tech, "Category fit", "%d / 100" % report.category_fit)
 
 static func _progress(root, game, p):
 	var c = game.company

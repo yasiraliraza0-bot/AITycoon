@@ -7,6 +7,7 @@ const Office = preload("res://Scripts/Office/Office.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const TechEffects = preload("res://Scripts/Research/TechEffects.gd")
+const ModelStudio = preload("res://Scripts/Products/ModelStudio.gd")
 
 const STATUS = ["draft", "development", "testing", "ready", "released", "discontinued"]
 # How much of a full work day each role contributes to a development project.
@@ -50,7 +51,7 @@ static func compute_demand(c, sim):
 	for p in c.products:
 		var cat = sim.products.categories[p.category]
 		if p.status == "development" and _working(p):
-			total += int(cat.compute)
+			total += int(ceil(float(cat.compute) * ModelStudio.compute_factor(p.model)))
 		elif p.status == "released":
 			total += int(cat.serving_compute)
 			if p.update != "" and _working(p):
@@ -100,9 +101,25 @@ static func create(c, sim, name, category):
 			"spent": 0, "total_spent": 0, "days_left": 0, "update": "",
 			"quality": 0.0, "reliability": 0.0, "price": 0, "launched_day": -1,
 			"customers": 0, "enterprise": 0, "satisfaction": 60.0, "op_unpaid": 0,
-			"revenue_last": 0, "opex_last": 0, "opex_month": 0, "history": []})
+			"revenue_last": 0, "opex_last": 0, "opex_month": 0, "history": [], "model": ModelStudio.defaults(category)})
 	c.next_id += 1
 	return ""
+
+static func set_model_size(c, _sim, id, value):
+	var p = find(c, id)
+	if p == null:
+		return "That product no longer exists."
+	if p.status != "draft":
+		return "Model size can only be changed before development starts."
+	return ModelStudio.set_model_size(p.model, value)
+
+static func set_model_capability(c, _sim, id, key, value):
+	var p = find(c, id)
+	if p == null:
+		return "That product no longer exists."
+	if p.status != "draft":
+		return "Model settings can only be changed before development starts."
+	return ModelStudio.set_capability(p.model, key, value)
 
 static func assign_dev(c, sim, id, employee_id):
 	var p = find(c, id)
@@ -155,7 +172,7 @@ static func start_development(c, sim, id):
 	if p.budget_per_day <= 0:
 		return "Set a development budget first."
 	var cat = sim.products.categories[p.category]
-	if sim.compute_demand(c) + int(cat.compute) > compute_capacity(c, sim):
+	if sim.compute_demand(c) + int(ceil(float(cat.compute) * ModelStudio.compute_factor(p.model))) > compute_capacity(c, sim):
 		return "Not enough computing capacity. Add servers or cloud capacity in Infrastructure."
 	p.dev_needed = int(cat.dev_points)
 	p.progress = 0.0
@@ -259,7 +276,8 @@ static func _complete_cycle(c, sim, p, fx):
 	var research_fx = TechEffects.totals(c, sim.office)
 	if p.status == "development":
 		var language_bonus = research_fx.language_quality if p.category == "language" else 0.0
-		p.quality = clamp(float(cat.quality_base) + 55.0 * craft_ratio + 20.0 * language_bonus, 5.0, 98.0)
+		var model_bonus = ModelStudio.quality_bonus(p.model, p.category)
+		p.quality = clamp(float(cat.quality_base) + 55.0 * craft_ratio + 20.0 * language_bonus + model_bonus, 5.0, 98.0)
 		p.reliability = clamp(float(cat.reliability_base) + 0.55 * p.quality
 				+ 20.0 * min(1.0, fx.infrastructure), 5.0, 95.0)
 		p.status = "testing"
@@ -368,7 +386,8 @@ static func _points(c, sim, p, fx, ratio):
 	var cat = sim.products.categories[p.category]
 	var budget_factor = p.budget_per_day / float(cat.dev_cost_per_day)
 	var research_edge = min(1.0, fx.research)
-	return _team_power(c, sim, p) * budget_factor * ratio * (1.0 + 0.25 * research_edge)
+	var model_factor = ModelStudio.compute_factor(p.model)
+	return _team_power(c, sim, p) * budget_factor * ratio * (1.0 + 0.25 * research_edge) / model_factor
 
 # Called when someone leaves the company.
 static func release_employee(c, employee_id):

@@ -1,0 +1,111 @@
+extends Reference
+# In-game model configuration and deterministic evaluation. No external ML is run.
+
+const CAPABILITIES = ["coding", "debugging", "reasoning", "mathematics",
+		"language", "knowledge", "creativity", "vision", "instruction_following"]
+const LABELS = {
+	"coding": "Coding", "debugging": "Debugging", "reasoning": "Reasoning",
+	"mathematics": "Mathematics", "language": "Language", "knowledge": "Knowledge",
+	"creativity": "Creativity", "vision": "Vision",
+	"instruction_following": "Instruction following"
+}
+
+static func defaults(category):
+	var values = {}
+	for key in CAPABILITIES:
+		values[key] = 30
+	match category:
+		"coding":
+			values.coding = 55
+			values.debugging = 45
+		"image":
+			values.vision = 60
+			values.creativity = 55
+		"enterprise":
+			values.knowledge = 55
+			values.instruction_following = 55
+		"language", "voice":
+			values.language = 60
+			values.instruction_following = 45
+		"video":
+			values.vision = 55
+			values.creativity = 60
+	return {"capabilities": values, "architecture": "transformer",
+			"model_size": "small", "parameters_b": 1.0,
+			"dataset_quality": 50, "context_k": 8, "quantization": "fp16"}
+
+static func validate(config):
+	if typeof(config) != TYPE_DICTIONARY:
+		return false
+	if not config.has("capabilities") or typeof(config.capabilities) != TYPE_DICTIONARY:
+		return false
+	for key in CAPABILITIES:
+		var value = config.capabilities.get(key, null)
+		if typeof(value) != TYPE_INT or value < 0 or value > 100:
+			return false
+	if not config.get("architecture", "") in ["transformer"]:
+		return false
+	if not config.get("model_size", "") in ["small", "medium", "large", "massive"]:
+		return false
+	if not config.get("quantization", "") in ["fp16", "int8", "int4"]:
+		return false
+	if typeof(config.get("parameters_b")) not in [TYPE_INT, TYPE_REAL] or config.parameters_b < 0.1 or config.parameters_b > 1000.0:
+		return false
+	if typeof(config.get("dataset_quality")) != TYPE_INT or config.dataset_quality < 0 or config.dataset_quality > 100:
+		return false
+	if typeof(config.get("context_k")) != TYPE_INT or config.context_k < 1 or config.context_k > 128:
+		return false
+	return true
+
+static func set_model_size(config, value):
+	if not value in ["small", "medium", "large", "massive"]:
+		return "Choose a valid model size."
+	config.model_size = value
+	config.parameters_b = {"small": 1.0, "medium": 7.0, "large": 30.0, "massive": 70.0}[value]
+	return ""
+
+static func set_capability(config, key, value):
+	if not key in CAPABILITIES:
+		return "Unknown model capability."
+	if typeof(value) not in [TYPE_INT, TYPE_REAL] or value < 0 or value > 100:
+		return "Capability values must be between 0 and 100."
+	config.capabilities[key] = int(round(value))
+	return ""
+
+static func focus_score(config, category):
+	var keys = ["language", "knowledge"]
+	match category:
+		"coding":
+			keys = ["coding", "debugging", "reasoning", "instruction_following"]
+		"image", "video":
+			keys = ["vision", "creativity", "instruction_following"]
+		"enterprise":
+			keys = ["knowledge", "reasoning", "instruction_following"]
+		"voice", "language":
+			keys = ["language", "creativity", "instruction_following"]
+	var total = 0.0
+	for key in keys:
+		total += float(config.capabilities[key])
+	return total / keys.size()
+
+static func overall_score(config):
+	var total = 0.0
+	for key in CAPABILITIES:
+		total += float(config.capabilities[key])
+	return total / CAPABILITIES.size()
+
+static func compute_factor(config):
+	var size_factor = {"small": 1.0, "medium": 1.5, "large": 2.25, "massive": 3.5}[config.model_size]
+	var context_factor = 1.0 + max(0, int(config.context_k) - 8) / 64.0
+	return size_factor * context_factor
+
+static func quality_bonus(config, category):
+	var focus = focus_score(config, category)
+	var data_edge = (float(config.dataset_quality) - 50.0) * 0.12
+	return clamp((focus - 50.0) * 0.22 + data_edge, -12.0, 12.0)
+
+static func evaluation(config, category):
+	return {"overall": int(round(overall_score(config))),
+			"category_fit": int(round(focus_score(config, category))),
+			"data_quality": int(config.dataset_quality),
+			"compute_factor": compute_factor(config)}

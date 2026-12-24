@@ -3,6 +3,7 @@ extends Reference
 
 const Company = preload("res://Scripts/Companies/Company.gd")
 const Products = preload("res://Scripts/Products/Products.gd")
+const ModelStudio = preload("res://Scripts/Products/ModelStudio.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Tiers = preload("res://Scripts/Office/Tiers.gd")
@@ -200,6 +201,9 @@ func _products(list, pcfg, employees):
 		if typeof(p.get("history")) != TYPE_ARRAY:
 			return null
 		var history = []
+		var model_config = _read_model(p.get("model"), p.category)
+		if model_config == null:
+			return null
 		for h in p.history:
 			if typeof(h) != TYPE_DICTIONARY or not _is_count(h.get("day")) \
 						or typeof(h.get("version")) != TYPE_STRING or not _is_count(h.get("quality")) \
@@ -220,8 +224,15 @@ func _products(list, pcfg, employees):
 				"satisfaction": clamp(float(p.satisfaction), 0.0, 100.0),
 				"op_unpaid": int(p.op_unpaid), "revenue_last": int(p.revenue_last),
 				"opex_last": int(p.opex_last), "opex_month": int(p.opex_month),
-				"history": history})
+				"history": history, "model": model_config})
 	return result
+
+func _read_model(value, category):
+	if value == null:
+		return ModelStudio.defaults(category) # Existing v4 products receive safe defaults.
+	if not ModelStudio.validate(value):
+		return null
+	return value.duplicate(true)
 
 func _read(file_path):
 	var file = File.new()
