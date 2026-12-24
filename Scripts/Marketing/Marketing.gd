@@ -15,6 +15,7 @@ const MIN_BUDGET = 500
 const MAX_BUDGET = 500000
 const MAX_ACTIVE = 3
 const MAX_DURATION = 60
+const MAX_HISTORY = 100
 const REP_KEYS = ["customer_trust", "technical_credibility", "public_perception", "enterprise_reputation", "innovation"]
 
 static func defaults():
@@ -183,6 +184,7 @@ static func create_campaign(c, name, kind, budget, duration):
 		"status": "active", "reach": 0.0, "customers": 0,
 		"effectiveness": _effectiveness(c, kind), "refunded": false
 	})
+	_trim_history(c)
 	return "Campaign funded. It starts tomorrow."
 
 static func cancel_campaign(c, campaign_id):
@@ -223,8 +225,21 @@ static func advance_day(c):
 			_change_reputation(c.marketing, "public_perception", rep_delta)
 			if gained > 0:
 				_change_reputation(c.marketing, "customer_trust", min(0.5, float(gained) / 100.0))
+	_trim_history(c)
 
 # Customers go to released products, split evenly. Without one there is nobody to sign up.
+# Keep a bounded campaign ledger while never removing active campaigns.
+static func _trim_history(c):
+	while c.marketing.campaigns.size() > MAX_HISTORY + MAX_ACTIVE:
+		var removed = false
+		for i in range(c.marketing.campaigns.size()):
+			if c.marketing.campaigns[i].status != "active":
+				c.marketing.campaigns.remove(i)
+				removed = true
+				break
+		if not removed:
+			break
+
 static func _deliver(c, gained):
 	var live = []
 	for p in c.products:
