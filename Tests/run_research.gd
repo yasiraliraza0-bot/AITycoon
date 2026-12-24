@@ -122,6 +122,20 @@ func _init():
 	sim.advance_day(s)
 	check(s.finance.total.cloud == Research.cloud_cost(s, cfg, sim) and s.finance.total.cloud > 0, "cloud billed")
 
+	# A staffed project that cannot afford today's work must not create a metered-cloud charge.
+	var idle = sim.new_company("Idle", "F", "normal")
+	idle.day = 365 * 7
+	idle.completed = ["tf_decoder", "infra_distributed"]
+	Research.start(idle, cfg, "tf_llm")
+	for i in range(1, 4):
+		_researcher(idle, i)
+		Research.assign(idle, cfg, "tf_llm", i)
+	Research.rent_cloud(idle, cfg, 30)
+	idle.finance.cash = 300
+	sim.advance_day(idle)
+	check(idle.projects.tf_llm.progress == 0.0 and idle.finance.total.cloud == 0,
+		"unused PAYG compute is not billed when research cannot afford work")
+
 	var found = 0
 	for i in 60:
 		var b = sim.new_company("Co%d" % i, "F", "normal")
