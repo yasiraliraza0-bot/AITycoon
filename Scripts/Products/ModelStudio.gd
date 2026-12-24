@@ -3,6 +3,8 @@ extends Reference
 
 const CAPABILITIES = ["coding", "debugging", "reasoning", "mathematics",
 		"language", "knowledge", "creativity", "vision", "instruction_following"]
+const Architecture = preload("res://Scripts/Products/ModelArchitecture.gd")
+
 const LABELS = {
 	"coding": "Coding", "debugging": "Debugging", "reasoning": "Reasoning",
 	"mathematics": "Mathematics", "language": "Language", "knowledge": "Knowledge",
@@ -32,7 +34,8 @@ static func defaults(category):
 			values.creativity = 60
 	return {"capabilities": values, "architecture": "transformer",
 			"model_size": "small", "parameters_b": 1.0,
-			"dataset_quality": 50, "context_k": 8, "quantization": "fp16"}
+			"dataset_quality": 50, "context_k": 8, "quantization": "fp16",
+			"architecture_graph": Architecture.default_graph()}
 
 static func validate(config):
 	if typeof(config) != TYPE_DICTIONARY:
@@ -49,13 +52,35 @@ static func validate(config):
 		return false
 	if not config.get("quantization", "") in ["fp16", "int8", "int4"]:
 		return false
-	if typeof(config.get("parameters_b")) not in [TYPE_INT, TYPE_REAL] or config.parameters_b < 0.1 or config.parameters_b > 1000.0:
+	if not (typeof(config.get("parameters_b")) in [TYPE_INT, TYPE_REAL]) or config.parameters_b < 0.1 or config.parameters_b > 1000.0:
 		return false
 	if typeof(config.get("dataset_quality")) != TYPE_INT or config.dataset_quality < 0 or config.dataset_quality > 100:
 		return false
 	if typeof(config.get("context_k")) != TYPE_INT or config.context_k < 1 or config.context_k > 128:
 		return false
+	if config.has("architecture_graph") and not Architecture.validate_graph(config.architecture_graph):
+		return false
 	return true
+
+static func normalize(config, category):
+	var result = defaults(category)
+	if typeof(config) != TYPE_DICTIONARY:
+		return result
+	for key in config:
+		result[key] = config[key]
+	if not result.has("architecture_graph") or typeof(result.architecture_graph) != TYPE_DICTIONARY:
+		result.architecture_graph = Architecture.default_graph()
+	return result
+
+static func set_architecture_graph(config, graph):
+	if not Architecture.validate_graph(graph):
+		return "The model network contains invalid blocks or connections."
+	config.architecture_graph = graph.duplicate(true)
+	return ""
+
+static func architecture_report(config):
+	var graph = config.get("architecture_graph", Architecture.default_graph())
+	return Architecture.metrics(graph)
 
 static func set_model_size(config, value):
 	if not value in ["small", "medium", "large", "massive"]:
@@ -67,7 +92,7 @@ static func set_model_size(config, value):
 static func set_capability(config, key, value):
 	if not key in CAPABILITIES:
 		return "Unknown model capability."
-	if typeof(value) not in [TYPE_INT, TYPE_REAL] or value < 0 or value > 100:
+	if not (typeof(value) in [TYPE_INT, TYPE_REAL]) or value < 0 or value > 100:
 		return "Capability values must be between 0 and 100."
 	config.capabilities[key] = int(round(value))
 	return ""
@@ -97,15 +122,18 @@ static func overall_score(config):
 static func compute_factor(config):
 	var size_factor = {"small": 1.0, "medium": 1.5, "large": 2.25, "massive": 3.5}[config.model_size]
 	var context_factor = 1.0 + max(0, int(config.context_k) - 8) / 64.0
-	return size_factor * context_factor
+	var architecture_factor = Architecture.metrics(config.get("architecture_graph", Architecture.default_graph())).compute_factor
+	return size_factor * context_factor * architecture_factor
 
 static func quality_bonus(config, category):
 	var focus = focus_score(config, category)
 	var data_edge = (float(config.dataset_quality) - 50.0) * 0.12
-	return clamp((focus - 50.0) * 0.22 + data_edge, -12.0, 12.0)
+	var graph_bonus = Architecture.metrics(config.get("architecture_graph", Architecture.default_graph())).quality_bonus
+	return clamp((focus - 50.0) * 0.22 + data_edge + graph_bonus, -12.0, 16.0)
 
 static func evaluation(config, category):
 	return {"overall": int(round(overall_score(config))),
 			"category_fit": int(round(focus_score(config, category))),
 			"data_quality": int(config.dataset_quality),
-			"compute_factor": compute_factor(config)}
+			"compute_factor": compute_factor(config),
+			"architecture": architecture_report(config)}
