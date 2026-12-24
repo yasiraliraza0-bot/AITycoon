@@ -1,0 +1,51 @@
+name: Godot 3.5 validation
+
+on:
+  push:
+    branches:
+      - integration/phase-3-research
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  headless-tests:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot 3.5.3 headless
+        shell: bash
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/3.5.3-stable/Godot_v3.5.3-stable_linux_headless.64.zip
+          unzip -q Godot_v3.5.3-stable_linux_headless.64.zip
+          chmod +x Godot_v3.5.3-stable_linux_headless.64
+          echo "$PWD" >> "$GITHUB_PATH"
+          mv Godot_v3.5.3-stable_linux_headless.64 godot
+
+      - name: Import project resources
+        run: godot --no-window --editor --quit
+
+      - name: Run deterministic test suites
+        shell: bash
+        run: |
+          set -e
+          for test in \
+            Tests/run_tests.gd \
+            Tests/run_phase2.gd \
+            Tests/run_tiers.gd \
+            Tests/run_news.gd \
+            Tests/run_marketing.gd \
+            Tests/run_infrastructure.gd \
+            Tests/run_products.gd \
+            Tests/run_integration.gd \
+            Tests/run_audit.gd \
+            Tests/run_research.gd
+          do
+            echo "=== $test ==="
+            godot --no-window -s "$test"
+          done
+
+      - name: Run scene smoke test
+        run: godot --no-window -s Tests/smoke.gd
