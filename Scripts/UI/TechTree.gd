@@ -7,12 +7,20 @@ const UI = preload("res://Scripts/UI/UI.gd")
 const Research = preload("res://Scripts/Research/Research.gd")
 const NODE = Vector2(236, 54)
 const GAP = Vector2(22, 10)
-const STYLE = {"completed": [Color("#1f4a3a"), Color("#57c99a"), "Completed"],
-	"active": [Color("#4a3d1c"), Color("#f0c35a"), "Researching"],
-	"paused": [Color("#3d3350"), Color("#b79cf0"), "Paused"],
-	"available": [Color("#27396b"), Color("#6c8cff"), "Available"],
-	"waiting": [Color("#3d3350"), Color("#b79cf0"), "Not yet"],
-	"locked": [Color("#1a1f2c"), Color("#8089a3"), "Locked"]}
+func _state_style(state):
+	match state:
+		"completed":
+			return [UI.color("GOOD").darkened(0.68), UI.color("GOOD"), "Completed"]
+		"active":
+			return [UI.color("ACCENT").darkened(0.64), UI.color("ACCENT"), "Researching"]
+		"paused":
+			return [UI.color("PANEL_LIGHT"), UI.color("MUTED"), "Paused"]
+		"available":
+			return [UI.color("PANEL_LIGHT").lightened(0.06), UI.color("ACCENT"), "Available"]
+		"waiting":
+			return [UI.color("PANEL"), UI.color("MUTED"), "Not yet"]
+		_:
+			return [UI.color("BG"), UI.color("MUTED"), "Locked"]
 
 var company
 var cfg
@@ -53,15 +61,15 @@ func _draw():
 			if places.has(need):
 				var a = places[need].position + Vector2(NODE.x, NODE.y / 2)
 				var b = places[id].position + Vector2(0, NODE.y / 2)
-				draw_line(a, b, UI.ACCENT if need in company.completed else UI.LINE, 2.0)
+				draw_line(a, b, UI.color("ACCENT") if need in company.completed else UI.color("LINE"), 2.0)
 	for id in places:
 		var t = cfg.tech.techs[id]
 		var r = places[id]
 		var state = Research.status(company, cfg, id)
-		var style = STYLE[state]
+		var style = _state_style(state)
 		draw_rect(r, style[0])
 		draw_rect(r, Color.white if id == selected else style[1], false, 2.0)
-		draw_string(bold, r.position + Vector2(8, 20), t.name, UI.TEXT, NODE.x - 12)
+		draw_string(bold, r.position + Vector2(8, 20), t.name, UI.color("TEXT"), NODE.x - 12)
 		var note = style[2] + (" until %d" % t.release_year if state == "waiting" else " · %d" % t.release_year)
 		if company.projects.has(id):
 			note += " · %d%%" % int(100 * company.projects[id].progress / t.research_duration)
