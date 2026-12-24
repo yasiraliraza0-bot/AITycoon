@@ -436,7 +436,9 @@ func _products_consistent(c):
 
 
 func _has_research_data(d):
-	for key in ["completed", "projects", "breakthroughs", "research_log", "cloud"]:
+	# "cloud" existed in the older company schema and may appear in marketing-only v3 saves.
+	# The research block is identified by its technology/history fields, not that legacy scalar.
+	for key in ["completed", "projects", "breakthroughs", "research_log"]:
 		if d.has(key):
 			return true
 	return false
@@ -504,6 +506,10 @@ func _read_research(c, d, cfg):
 func _migrate_research(c, d, cfg):
 	if not cfg.tech.techs.has("nn_foundations"):
 		return "starter research technology is missing"
+	var legacy_cloud = d.get("cloud", 0)
+	if not _is_count(legacy_cloud):
+		return "invalid legacy cloud amount"
+	c.cloud = int(legacy_cloud)
 	var points = float(d.get("research_points", 0.0))
 	var active = bool(d.get("research_active", false))
 	var technology = cfg.tech.techs.nn_foundations
