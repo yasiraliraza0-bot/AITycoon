@@ -428,6 +428,7 @@ static func set_cloud_payg(c, hw, units):
 	if n < 0 or n > int(payg.max_units):
 		return "On-demand units must be between 0 and %d." % int(payg.max_units)
 	c.cloud_payg_units = n
+	c.cloud = n # compatibility mirror for the Phase 3 research UI and v3 saves
 	return ""
 
 static func cloud_buy_contract(c, hw, contract_id):
