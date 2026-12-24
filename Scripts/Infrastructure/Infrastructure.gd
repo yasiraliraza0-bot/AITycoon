@@ -428,9 +428,7 @@ static func set_cloud_payg(c, hw, units):
 	if not available(payg, c.day):
 		return "On-demand cloud compute is not available yet."
 	var n = int(units)
-	var tech = TechData.load_data()
-	var research_limit = 20 + int(TechEffects.totals(c, {"tech": tech}).cloud_limit)
-	var limit = min(int(payg.max_units), research_limit)
+	var limit = int(payg.max_units)
 	if n < 0 or n > limit:
 		return "On-demand units must be between 0 and %d. Research can increase this limit." % limit
 	c.cloud_payg_units = n
