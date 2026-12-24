@@ -7,6 +7,8 @@ const Products = preload("res://Scripts/Products/Products.gd")
 const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
+const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
+const Research = preload("res://Scripts/Research/Research.gd")
 
 var failures = 0
 var checks = 0
@@ -52,6 +54,42 @@ func _init():
 			check(load(f) != null, "parses " + f)
 	var sim = Simulation.new()
 
+	# Cloud expansion must respect the researched limit, not the provider ceiling.
+	var cloud_company = sim.new_company("Cloud Limit", "F", "normal")
+	check(Research.cloud_limit(cloud_company, sim.office, sim) == Research.BASE_CLOUD_LIMIT,
+			"starting cloud limit is research-gated")
+	check(Research.rent_cloud(cloud_company, sim.office, Research.BASE_CLOUD_LIMIT + 1, sim) != "",
+			"cloud rental above research limit is rejected")
+	check(Research.rent_cloud(cloud_company, sim.office, Research.BASE_CLOUD_LIMIT, sim) == "",
+			"cloud rental at research limit succeeds")
+
+	# Product and research assignments are mutually exclusive.
+	var clash = sim.new_company("Team Conflict", "F", "normal")
+	var researcher = _worker(sim, 90)
+	researcher.role = "ai_researcher"
+	clash.employees.append(researcher)
+	clash.projects["nn_foundations"] = {"team": [90]}
+	var clash_product = _product(91, "draft")
+	clash_product.name = "Conflict Model"
+	clash.products = [clash_product]
+	check(Products.assign_dev(clash, sim, 91, 90) != "",
+			"product assignment rejects researcher already on a research team")
+	clash.projects["nn_foundations"].team = []
+	clash_product.status = "development"
+	clash_product.assigned = [90]
+	check(Research.assign(clash, sim.office, "nn_foundations", 90) != "",
+			"research assignment rejects employee working on active product")
+
+	# Salvage proceeds are asset sales, never operating revenue.
+	var resale = sim.new_company("Resale Ledger", "F", "normal")
+	var component_id = sim.hardware.components.keys()[0]
+	resale.components[component_id] = 1
+	var revenue_before_sale = resale.finance.total.revenue
+	check(Infrastructure.sell_component(resale, sim.hardware, component_id) == "",
+			"spare hardware can be sold")
+	check(resale.finance.total.revenue == revenue_before_sale and resale.finance.total.asset_sales > 0,
+			"hardware resale uses its own income ledger")
+
 	var c = sim.new_company("A", "F", "normal")
 	check(Products.compute_capacity(c, sim) == int(c.extra_compute_demand) + 10, "baseline capacity")
 	c.cloud_payg_units = 20
@@ -94,6 +132,48 @@ func _init():
 	check(saves.save(c), "save")
 	var loaded = saves.load_company()
 	check(loaded != null and loaded.next_id == 93, "low next_id repaired")
+
+	# Version-3 product-only saves and mixed marketing/research cloud saves are valid.
+	var legacy_company = sim.new_company("Legacy Product", "F", "normal")
+	var legacy_product = _product(1, "draft")
+	legacy_product.name = "Legacy Model"
+	legacy_company.products = [legacy_product]
+	saves.path = "user://audit_legacy_v3.json"
+	check(saves.save(legacy_company), "write version-5 migration fixture")
+	var legacy_file = File.new()
+	legacy_file.open(saves.path, File.READ)
+	var legacy_data = parse_json(legacy_file.get_as_text())
+	legacy_file.close()
+	legacy_data.version = 3
+	for key in ["marketing", "completed", "projects", "breakthroughs", "research_log", "cloud",
+			"components", "servers", "racks", "data_centers", "cloud_payg_units",
+			"cloud_contracts", "next_infra_id"]:
+		legacy_data.erase(key)
+	legacy_file.open(saves.path, File.WRITE)
+	legacy_file.store_string(to_json(legacy_data))
+	legacy_file.close()
+	var product_only = saves.load_company()
+	check(product_only != null and product_only.products.size() == 1,
+			"product-only version-3 save loads")
+
+	legacy_company.cloud = 12
+	legacy_company.cloud_payg_units = 12
+	check(saves.save(legacy_company), "write mixed migration fixture")
+	legacy_file.open(saves.path, File.READ)
+	legacy_data = parse_json(legacy_file.get_as_text())
+	legacy_file.close()
+	legacy_data.version = 3
+	for key in ["components", "servers", "racks", "data_centers", "cloud_payg_units",
+			"cloud_contracts", "next_infra_id"]:
+		legacy_data.erase(key)
+	legacy_file.open(saves.path, File.WRITE)
+	legacy_file.store_string(to_json(legacy_data))
+	legacy_file.close()
+	var mixed_v3 = saves.load_company()
+	check(mixed_v3 != null and mixed_v3.cloud_payg_units == 12,
+			"mixed marketing/research version-3 save migrates legacy cloud units")
+	for suffix in ["", ".bak", ".tmp", ".v4"]:
+		dir.remove(saves.path + suffix)
 	for case in ["employee", "product", "founder", "campaign"]:
 		for suffix in ["", ".bak"]:
 			dir.remove(saves.path + suffix)
