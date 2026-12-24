@@ -227,6 +227,7 @@ static func _log(c, text):
 
 static func advance_day(c, cfg, sim = null):
 	var cloud_on = true
+	var used_compute = 0.0
 	var speeds = {}
 	for id in c.projects:
 		# People who left the company drop out of teams.
@@ -247,6 +248,7 @@ static func advance_day(c, cfg, sim = null):
 		var cost = int(ceil(t.research_cost * work / t.research_duration * (1.5 if p.boost else 1.0)))
 		if not c.finance.spend("research", cost):
 			continue # waits without creating debt
+		used_compute += need(c, cfg, id)
 		p.paid += cost
 		p.progress += work
 		for member in p.team:
@@ -262,3 +264,4 @@ static func advance_day(c, cfg, sim = null):
 			c.completed.append(id)
 			c.reputation += int(t.effects.get("reputation", 0))
 			_log(c, "Completed " + t.name)
+	return used_compute
