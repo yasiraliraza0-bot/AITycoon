@@ -1,4 +1,6 @@
 extends SceneTree
+
+const UI = preload("res://Scripts/UI/UI.gd")
 # Opens every page and tab, presses every button, and fails on buttons that call nothing.
 # Run with a temporary HOME: godot --no-window -s Tests/run_ui.gd
 
@@ -29,6 +31,23 @@ func _open(game, view):
 	game.show_page(view[0])
 	if view[1] != "":
 		game.set_view(view[1], view[2])
+
+func _test_appearance():
+	var original_theme = GameManager.ui_theme
+	for theme_id in UI.THEME_IDS:
+		GameManager.ui_theme = theme_id
+		var colors = UI.palette()
+		for key in ["BG_TOP", "BG_BOTTOM", "PANEL", "CARD_BG", "LINE", "TEXT", "ACCENT", "GOOD", "BAD"]:
+			if not colors.has(key):
+				failures += 1
+				print("FAIL: theme ", theme_id, " missing color ", key)
+		if UI.theme() == null or UI.background_texture() == null:
+			failures += 1
+			print("FAIL: theme ", theme_id, " could not build theme resources")
+		if UI.color("ACCENT") == UI.color("BG"):
+			failures += 1
+			print("FAIL: theme ", theme_id, " has no visible accent")
+	GameManager.ui_theme = original_theme
 
 func _press_all(game):
 	for view in VIEWS:
@@ -69,6 +88,8 @@ func _idle(_delta):
 		game.run("hire", [game.company.candidates[0].id])
 		game.product_name = "Helper"
 		game.run("create", [])
+		_test_appearance()
+		game._apply_theme()
 		# Twice, so buttons that appear after a purchase are pressed too.
 		_press_all(game)
 		_press_all(game)
