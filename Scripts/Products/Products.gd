@@ -52,7 +52,7 @@ static func compute_demand(c, sim):
 	for p in c.products:
 		var cat = sim.products.categories[p.category]
 		if p.status == "development" and _working(p):
-			total += int(ceil(float(cat.compute) * ModelStudio.compute_factor(p.model)))
+			total += int(ceil(float(cat.compute) * ModelStudio.compute_factor(p.get("model", ModelStudio.defaults(p.category)))))
 		elif p.status == "released":
 			total += int(cat.serving_compute)
 			if p.update != "" and _working(p):
@@ -290,7 +290,7 @@ static func _complete_cycle(c, sim, p, fx):
 	var research_fx = TechEffects.totals(c, sim.office)
 	if p.status == "development":
 		var language_bonus = research_fx.language_quality if p.category == "language" else 0.0
-		var model_bonus = ModelStudio.quality_bonus(p.model, p.category)
+		var model_bonus = ModelStudio.quality_bonus(p.get("model", ModelStudio.defaults(p.category)), p.category)
 		p.quality = clamp(float(cat.quality_base) + 55.0 * craft_ratio + 20.0 * language_bonus + model_bonus, 5.0, 98.0)
 		p.reliability = clamp(float(cat.reliability_base) + 0.55 * p.quality
 				+ 20.0 * min(1.0, fx.infrastructure), 5.0, 95.0)
