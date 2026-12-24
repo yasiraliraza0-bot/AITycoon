@@ -82,6 +82,9 @@ static func usage(c, cfg):
 # Predict today's research spending using the same speed calculation as the daily tick.
 static func estimated_daily_cost(c, cfg, sim):
 	var total = 0
+	# Existing v1-v4 companies may still have the founder-only starter project.
+	if c.research_active and c.projects.empty() and not ("nn_foundations" in c.completed):
+		total += int(ceil(150.0 * sim.news.research_multiplier(c.day)))
 	for id in c.projects:
 		if not c.projects[id].active:
 			continue
@@ -241,6 +244,19 @@ static func _log(c, text):
 		c.research_log.pop_front()
 
 static func advance_day(c, cfg, sim = null):
+	# Backward compatibility for old saves and systems that still toggle the
+	# original founder-only starter research fields.
+	if c.research_active and c.projects.empty() and not ("nn_foundations" in c.completed):
+		var legacy_multiplier = sim.news.research_multiplier(c.day) if sim != null else 1.0
+		var legacy_cost = int(ceil(150.0 * legacy_multiplier))
+		if c.finance.spend("research", legacy_cost):
+			var legacy_speed = sim.research_speed(c) if sim != null else 1.0
+			c.research_points += max(0.0, legacy_speed) * 2.0
+			if sim != null and c.research_points >= sim.research_required():
+				c.completed.append("nn_foundations")
+				c.reputation += int(cfg.tech.techs.nn_foundations.effects.get("reputation", 0))
+				c.research_active = false
+		return 0.0
 	var cloud_on = true
 	var used_compute = 0.0
 	var speeds = {}
