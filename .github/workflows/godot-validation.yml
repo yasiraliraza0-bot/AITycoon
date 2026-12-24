@@ -32,6 +32,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          run_godot_test() {
+            local test="$1"
+            local log
+            log="$(mktemp)"
+            set +e
+            timeout --kill-after=5s 180s godot --path . --no-window -s "$test" 2>&1 | tee "$log"
+            local status=${PIPESTATUS[0]}
+            set -e
+            if grep -Eq 'SCRIPT ERROR:|Parse Error:' "$log"; then
+              cat "$log"
+              rm -f "$log"
+              return 1
+            fi
+            rm -f "$log"
+            return "$status"
+          }
           for test in \
             Tests/run_tests.gd \
             Tests/run_phase2.gd \
@@ -46,7 +62,7 @@ jobs:
             Tests/run_model_studio.gd
           do
             echo "=== $test ==="
-            timeout --kill-after=5s 180s godot --path . --no-window -s "$test"
+            run_godot_test "$test"
           done
 
   asset-and-scene-tests:
@@ -67,10 +83,18 @@ jobs:
       - name: Import project resources
         shell: bash
         run: |
+          set -euo pipefail
+          log="$(mktemp)"
           set +e
-          timeout -k 5s 60s godot --path . --no-window --editor
-          status=$?
+          timeout -k 5s 60s godot --path . --no-window --editor 2>&1 | tee "$log"
+          status=${PIPESTATUS[0]}
           set -e
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:' "$log"; then
+            cat "$log"
+            rm -f "$log"
+            exit 1
+          fi
+          rm -f "$log"
           if [ "$status" -ne 0 ] && [ "$status" -ne 124 ] && [ "$status" -ne 137 ]; then
             exit "$status"
           fi
@@ -81,7 +105,23 @@ jobs:
       - name: Run asset and scene tests
         shell: bash
         run: |
-          set -e
-          timeout --kill-after=5s 180s godot --path . --no-window -s Tests/run_tiers.gd
-          timeout --kill-after=5s 180s godot --path . --no-window -s Tests/run_ui.gd
-          timeout --kill-after=5s 180s godot --path . --no-window -s Tests/smoke.gd
+          set -euo pipefail
+          run_godot_test() {
+            local test="$1"
+            local log
+            log="$(mktemp)"
+            set +e
+            timeout --kill-after=5s 180s godot --path . --no-window -s "$test" 2>&1 | tee "$log"
+            local status=${PIPESTATUS[0]}
+            set -e
+            if grep -Eq 'SCRIPT ERROR:|Parse Error:' "$log"; then
+              cat "$log"
+              rm -f "$log"
+              return 1
+            fi
+            rm -f "$log"
+            return "$status"
+          }
+          run_godot_test Tests/run_tiers.gd
+          run_godot_test Tests/run_ui.gd
+          run_godot_test Tests/smoke.gd
