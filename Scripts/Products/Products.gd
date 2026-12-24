@@ -227,11 +227,11 @@ static func discontinue(c, _sim, id):
 # One day of a development cycle: team, budget and computing decide progress.
 static func _dev_day(c, sim, p, fx, ratio):
 	if _team_power(c, sim, p) <= 0.0:
-		return # nobody assigned: development pauses and costs nothing
+		return false # nobody assigned: development pauses and costs nothing
 	if p.budget_per_day <= 0:
-		return
+		return false
 	if not c.finance.spend("development", p.budget_per_day):
-		return # waiting for cash, never debt
+		return false # waiting for cash, never debt
 	p.spent += p.budget_per_day
 	p.total_spent += p.budget_per_day
 	var cat = sim.products.categories[p.category]
@@ -243,6 +243,7 @@ static func _dev_day(c, sim, p, fx, ratio):
 			* (0.6 + 0.4 * clamp(budget_factor, 0.5, 1.5))
 	if p.progress >= p.dev_needed:
 		_complete_cycle(c, sim, p, fx)
+	return true
 
 static func _complete_cycle(c, sim, p, fx):
 	var cat = sim.products.categories[p.category]
@@ -273,11 +274,16 @@ static func _complete_cycle(c, sim, p, fx):
 
 # Daily tick, called from Simulation.advance_day.
 static func advance_day(c, sim):
+	var used_compute = 0.0
 	var fx = Staff.effects(c, sim.office)
 	var ratio = compute_ratio(c, sim)
 	for p in c.products:
 		if p.status == "development" or (p.status == "released" and p.update != ""):
-			_dev_day(c, sim, p, fx, ratio)
+			var cat = sim.products.categories[p.category]
+			if p.status == "released":
+				used_compute += float(cat.serving_compute)
+			if _dev_day(c, sim, p, fx, ratio):
+				used_compute += float(cat.compute)
 		elif p.status == "testing":
 			p.reliability = clamp(p.reliability + 0.25 * (p.quality - p.reliability), 5.0, 95.0)
 			p.days_left -= 1
@@ -285,12 +291,14 @@ static func advance_day(c, sim):
 				p.status = "ready"
 		elif p.status == "released":
 			var cat = sim.products.categories[p.category]
+			used_compute += float(cat.serving_compute)
 			if c.finance.spend("product_ops", int(cat.op_cost_per_day)):
 				p.opex_month += int(cat.op_cost_per_day)
 			else:
 				p.op_unpaid += 1 # unpaid bills anger customers
 			if ratio < 1.0:
 				p.reliability = max(5.0, p.reliability - 0.3) # overloaded serving
+	return used_compute
 
 # Calendar-month tick: subscriptions, customer movement, satisfaction.
 static func monthly(c, sim):
