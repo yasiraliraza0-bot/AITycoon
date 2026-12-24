@@ -14,7 +14,6 @@ const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
 const Research = preload("res://Scripts/Research/Research.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const IconButton = preload("res://Scripts/UI/IconButton.gd")
-const StatCard = preload("res://Scripts/UI/StatCard.gd")
 const OfficeView = preload("res://Scripts/UI/OfficeView.gd")
 const PAGES = ["Dashboard", "Office", "Research", "Products", "Market", "News", "Employees", "Finance", "Marketing", "Infrastructure"]
 const SPEEDS = [0, 1, 2, 5]
@@ -24,8 +23,7 @@ const TOOLS = [["Research", "flask"], ["News", "news"], ["Products", "product"],
 	["Dashboard", "dashboard"], ["Marketing", "marketing"], ["Market", "market"],
 	["Infrastructure", "servers"]]
 const TOP_HEIGHT = 54
-const BOTTOM_HEIGHT = 84
-const SIDE_WIDTH = 232
+const SIDE_WIDTH = 68 # left toolbar
 const PRODUCT_COMMANDS = ["create", "set_budget", "start_development", "launch",
 	"start_update", "fix_reliability", "assign_dev", "unassign_dev", "set_model_capability", "set_model_size", "set_model_graph"]
 const INFRA_COMMANDS = ["buy_component", "sell_component", "buy_server", "decommission_server",
@@ -72,14 +70,10 @@ var page_title
 var office_view
 var customers_label
 var research_label
-var cards = []
 var background
 var top_bar
 var theme_popup
 var company_label
-# Session-only samples for the side cards; not part of the save.
-var compute_history = []
-var customer_history = []
 
 func _ready():
 	company = GameManager.company
@@ -94,11 +88,9 @@ func _ready():
 
 	_build_background()
 	_build_office()
-	_build_cards()
 	_build_panel()
 	_build_top_bar()
 	_build_toolbar()
-	_sample()
 	_on_speed(0)
 	show_page(page)
 	close_page()
@@ -116,26 +108,15 @@ func _build_background():
 
 func _build_office():
 	office_view = OfficeView.new()
-	_place(office_view, [0, 0, 1, 1], [16, TOP_HEIGHT + 34, -SIDE_WIDTH, -BOTTOM_HEIGHT - 8])
+	_place(office_view, [0, 0, 1, 1], [SIDE_WIDTH + 8, TOP_HEIGHT + 34, -12, -12])
 	office_view.connect("clicked", self, "open_build")
 	company_label = UI.label(company.name, 20, null, true)
 	company_label.clip_text = true
-	_place(company_label, [0, 0, 0, 0], [20, TOP_HEIGHT + 10, 420, TOP_HEIGHT + 38])
-
-func _build_cards():
-	var column = VBoxContainer.new()
-	column.add_constant_override("separation", 8)
-	_place(column, [1, 0, 1, 0], [-SIDE_WIDTH + 6, TOP_HEIGHT + 8, -10, TOP_HEIGHT + 474])
-	for entry in [["Cash", "Finance"], ["Compute demand", "Infrastructure"], ["Customers", "Products"]]:
-		var card = StatCard.new()
-		card.setup(entry[0])
-		card.connect("pressed", self, "show_page", [entry[1]])
-		column.add_child(card)
-		cards.append(card)
+	_place(company_label, [0, 0, 0, 0], [SIDE_WIDTH + 12, TOP_HEIGHT + 10, SIDE_WIDTH + 412, TOP_HEIGHT + 38])
 
 func _build_panel():
 	panel = PanelContainer.new()
-	_place(panel, [0, 0, 1, 1], [12, TOP_HEIGHT + 8, -SIDE_WIDTH, -BOTTOM_HEIGHT - 6])
+	_place(panel, [0, 0, 1, 1], [SIDE_WIDTH + 8, TOP_HEIGHT + 8, -12, -12])
 	var box = UI.vbox(panel, 8)
 	var head = UI.hbox(box, 8)
 	page_title = UI.label("", 22, null, true)
@@ -150,18 +131,21 @@ func _build_panel():
 	scroll.scroll_horizontal_enabled = false
 	box.add_child(scroll)
 
-func _stat(row, icon_name, tip, target):
-	var holder = UI.hbox(row, 8)
-	holder.size_flags_horizontal = SIZE_EXPAND_FILL
-	holder.alignment = BoxContainer.ALIGN_CENTER
+func _stat(row, icon_name, caption, target):
+	var chip = PanelContainer.new()
+	chip.size_flags_horizontal = SIZE_EXPAND_FILL
+	chip.add_stylebox_override("panel", UI.box(UI.color("PANEL_LIGHT"), null, 12, 12, 3))
+	row.add_child(chip)
+	var holder = UI.hbox(chip, 10)
 	var icon = IconButton.new()
-	icon.setup(icon_name, null, 32, tip)
+	icon.setup(icon_name, null, 34, "Open " + target)
 	icon.connect("pressed", self, "show_page", [target])
 	holder.add_child(icon)
-	var label = UI.label("", 19, null, true)
-	label.hint_tooltip = tip
-	label.mouse_filter = Control.MOUSE_FILTER_PASS
-	holder.add_child(label)
+	var text = UI.vbox(holder, -4)
+	text.alignment = BoxContainer.ALIGN_CENTER
+	text.add_child(UI.label(caption, 11, UI.color("MUTED")))
+	var label = UI.label("", 18, null, true)
+	text.add_child(label)
 	return label
 
 func _build_top_bar():
@@ -171,10 +155,10 @@ func _build_top_bar():
 	style.set_corner_radius_all(0)
 	bar.add_stylebox_override("panel", style)
 	_place(bar, [0, 0, 1, 0], [0, 0, 0, TOP_HEIGHT])
-	var row = UI.hbox(bar, 6)
+	var row = UI.hbox(bar, 10)
 	customers_label = _stat(row, "people", "Customers", "Products")
 	cash_label = _stat(row, "finance", "Cash", "Finance")
-	research_label = _stat(row, "flask", "Technologies researched", "Research")
+	research_label = _stat(row, "flask", "Researched", "Research")
 	date_label = UI.label("", 17, null, true)
 	date_label.align = Label.ALIGN_CENTER
 	date_label.valign = Label.VALIGN_CENTER
@@ -201,7 +185,7 @@ func _build_top_bar():
 
 func _tool(row, icon_name, tip, method, args = []):
 	var b = IconButton.new()
-	b.setup(icon_name, UI.color("ACCENT"), 58, tip)
+	b.setup(icon_name, UI.color("ACCENT"), 44, tip)
 	b.connect("pressed", self, method, args)
 	row.add_child(b)
 	return b
@@ -211,11 +195,15 @@ func _build_toolbar():
 	status.align = Label.ALIGN_CENTER
 	status.clip_text = true
 	status.add_stylebox_override("normal", UI.box(UI.color("PANEL"), UI.color("LINE"), 10))
-	_place(status, [0, 1, 1, 1], [200, -BOTTOM_HEIGHT - 40, -SIDE_WIDTH - 190, -BOTTOM_HEIGHT - 8])
-	var row = HBoxContainer.new()
+	_place(status, [0, 1, 1, 1], [SIDE_WIDTH + 180, -52, -180, -18])
+	var dock = Panel.new()
+	dock.add_stylebox_override("panel", UI.box(UI.color("PANEL"), UI.color("LINE"), 0, 16, 4))
+	dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(dock, [0, 0, 0, 1], [6, TOP_HEIGHT + 8, SIDE_WIDTH - 6, -8])
+	var row = VBoxContainer.new()
 	row.alignment = BoxContainer.ALIGN_CENTER
-	row.add_constant_override("separation", 12)
-	_place(row, [0, 1, 1, 1], [8, -BOTTOM_HEIGHT + 10, -8, -12])
+	row.add_constant_override("separation", 5)
+	_place(row, [0, 0, 0, 1], [12, TOP_HEIGHT + 10, SIDE_WIDTH - 12, -10])
 	_tool(row, "build", "Build and furnish rooms", "open_build")
 	for entry in TOOLS:
 		nav[entry[0]] = _tool(row, entry[1], entry[0], "_on_nav", [entry[0]])
@@ -298,31 +286,17 @@ func _customers():
 		total += int(p.customers)
 	return total
 
-func _sample():
-	compute_history.append(sim.compute_demand(company))
-	customer_history.append(_customers())
-	for history in [compute_history, customer_history]:
-		while history.size() > StatCard.BARS:
-			history.pop_front()
-
 func _show_status(text, color):
 	status.text = text
 	status.add_color_override("font_color", color)
 	status.visible = text != ""
 
-# Top bar, side cards, badges and the office picture.
+# Top bar, status, navigation badges and the office picture.
 func _update_hud():
 	date_label.text = Calendar.text(company.day)
 	cash_label.text = UI.money(company.finance.cash)
 	customers_label.text = str(_customers())
 	research_label.text = str(company.completed.size())
-	var cash = company.cash_history
-	var change = 0 if cash.size() < 2 else cash[-1] - cash[-2]
-	cards[0].set_data(cash.slice(max(0, cash.size() - StatCard.BARS), cash.size() - 1) if not cash.empty() else [],
-		"%s / %s%s" % [UI.money(company.finance.cash), "+" if change >= 0 else "", UI.money(change)])
-	cards[1].set_data(compute_history, "%d needed / %d available" % [
-		int(ceil(sim.compute_demand(company))), Products.compute_capacity(company, sim)])
-	cards[2].set_data(customer_history, "%d customers, %d products" % [_customers(), company.products.size()])
 	nav["Marketing"].badge = _pr_waiting()
 	nav["Products"].badge = _launch_waiting()
 	office_view.setup(company, sim.office)
@@ -355,7 +329,6 @@ func refresh():
 
 func _on_day():
 	sim.advance_day(company)
-	_sample()
 	if company.insolvent:
 		clock.set_speed(0)
 	if GameManager.autosave and company.day % 30 == 0:
