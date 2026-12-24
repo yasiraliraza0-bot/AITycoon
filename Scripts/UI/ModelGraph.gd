@@ -157,7 +157,7 @@ func _draw_wire(a, b, color):
 		var point = inv * inv * inv * a + 3.0 * inv * inv * t * control_a 				+ 3.0 * inv * t * t * control_b + t * t * t * b
 		draw_line(previous, point, color, 2.5)
 		previous = point
-	var direction = (b - previous).normalized()
+	var direction = (b - control_b).normalized()
 	var side = Vector2(-direction.y, direction.x)
 	draw_colored_polygon(PoolVector2Array([b, b - direction * 10.0 + side * 5.0,
 			b - direction * 10.0 - side * 5.0]), color)
