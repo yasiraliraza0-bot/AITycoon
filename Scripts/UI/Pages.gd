@@ -89,3 +89,100 @@ static func _ledger(row, title, ledger):
 
 static func _research(root, game):
 	ResearchPages.summary(root, game)
+
+# One-line market note for pages that show consulting or research rates.
+static func _boost_note(sim, c):
+	var text = ""
+	var effects = sim.news.active_effect_groups(c.day)
+	if effects.empty():
+		return text
+	text += " Industry effects: "
+	for i in effects.size():
+		if i > 0:
+			text += ", "
+		text += _effect_text(effects[i])
+	text += "."
+	return text
+
+static func _effect_text(effect):
+	var change = int(round(100 * (effect.multiplier - 1.0)))
+	var label = "Consulting demand" if effect.kind == "consulting_demand" else "Research cost"
+	return "%s %s%d%%" % [label, "+" if change >= 0 else "", change]
+
+# The Dashboard's compact view of the news.
+static func _news_brief(root, game):
+	var c = game.company
+	var items = game.sim.news.latest(c.day, 1)
+	var v = UI.card(root, "Latest industry news")
+	if items.empty():
+		v.add_child(UI.note("Advance time to follow the industry."))
+		return
+	v.add_child(UI.label("%s — %s" % [Calendar.text(items[0].day), items[0].headline], 0, null, true))
+	var effects = game.sim.news.active_effect_groups(c.day)
+	if not effects.empty():
+		var note = "Combined active effects: "
+		for i in effects.size():
+			if i > 0:
+				note += ", "
+			note += _effect_text(effects[i]) + " (next change %s)" % Calendar.text(effects[i].next_change)
+		v.add_child(UI.note(note))
+
+static func _news(root, game):
+	var c = game.company
+	var news = game.sim.news
+	var feed = UI.card(root, "Industry news")
+	var total = news.published(c.day).size()
+	var pages = int(ceil(float(total) / NEWS_PAGE_SIZE))
+	var current_page = clamp(game.news_page, 0, max(0, pages - 1))
+	var items = news.latest(c.day, NEWS_PAGE_SIZE, current_page * NEWS_PAGE_SIZE)
+	if items.empty():
+		feed.add_child(UI.note("Nothing has been published yet."))
+	for e in items:
+		feed.add_child(UI.label("%s — %s" % [Calendar.text(e.day), e.headline], 0, null, true))
+		feed.add_child(UI.note(e.text))
+	if pages > 1:
+		var controls = UI.hbox(feed, 8)
+		controls.add_child(UI.button("Newer", game, "set_view", ["news_page", max(0, current_page - 1)]))
+		controls.add_child(UI.label("Page %d of %d" % [current_page + 1, pages], 0, UI.MUTED))
+		controls.add_child(UI.button("Older", game, "set_view", ["news_page", min(pages - 1, current_page + 1)]))
+	var v = UI.card(root, "Combined active industry effects")
+	var effects = news.active_effect_groups(c.day)
+	if effects.empty():
+		v.add_child(UI.note("No industry-wide effects are active today."))
+	for effect in effects:
+		var color = UI.GOOD if effect.multiplier >= 1.0 else UI.BAD
+		UI.line(v, _effect_text(effect), "next change " + Calendar.text(effect.next_change), color)
+		v.add_child(UI.note("Sources: " + PoolStringArray(effect.sources).join(", ")))
+
+
+# Marketing dashboard: all actions call company-domain rules, not UI-side math.
+static func _marketing(root, game):
+	var c = game.company
+	var m = c.marketing
+	var intro = UI.card(root, "Marketing and reputation")
+	intro.add_child(UI.note("Campaign budgets are charged from company cash when launched. Campaigns build reach and bring customers to your released products. Reputation changes are based on campaign outcomes and PR decisions."))
+	var reputation = UI.card(root, "Company reputation")
+	for key in Marketing.REP_KEYS:
+		UI.line(reputation, key.replace("_", " ").capitalize(), "%.1f / 100" % float(m.reputation[key]))
+	var create = UI.card(root, "Launch a campaign — $5,000 / 10 days")
+	for kind in Marketing.CAMPAIGN_TYPES:
+		create.add_child(UI.button("Launch " + Marketing.CAMPAIGN_TYPES[kind].label, game, "start_campaign", [kind]))
+	var campaigns = UI.card(root, "Campaign history")
+	if m.campaigns.empty():
+		campaigns.add_child(UI.note("No campaigns launched yet."))
+	for campaign in m.campaigns:
+		var details = "%s — %s | $%d | %d customers | %s" % [campaign.name, campaign.type.replace("_", " ").capitalize(), int(campaign.budget), int(campaign.customers), campaign.status.capitalize()]
+		campaigns.add_child(UI.note(details))
+		if campaign.status == "active":
+			campaigns.add_child(UI.button("Cancel " + campaign.name, game, "cancel_campaign", [campaign.id]))
+	var pr = UI.card(root, "Public relations")
+	if m.pr_events.empty():
+		pr.add_child(UI.note("No PR decisions are waiting. New invitations can arrive as the company progresses."))
+	for event in m.pr_events:
+		pr.add_child(UI.label(event.title, 0, null, true))
+		pr.add_child(UI.note(event.body))
+		if event.resolved:
+			pr.add_child(UI.note("Decision: " + event.resolution))
+		else:
+			for i in event.options.size():
+				pr.add_child(UI.button(event.options[i].label, game, "resolve_pr_event", [event.id, i]))
