@@ -220,7 +220,10 @@ static func _profile(root, game, p):
 			architecture_report.node_count, architecture_report.connection_count, architecture_report.compute_factor])
 	var architecture_graph = ModelGraph.new()
 	architecture_graph.setup(p.model.get("architecture_graph", ModelStudio.defaults(p.category).architecture_graph))
-	architecture_graph.set_read_only(true)
+	architecture_graph.set_read_only(p.status != "draft")
+	if p.status == "draft":
+		architecture_graph.connect("graph_changed", game, "apply_model_graph", [p.id])
+		architecture_card.add_child(UI.note("Draft model: drag from an output port to an input port to edit this network."))
 	architecture_card.add_child(architecture_graph)
 	if p.launched_day >= 0:
 		UI.line(v, "Released", Calendar.text(p.launched_day))
