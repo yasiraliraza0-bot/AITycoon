@@ -3,6 +3,7 @@ extends Reference
 
 const Company = preload("res://Scripts/Companies/Company.gd")
 const Products = preload("res://Scripts/Products/Products.gd")
+const ModelStudio = preload("res://Scripts/Products/ModelStudio.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Tiers = preload("res://Scripts/Office/Tiers.gd")
@@ -220,8 +221,15 @@ func _products(list, pcfg, employees):
 				"satisfaction": clamp(float(p.satisfaction), 0.0, 100.0),
 				"op_unpaid": int(p.op_unpaid), "revenue_last": int(p.revenue_last),
 				"opex_last": int(p.opex_last), "opex_month": int(p.opex_month),
-				"history": history})
+				"history": history, "model": _read_model(p.get("model"), p.category)})
 	return result
+
+func _read_model(value, category):
+	if value == null:
+		return ModelStudio.defaults(category) # Existing v4 products receive safe defaults.
+	if not ModelStudio.validate(value):
+		return null
+	return value.duplicate(true)
 
 func _read(file_path):
 	var file = File.new()
