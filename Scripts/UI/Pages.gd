@@ -19,7 +19,8 @@ static func build(page, root, game):
 		"Dashboard":
 			var expenses = _daily_expenses(sim, c)
 			var row = UI.hbox(root, 14)
-			UI.stat(row, "Daily revenue", UI.money(sim.daily_revenue(c)))
+			UI.stat(row, "Consulting a day", UI.money(sim.daily_revenue(c)))
+			UI.stat(row, "Last product billing", UI.money(_product_billing(c)))
 			UI.stat(row, "Daily expenses", UI.money(expenses))
 			UI.stat(row, "Reputation", str(c.reputation))
 			UI.stat(row, "Employees", str(c.employees.size()))
@@ -33,8 +34,8 @@ static func build(page, root, game):
 		"Office":
 			OfficePages.build(root, game)
 		"Market":
-			var v = UI.card(root, "The industry in 2014–2016")
-			v.add_child(UI.note("Machine learning, neural networks, computer vision and early deep-learning applications lead the field. Competitors and demand are planned for Phase 5. The News page follows industry events as they happen."))
+			var v = UI.card(root, "Market")
+			v.add_child(UI.note("Competitors are not simulated yet. Product demand depends on category, quality, price, reputation and marketing. Industry events are on the News page."))
 		"News":
 			_news(root, game)
 		"Employees":
@@ -49,8 +50,20 @@ static func build(page, root, game):
 		"Marketing":
 			_marketing(root, game)
 
+static func _product_billing(c):
+	var total = 0
+	for p in c.products:
+		if p.status == "released":
+			total += p.revenue_last
+	return total
+
 static func _daily_expenses(sim, c):
 	var total = sim.daily_research_cost(c)
+	for p in c.products:
+		if (p.status == "development" or p.update != "") and not p.assigned.empty():
+			total += p.budget_per_day
+		if p.status == "released":
+			total += int(sim.products.categories[p.category].op_cost_per_day)
 	for amount in sim.daily_costs(c).values():
 		total += amount
 	return total
@@ -165,7 +178,7 @@ static func _marketing(root, game):
 	var c = game.company
 	var m = c.marketing
 	var intro = UI.card(root, "Marketing and reputation")
-	intro.add_child(UI.note("Campaign budgets are charged from company cash when launched. Campaigns build reach and customers over their active days. Reputation changes are based on campaign outcomes and PR decisions."))
+	intro.add_child(UI.note("Campaign budgets are charged from company cash when launched. Campaigns build reach and bring customers to your released products. Reputation changes are based on campaign outcomes and PR decisions."))
 	var reputation = UI.card(root, "Company reputation")
 	for key in Marketing.REP_KEYS:
 		UI.line(reputation, key.replace("_", " ").capitalize(), "%.1f / 100" % float(m.reputation[key]))

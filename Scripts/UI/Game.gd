@@ -37,6 +37,8 @@ var product_category = "language"
 var product_budget = 150
 var product_price = 30
 var confirm_discontinue = -1
+var confirm_action = ""
+const CONFIRM_COMMANDS = ["decommission_server", "cloud_cancel_contract"]
 var slot = 1
 var tool_item = "desk"
 var profile_id = -1
@@ -117,6 +119,7 @@ func show_page(n):
 	for key in nav:
 		nav[key].pressed = key == n
 	message = ""
+	confirm_action = ""
 	refresh()
 	scroll.set_deferred("scroll_vertical", 0)
 
@@ -144,7 +147,10 @@ func _on_day():
 	if GameManager.autosave and company.day % 30 == 0:
 		_on_save()
 	# Do not rebuild under the pointer in the middle of a click.
-	if not Input.is_mouse_button_pressed(BUTTON_LEFT):
+	if Input.is_mouse_button_pressed(BUTTON_LEFT) or _editing():
+		date_label.text = Calendar.text(company.day)
+		cash_label.text = UI.money(company.finance.cash)
+	else:
 		refresh()
 
 func _on_speed(speed):
@@ -175,6 +181,14 @@ func run(command, args):
 		confirm_fire = -1
 		refresh()
 		return
+	if command in CONFIRM_COMMANDS:
+		var key = "%s %s" % [command, str(args)]
+		if confirm_action != key:
+			confirm_action = key
+			message = "Press the same button again to confirm."
+			refresh()
+			return
+	confirm_action = ""
 	# Fields edited on the page are read when the command is clicked, not when
 	# the button was built.
 	var call_args = args
@@ -202,6 +216,28 @@ func run(command, args):
 	confirm_fire = -1
 	confirm_discontinue = -1
 	refresh()
+
+func discontinue_product(id):
+	run("discontinue_product", [id])
+
+func apply_budget(id, spin):
+	spin.apply()
+	run("set_budget", [id, spin.value])
+
+# A rebuild would close an open list or steal focus from a text field.
+func _editing():
+	var focus = get_focus_owner()
+	if focus is LineEdit:
+		return true
+	return _popup_open(content)
+
+func _popup_open(node):
+	if node is OptionButton and node.get_popup().visible:
+		return true
+	for child in node.get_children():
+		if _popup_open(child):
+			return true
+	return false
 
 func set_view(property, value):
 	set(property, value)
@@ -293,6 +329,13 @@ func start_campaign(kind):
 	refresh()
 
 func cancel_campaign(campaign_id):
+	var key = "campaign " + campaign_id
+	if confirm_action != key:
+		confirm_action = key
+		message = "Press cancel again to confirm."
+		refresh()
+		return
+	confirm_action = ""
 	message = Marketing.cancel_campaign(company, campaign_id)
 	refresh()
 
