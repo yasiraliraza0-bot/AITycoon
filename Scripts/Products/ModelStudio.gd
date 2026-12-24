@@ -109,15 +109,17 @@ static func focus_score(config, category):
 		"voice", "language":
 			keys = ["language", "creativity", "instruction_following"]
 	var total = 0.0
+	var graph_bonus = Architecture.metrics(config.get("architecture_graph", Architecture.default_graph())).capability_bonus
 	for key in keys:
-		total += float(config.capabilities[key])
-	return total / keys.size()
+		total += float(config.capabilities[key]) + float(graph_bonus.get(key, 0))
+	return clamp(total / keys.size(), 0.0, 100.0)
 
 static func overall_score(config):
 	var total = 0.0
+	var graph_bonus = Architecture.metrics(config.get("architecture_graph", Architecture.default_graph())).capability_bonus
 	for key in CAPABILITIES:
-		total += float(config.capabilities[key])
-	return total / CAPABILITIES.size()
+		total += float(config.capabilities[key]) + float(graph_bonus.get(key, 0))
+	return clamp(total / CAPABILITIES.size(), 0.0, 100.0)
 
 static func compute_factor(config):
 	var size_factor = {"small": 1.0, "medium": 1.5, "large": 2.25, "massive": 3.5}[config.model_size]
