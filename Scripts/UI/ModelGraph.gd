@@ -11,6 +11,7 @@ const TOOLBAR_HEIGHT = 42.0
 var graph = {}
 var selected_node = ""
 var connect_from = ""
+var wire_dragging = false
 var drag_node = ""
 var drag_changed = false
 var drag_offset = Vector2()
@@ -175,10 +176,11 @@ func _gui_input(event):
 			var input_id = _find_port(event.position, false)
 			if output_id != "":
 				connect_from = output_id
+				wire_dragging = true
 				accept_event()
 				update()
 				return
-			if input_id != "" and connect_from != "":
+			if input_id != "" and connect_from != "" and not wire_dragging:
 				var result = Architecture.connect_nodes(graph, connect_from, input_id)
 				connect_from = ""
 				if result.error == "":
@@ -188,7 +190,7 @@ func _gui_input(event):
 					_set_status(result.error)
 				accept_event()
 				return
-			if connect_from != "":
+			if connect_from != "" and not wire_dragging:
 				connect_from = ""
 			for node in graph.nodes:
 				var rect = _node_rect(node)
@@ -203,7 +205,21 @@ func _gui_input(event):
 			selected_node = ""
 			update()
 		else:
-			if drag_node != "":
+			if wire_dragging:
+				var input_id = _find_port(event.position, false)
+				if input_id != "":
+					var result = Architecture.connect_nodes(graph, connect_from, input_id)
+					if result.error == "":
+						graph = result.graph
+						_changed()
+					else:
+						_set_status(result.error)
+				else:
+					update()
+				connect_from = ""
+				wire_dragging = false
+				accept_event()
+			elif drag_node != "":
 				drag_node = ""
 				if drag_changed:
 					_changed()
