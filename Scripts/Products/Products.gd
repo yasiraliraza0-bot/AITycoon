@@ -30,7 +30,7 @@ static func status_text(p):
 # The Infrastructure system is the only source of computing capacity: baseline,
 # hosted servers, cloud contracts and pay-as-you-go.
 static func compute_capacity(c, sim):
-	return int(floor(Infrastructure.total_capacity(c, sim.hardware) + 0.0001))
+	return int(floor(Infrastructure.total_capacity(c, sim.hardware) + TechEffects.totals(c, sim.office).compute_capacity + 0.0001))
 
 # A cycle only occupies computers while someone is paid to work on it.
 static func _working(p):
@@ -60,7 +60,11 @@ static func compute_ratio(c, sim):
 static func requirement_text(c, sim, key):
 	var req = sim.products.categories[key].required
 	if req.research_done and not sim.research_done(c):
-		return "needs the %s research complete" % sim.data.research.name
+		return "needs the neural-network foundations research complete"
+	if req.has("unlock"):
+		var unlocks = TechEffects.totals(c, sim.office).unlock
+		if not req.unlock in unlocks:
+			return "needs the %s research unlock" % str(req.unlock).replace("_", " ")
 	if c.day < int(req.min_day):
 		return "needs the industry to be further along"
 	if c.reputation < int(req.min_reputation):
