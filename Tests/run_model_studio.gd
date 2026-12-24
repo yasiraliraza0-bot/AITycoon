@@ -2,6 +2,7 @@ extends SceneTree
 # Deterministic unit tests for the in-game model configuration system.
 const ModelStudio = preload("res://Scripts/Products/ModelStudio.gd")
 const Architecture = preload("res://Scripts/Products/ModelArchitecture.gd")
+const SaveManager = preload("res://Scripts/Managers/SaveManager.gd")
 const Products = preload("res://Scripts/Products/Products.gd")
 const Simulation = preload("res://Scripts/Simulation/Simulation.gd")
 var checks = 0
@@ -58,6 +59,15 @@ func _init():
 	var connected_b = Architecture.connect_nodes(connected_a.graph, disconnected.id, "normalization")
 	check(Products.set_model_graph(company, sim, product.id, connected_b.graph) == "", "connected graph can be applied to its model")
 	check(Architecture.is_buildable(product.model.architecture_graph), "edited model graph is ready for training")
+	var saves = SaveManager.new()
+	saves.path = "user://model_architecture_test.json"
+	check(saves.save(company), "model architecture save succeeds")
+	var loaded = saves.load_company()
+	check(loaded != null and to_json(loaded.products[0].model.architecture_graph) == to_json(product.model.architecture_graph),
+			"custom architecture graph survives save and load")
+	var dir = Directory.new()
+	for suffix in ["", ".bak", ".tmp", ".v4"]:
+		dir.remove(saves.path + suffix)
 	check(Products.set_model_capability(company, sim, product.id, "coding", 90) == "", "product capability command works")
 	check(product.model.capabilities.coding == 90, "product capability persists in state")
 	print("%d checks, %d failures" % [checks, failures])
