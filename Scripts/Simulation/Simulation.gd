@@ -149,7 +149,10 @@ func advance_day(c):
 		var cloud_discount = clamp(TechEffects.totals(c, office).cloud_discount, 0.0, 0.75)
 		var potential = compute_demand(c)
 		var reserved_cloud = int(round(float(Infrastructure.summary(c, hardware, potential).payg_cost) * (1.0 - cloud_discount)))
-		var payg_reserved = c.finance.spend("cloud", reserved_cloud)
+		var estimated_work = Research.estimated_daily_cost(c, office, self) + Products.estimated_daily_cost(c, self)
+		var payg_reserved = c.finance.cash >= reserved_cloud + estimated_work
+		if payg_reserved:
+			payg_reserved = c.finance.spend("cloud", reserved_cloud)
 		if not payg_reserved:
 			c.cloud_payg_units = 0
 			c.cloud = 0
