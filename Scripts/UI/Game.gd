@@ -273,7 +273,7 @@ func _apply_theme():
 	refresh()
 
 func _refresh_theme_nodes(node):
-	if node is IconButton or node is StatCard:
+	if node is IconButton:
 		node.apply_theme()
 	elif node is CanvasItem:
 		node.update()
