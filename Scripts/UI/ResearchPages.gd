@@ -101,8 +101,8 @@ static func _detail(root, game, id):
 	var cfg = game.sim.office
 	var t = cfg.tech.techs[id]
 	var state = Research.status(c, cfg, id)
-	var v = UI.card(root, "%s · %s · from %d" % [cfg.tech.branches[t.category], TechTree.STYLE[state][2], t.release_year])
-	v.add_child(UI.label(t.name, 20, TechTree.STYLE[state][1], true))
+	var v = UI.card(root, "%s · %s · from %d" % [cfg.tech.branches[t.category], TechTree.state_style(state)[2], t.release_year])
+	v.add_child(UI.label(t.name, 20, TechTree.state_style(state)[1], true))
 	v.add_child(UI.note(t.description + " " + _effects(t)))
 	v.add_child(UI.note("Cost %s · %d days with a minimum team · researchers needed: %d · compute %d · difficulty %d of 5" % [UI.money(t.research_cost), t.research_duration, t.required_researchers, t.compute_requirement, t.difficulty]))
 	if not t.prerequisites.empty():
