@@ -24,7 +24,7 @@ func _init():
 		total[c] = 0
 
 func earn(amount, category = "revenue"):
-	if amount < 0 or not category in ["revenue", "asset_sales"]:
+	if amount < 0 or not category in ["revenue", "asset_sales"] or typeof(amount) not in [TYPE_INT, TYPE_REAL]:
 		push_error("Finance.earn: invalid %s amount %d" % [category, amount])
 		return
 	cash += amount
