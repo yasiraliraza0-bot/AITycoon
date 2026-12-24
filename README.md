@@ -52,6 +52,7 @@ Run from the project folder:
 godot --no-window -s Tests/run_tests.gd
 godot --no-window -s Tests/run_phase2.gd
 godot --no-window -s Tests/run_tiers.gd
+godot --no-window -s Tests/run_research.gd
 godot --no-window -s Tests/run_news.gd
 godot --no-window -s Tests/run_marketing.gd
 godot --no-window -s Tests/run_infrastructure.gd
