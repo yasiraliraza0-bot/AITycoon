@@ -105,6 +105,14 @@ static func create(c, sim, name, category):
 	c.next_id += 1
 	return ""
 
+static func set_model_size(c, _sim, id, value):
+	var p = find(c, id)
+	if p == null:
+		return "That product no longer exists."
+	if p.status != "draft":
+		return "Model size can only be changed before development starts."
+	return ModelStudio.set_model_size(p.model, value)
+
 static func set_model_capability(c, _sim, id, key, value):
 	var p = find(c, id)
 	if p == null:
