@@ -179,14 +179,14 @@ static func start_development(c, sim, id):
 		return "That product no longer exists."
 	if p.status != "draft":
 		return "Development on this product has already started."
-	if not ModelArchitecture.is_buildable(p.model.get("architecture_graph", ModelArchitecture.default_graph())):
+	if not ModelArchitecture.is_buildable(p.get("model", ModelStudio.defaults(p.category)).get("architecture_graph", ModelArchitecture.default_graph())):
 		return "Connect every model component from Input through to Output before development."
 	if p.assigned.empty():
 		return "Assign at least one employee first."
 	if p.budget_per_day <= 0:
 		return "Set a development budget first."
 	var cat = sim.products.categories[p.category]
-	if sim.compute_demand(c) + int(ceil(float(cat.compute) * ModelStudio.compute_factor(p.model))) > compute_capacity(c, sim):
+	if sim.compute_demand(c) + int(ceil(float(cat.compute) * ModelStudio.compute_factor(p.get("model", ModelStudio.defaults(p.category))))) > compute_capacity(c, sim):
 		return "Not enough computing capacity. Add servers or cloud capacity in Infrastructure."
 	p.dev_needed = int(cat.dev_points)
 	p.progress = 0.0
@@ -400,7 +400,7 @@ static func _points(c, sim, p, fx, ratio):
 	var cat = sim.products.categories[p.category]
 	var budget_factor = p.budget_per_day / float(cat.dev_cost_per_day)
 	var research_edge = min(1.0, fx.research)
-	var model_factor = ModelStudio.compute_factor(p.model)
+	var model_factor = ModelStudio.compute_factor(p.get("model", ModelStudio.defaults(p.category)))
 	return _team_power(c, sim, p) * budget_factor * ratio * (1.0 + 0.25 * research_edge) / model_factor
 
 # Called when someone leaves the company.
