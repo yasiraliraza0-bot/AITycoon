@@ -1,14 +1,14 @@
 extends Reference
 # Shared theme and widget helpers.
 
-const BG = Color("#131721")
-const PANEL = Color("#1d2333")
-const LINE = Color("#313a52")
-const TEXT = Color("#e8ebf4")
-const MUTED = Color("#97a0b8")
-const ACCENT = Color("#6c8cff")
-const GOOD = Color("#57c99a")
-const BAD = Color("#f0767d")
+const BG = Color("#2a2052")
+const PANEL = Color("#3b2e6e")
+const LINE = Color("#6656a8")
+const TEXT = Color("#f6f3ff")
+const MUTED = Color("#c3b8e8")
+const ACCENT = Color("#a58bff")
+const GOOD = Color("#6ee7ab")
+const BAD = Color("#ff8a94")
 
 static func font(size, bold = false):
 	var f = DynamicFont.new()
@@ -20,7 +20,7 @@ static func font(size, bold = false):
 static func box(color, border = null, padding = 14):
 	var s = StyleBoxFlat.new()
 	s.bg_color = color
-	s.set_corner_radius_all(6)
+	s.set_corner_radius_all(10)
 	if border != null:
 		s.border_color = border
 		s.set_border_width_all(1)
@@ -38,12 +38,12 @@ static func theme():
 		t.set_color("font_color", kind, TEXT)
 		t.set_color("font_color_hover", kind, Color.white)
 		t.set_color("font_color_pressed", kind, Color.white)
-		t.set_color("font_color_disabled", kind, Color("#5d657c"))
+		t.set_color("font_color_disabled", kind, Color("#8a80b0"))
 	for kind in ["Button", "OptionButton"]:
-		t.set_stylebox("normal", kind, box(Color("#272f45"), LINE))
-		t.set_stylebox("hover", kind, box(Color("#333d59"), ACCENT))
-		t.set_stylebox("pressed", kind, box(Color("#3f55ad"), ACCENT))
-		t.set_stylebox("disabled", kind, box(Color("#1a1f2c"), LINE))
+		t.set_stylebox("normal", kind, box(Color("#53429a"), LINE))
+		t.set_stylebox("hover", kind, box(Color("#6650b8"), ACCENT))
+		t.set_stylebox("pressed", kind, box(Color("#7a5ce0"), ACCENT))
+		t.set_stylebox("disabled", kind, box(Color("#342960"), LINE))
 		t.set_stylebox("focus", kind, box(Color(0, 0, 0, 0), ACCENT))
 	t.set_stylebox("normal", "LineEdit", box(BG, LINE))
 	t.set_stylebox("focus", "LineEdit", box(Color(0, 0, 0, 0), ACCENT))

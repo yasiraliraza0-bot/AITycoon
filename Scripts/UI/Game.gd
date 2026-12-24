@@ -13,8 +13,19 @@ const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
 const Research = preload("res://Scripts/Research/Research.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
+const IconButton = preload("res://Scripts/UI/IconButton.gd")
+const StatCard = preload("res://Scripts/UI/StatCard.gd")
+const OfficeView = preload("res://Scripts/UI/OfficeView.gd")
 const PAGES = ["Dashboard", "Office", "Research", "Products", "Market", "News", "Employees", "Finance", "Marketing", "Infrastructure"]
 const SPEEDS = [0, 1, 2, 5]
+const SPEED_ICONS = ["pause", "play", "fast", "faster"]
+const TOOLS = [["Research", "flask", "#c2417a"], ["News", "news", "#6c3fe0"], ["Products", "product", "#2fae4e"],
+	["Office", "office", "#8a2f8f"], ["Employees", "people", "#f0b41e"], ["Finance", "finance", "#2a1c5c"],
+	["Dashboard", "dashboard", "#5bbf3a"], ["Marketing", "marketing", "#a61f33"], ["Market", "market", "#e0314b"],
+	["Infrastructure", "servers", "#1f63d6"]]
+const TOP_HEIGHT = 54
+const BOTTOM_HEIGHT = 84
+const SIDE_WIDTH = 232
 const PRODUCT_COMMANDS = ["create", "set_budget", "start_development", "launch",
 	"start_update", "fix_reliability", "assign_dev", "unassign_dev"]
 const INFRA_COMMANDS = ["buy_component", "sell_component", "buy_server", "decommission_server",
@@ -56,6 +67,15 @@ var cash_label
 var status
 var scroll
 var content
+var panel
+var page_title
+var office_view
+var customers_label
+var research_label
+var cards = []
+# Session-only samples for the side cards; not part of the save.
+var compute_history = []
+var customer_history = []
 
 func _ready():
 	company = GameManager.company
@@ -68,57 +88,158 @@ func _ready():
 	clock.connect("day_elapsed", self, "_on_day")
 	clock.connect("speed_changed", self, "_on_speed")
 
-	var root = UI.hbox(self, 0)
-	root.set_anchors_and_margins_preset(Control.PRESET_WIDE)
-	var side = PanelContainer.new()
-	side.rect_min_size.x = 200
-	root.add_child(side)
-	var side_box = UI.vbox(side, 6)
-	side_box.add_child(UI.label("AI Tycoon", 22, null, true))
-	for n in PAGES:
-		nav[n] = UI.button(n, self, "show_page", [n])
-		nav[n].toggle_mode = true
-		side_box.add_child(nav[n])
-	var spacer = Control.new()
-	spacer.size_flags_vertical = SIZE_EXPAND_FILL
-	side_box.add_child(spacer)
-	side_box.add_child(UI.button("Save game", self, "_on_save"))
-	side_box.add_child(UI.button("Main menu", self, "_on_menu"))
+	_build_background()
+	_build_office()
+	_build_cards()
+	_build_panel()
+	_build_top_bar()
+	_build_toolbar()
+	_sample()
+	_on_speed(0)
+	show_page(page)
+	close_page()
 
-	var margin = MarginContainer.new()
-	margin.size_flags_horizontal = SIZE_EXPAND_FILL
-	for m in ["left", "right", "top", "bottom"]:
-		margin.add_constant_override("margin_" + m, 18)
-	root.add_child(margin)
-	var main = UI.vbox(margin, 14)
+# Places a control by its edges; negative offsets count from the far side.
+func _place(node, anchors, offsets):
+	add_child(node)
+	for side_index in 4:
+		node.set("anchor_" + ["left", "top", "right", "bottom"][side_index], anchors[side_index])
+		node.set("margin_" + ["left", "top", "right", "bottom"][side_index], offsets[side_index])
+	return node
 
-	var top = UI.hbox(main, 8)
-	var title = UI.vbox(top, 2)
-	var name_label = UI.label(company.name, 24, null, true)
+func _build_background():
+	var gradient = Gradient.new()
+	gradient.colors = PoolColorArray([Color("#57469c"), Color("#8b6cb8")])
+	var texture = GradientTexture.new()
+	texture.gradient = gradient
+	var background = TextureRect.new()
+	background.texture = texture
+	background.expand = true
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(background, [0, 0, 1, 1], [0, 0, 0, 0])
+
+func _build_office():
+	office_view = OfficeView.new()
+	_place(office_view, [0, 0, 1, 1], [16, TOP_HEIGHT + 34, -SIDE_WIDTH, -BOTTOM_HEIGHT - 8])
+	office_view.connect("room_clicked", self, "_on_office_room")
+	var name_label = UI.label(company.name, 20, null, true)
 	name_label.clip_text = true
-	title.add_child(name_label)
-	date_label = UI.label("", 0, UI.MUTED)
-	title.add_child(date_label)
-	cash_label = UI.label("", 24, UI.GOOD, true)
-	top.add_child(cash_label)
-	for s in SPEEDS:
-		var b = UI.button("Pause" if s == 0 else "%dx" % s, clock, "set_speed", [s])
-		b.toggle_mode = true
-		b.rect_min_size.x = 56
-		speed_buttons[s] = b
-		top.add_child(b)
+	_place(name_label, [0, 0, 0, 0], [20, TOP_HEIGHT + 10, 420, TOP_HEIGHT + 38])
 
-	status = UI.label("", 0, UI.MUTED)
-	main.add_child(status)
+func _build_cards():
+	var column = VBoxContainer.new()
+	column.add_constant_override("separation", 8)
+	_place(column, [1, 0, 1, 0], [-SIDE_WIDTH + 6, TOP_HEIGHT + 8, -10, TOP_HEIGHT + 474])
+	for entry in [["Cash", "Finance"], ["Compute demand", "Infrastructure"], ["Customers", "Products"]]:
+		var card = StatCard.new()
+		card.setup(entry[0])
+		card.connect("pressed", self, "show_page", [entry[1]])
+		column.add_child(card)
+		cards.append(card)
+
+func _build_panel():
+	panel = PanelContainer.new()
+	_place(panel, [0, 0, 1, 1], [12, TOP_HEIGHT + 8, -SIDE_WIDTH, -BOTTOM_HEIGHT - 6])
+	var box = UI.vbox(panel, 8)
+	var head = UI.hbox(box, 8)
+	page_title = UI.label("", 22, null, true)
+	page_title.size_flags_horizontal = SIZE_EXPAND_FILL
+	head.add_child(page_title)
+	var close = IconButton.new()
+	close.setup("close", null, 32, "Back to the office (Esc)")
+	close.connect("pressed", self, "close_page")
+	head.add_child(close)
 	scroll = ScrollContainer.new()
 	scroll.size_flags_vertical = SIZE_EXPAND_FILL
 	scroll.scroll_horizontal_enabled = false
-	main.add_child(scroll)
-	_on_speed(0)
-	show_page(page)
+	box.add_child(scroll)
+
+func _stat(row, icon_name, tip, target):
+	var holder = UI.hbox(row, 8)
+	holder.size_flags_horizontal = SIZE_EXPAND_FILL
+	holder.alignment = BoxContainer.ALIGN_CENTER
+	var icon = IconButton.new()
+	icon.setup(icon_name, null, 32, tip)
+	icon.connect("pressed", self, "show_page", [target])
+	holder.add_child(icon)
+	var label = UI.label("", 19, null, true)
+	label.hint_tooltip = tip
+	label.mouse_filter = Control.MOUSE_FILTER_PASS
+	holder.add_child(label)
+	return label
+
+func _build_top_bar():
+	var bar = PanelContainer.new()
+	var style = UI.box(Color("#7a5ce0"), null, 10)
+	style.set_corner_radius_all(0)
+	bar.add_stylebox_override("panel", style)
+	_place(bar, [0, 0, 1, 0], [0, 0, 0, TOP_HEIGHT])
+	var row = UI.hbox(bar, 6)
+	customers_label = _stat(row, "people", "Customers", "Products")
+	cash_label = _stat(row, "finance", "Cash", "Finance")
+	research_label = _stat(row, "flask", "Technologies researched", "Research")
+	date_label = UI.label("", 17, null, true)
+	date_label.align = Label.ALIGN_CENTER
+	date_label.valign = Label.VALIGN_CENTER
+	date_label.rect_min_size.x = 190
+	date_label.add_stylebox_override("normal", UI.box(Color(0, 0, 0, 0), Color(1, 1, 1, 0.7), 6))
+	row.add_child(date_label)
+	for i in SPEEDS.size():
+		var s = SPEEDS[i]
+		var b = IconButton.new()
+		b.setup(SPEED_ICONS[i], null, 34, "Pause (Space)" if s == 0 else "%dx speed" % s)
+		b.toggle_mode = true
+		b.connect("pressed", clock, "set_speed", [s])
+		speed_buttons[s] = b
+		row.add_child(b)
+
+func _tool(row, icon_name, color, tip, method, args = []):
+	var b = IconButton.new()
+	b.setup(icon_name, Color(color), 58, tip)
+	b.connect("pressed", self, method, args)
+	row.add_child(b)
+	return b
+
+func _build_toolbar():
+	status = UI.label("")
+	status.align = Label.ALIGN_CENTER
+	status.clip_text = true
+	status.add_stylebox_override("normal", UI.box(Color(0.14, 0.1, 0.3, 0.92), null, 10))
+	_place(status, [0, 1, 1, 1], [200, -BOTTOM_HEIGHT - 40, -SIDE_WIDTH - 190, -BOTTOM_HEIGHT - 8])
+	var row = HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGN_CENTER
+	row.add_constant_override("separation", 12)
+	_place(row, [0, 1, 1, 1], [8, -BOTTOM_HEIGHT + 10, -8, -12])
+	_tool(row, "build", "#2455c9", "Build and furnish rooms", "open_build")
+	for entry in TOOLS:
+		nav[entry[0]] = _tool(row, entry[1], entry[2], entry[0], "_on_nav", [entry[0]])
+		nav[entry[0]].toggle_mode = true
+	_tool(row, "save", "#f08418", "Save game", "_on_save")
+	_tool(row, "menu", "#7b739c", "Save and return to the main menu", "_on_menu")
+
+func _on_nav(n):
+	if panel.visible and page == n:
+		close_page()
+	else:
+		show_page(n)
+
+func close_page():
+	panel.visible = false
+	for key in nav:
+		nav[key].pressed = false
+
+func open_build():
+	office_tab = "Floor"
+	show_page("Office")
+
+func _on_office_room(index):
+	slot = index
+	open_build()
 
 func show_page(n):
 	page = n
+	panel.visible = true
+	page_title.text = n
 	product_id = -1
 	confirm_discontinue = -1
 	for key in nav:
@@ -128,16 +249,60 @@ func show_page(n):
 	refresh()
 	scroll.set_deferred("scroll_vertical", 0)
 
+func _customers():
+	var total = 0
+	for p in company.products:
+		total += int(p.customers)
+	return total
+
+func _sample():
+	compute_history.append(sim.compute_demand(company))
+	customer_history.append(_customers())
+	for history in [compute_history, customer_history]:
+		while history.size() > StatCard.BARS:
+			history.pop_front()
+
+func _show_status(text, color):
+	status.text = text
+	status.add_color_override("font_color", color)
+	status.visible = text != ""
+
+# Top bar, side cards, badges and the office picture.
+func _update_hud():
+	date_label.text = Calendar.text(company.day)
+	cash_label.text = UI.money(company.finance.cash)
+	customers_label.text = str(_customers())
+	research_label.text = str(company.completed.size())
+	var cash = company.cash_history
+	var change = 0 if cash.size() < 2 else cash[-1] - cash[-2]
+	cards[0].set_data(cash.slice(max(0, cash.size() - StatCard.BARS), cash.size() - 1) if not cash.empty() else [],
+		"%s / %s%s" % [UI.money(company.finance.cash), "+" if change >= 0 else "", UI.money(change)])
+	cards[1].set_data(compute_history, "%d needed / %d available" % [
+		int(ceil(sim.compute_demand(company))), Products.compute_capacity(company, sim)])
+	cards[2].set_data(customer_history, "%d customers, %d products" % [_customers(), company.products.size()])
+	nav["Marketing"].badge = _pr_waiting()
+	nav["Products"].badge = _launch_waiting()
+	office_view.setup(company, sim.office)
+
+func _pr_waiting():
+	for event in company.marketing.pr_events:
+		if not event.resolved:
+			return true
+	return false
+
+func _launch_waiting():
+	for p in company.products:
+		if p.status == "ready":
+			return true
+	return false
+
 # Rebuilt only on a day tick or a command, never per frame.
 func refresh():
 	var offset = scroll.scroll_vertical
-	status.text = message
-	status.add_color_override("font_color", UI.MUTED)
-	date_label.text = Calendar.text(company.day)
-	cash_label.text = UI.money(company.finance.cash)
+	_show_status(message, UI.TEXT)
 	if company.insolvent:
-		status.text = "Out of cash. Your company cannot pay its bills. Start a new game from the main menu."
-		status.add_color_override("font_color", UI.BAD)
+		_show_status("Out of cash. Your company cannot pay its bills. Start a new game from the main menu.", UI.BAD)
+	_update_hud()
 	if content != null:
 		scroll.remove_child(content)
 		content.queue_free()
@@ -147,14 +312,14 @@ func refresh():
 
 func _on_day():
 	sim.advance_day(company)
+	_sample()
 	if company.insolvent:
 		clock.set_speed(0)
 	if GameManager.autosave and company.day % 30 == 0:
 		_on_save()
 	# Do not rebuild under the pointer in the middle of a click.
 	if Input.is_mouse_button_pressed(BUTTON_LEFT) or _editing():
-		date_label.text = Calendar.text(company.day)
-		cash_label.text = UI.money(company.finance.cash)
+		_update_hud()
 	else:
 		refresh()
 
@@ -343,17 +508,19 @@ func zoom_office(texture):
 
 func _on_save():
 	message = "Game saved." if GameManager.save_game() else GameManager.saves.last_error
-	status.text = message
+	_show_status(message, UI.TEXT)
 
 func _on_menu():
 	clock.set_speed(0)
 	if GameManager.save_game():
 		GameManager.go_to("MainMenu")
 	else:
-		status.text = GameManager.saves.last_error
+		_show_status(GameManager.saves.last_error, UI.BAD)
 
 func _unhandled_key_input(event):
-	if event.pressed and not event.echo and event.scancode == KEY_SPACE:
+	if event.pressed and not event.echo and event.scancode == KEY_ESCAPE and panel.visible:
+		close_page()
+	elif event.pressed and not event.echo and event.scancode == KEY_SPACE:
 		clock.set_speed(0 if clock.speed > 0 else 1)
 
 func start_campaign(kind):

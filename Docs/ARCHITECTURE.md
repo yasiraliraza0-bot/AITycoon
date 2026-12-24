@@ -56,6 +56,9 @@ Create folders as implementation requires; do not add empty placeholder folders 
 - **Data layer:** technology, product, event, company, and market definitions.
 - **Persistence layer:** versioned save serialization and validation.
 
+### Game screen layout
+`Game.gd` lays out a top stats bar, an isometric office (`OfficeView.gd`), three side cards (`StatCard.gd`) and a bottom icon toolbar (`IconButton.gd`). Pages open in a panel over the office and close with the X, Esc or their toolbar button. Icons and the office are drawn in code, with no image assets. The side cards' compute and customer history is kept for the session only and is not saved.
+
 ## 4. Logical managers
 GameManager (session state); TimeManager (date, pause, speed, ticks); CompanyManager; FinanceManager; EmployeeManager; ResearchManager; ProductManager; MarketManager; CompetitorManager; InfrastructureManager; EventManager; SaveManager.
 
