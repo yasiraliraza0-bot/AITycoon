@@ -6,7 +6,7 @@ You start a small AI company in **January 2014** with limited funding, a small o
 
 ## Project status
 
-**Phase 1 foundation, Phase 2 office and employees, Phase 4 products, the Phase 5 marketing and industry news feed, and the infrastructure part of Phase 6 (hardware, servers, data centers, cloud, operating costs and infrastructure UI) are implemented.** Research is still a single starter project. Competitors, funding (investment, loans) and later phases in the design documents are planned, not yet implemented.
+**Phases 1, 2, 4, 5 and the infrastructure portion of Phase 6 are implemented on main.** This branch integrates the Phase 3 research tree and project system; it is awaiting automated validation and manual playtesting. Competitors and funding (investment, loans) remain planned.
 
 ## Design pillars
 
