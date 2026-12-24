@@ -43,7 +43,7 @@ func _init():
 	c.consulting = false
 	for i in 100:
 		sim.advance_day(c)
-	check("nn_foundations" in c.completed and c.projects.empty() and c.reputation >= 15, "research completes once")
+	check("nn_foundations" in c.completed and c.projects.empty() and c.reputation >= 55, "research completes once")
 	var spent = c.finance.total.research
 	sim.advance_day(c)
 	check(c.finance.total.research == spent, "research spend stops when done")
