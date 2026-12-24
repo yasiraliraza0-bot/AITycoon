@@ -61,6 +61,9 @@ func _init():
 	check(Architecture.is_buildable(product.model.architecture_graph), "edited model graph is ready for training")
 	var saves = SaveManager.new()
 	saves.path = "user://model_architecture_test.json"
+	var cleanup = Directory.new()
+	for suffix in ["", ".bak", ".tmp", ".v4"]:
+		cleanup.remove(saves.path + suffix)
 	check(saves.save(company), "model architecture save succeeds")
 	var loaded = saves.load_company()
 	check(loaded != null and to_json(loaded.products[0].model.architecture_graph) == to_json(product.model.architecture_graph),
