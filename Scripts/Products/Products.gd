@@ -268,7 +268,8 @@ static func _complete_cycle(c, sim, p, fx):
 	var research_fx = TechEffects.totals(c, sim.office)
 	if p.status == "development":
 		var language_bonus = research_fx.language_quality if p.category == "language" else 0.0
-		p.quality = clamp(float(cat.quality_base) + 55.0 * craft_ratio + 20.0 * language_bonus, 5.0, 98.0)
+		var model_bonus = ModelStudio.quality_bonus(p.model, p.category)
+		p.quality = clamp(float(cat.quality_base) + 55.0 * craft_ratio + 20.0 * language_bonus + model_bonus, 5.0, 98.0)
 		p.reliability = clamp(float(cat.reliability_base) + 0.55 * p.quality
 				+ 20.0 * min(1.0, fx.infrastructure), 5.0, 95.0)
 		p.status = "testing"
@@ -377,7 +378,8 @@ static func _points(c, sim, p, fx, ratio):
 	var cat = sim.products.categories[p.category]
 	var budget_factor = p.budget_per_day / float(cat.dev_cost_per_day)
 	var research_edge = min(1.0, fx.research)
-	return _team_power(c, sim, p) * budget_factor * ratio * (1.0 + 0.25 * research_edge)
+	var model_factor = ModelStudio.compute_factor(p.model)
+	return _team_power(c, sim, p) * budget_factor * ratio * (1.0 + 0.25 * research_edge) / model_factor
 
 # Called when someone leaves the company.
 static func release_employee(c, employee_id):
