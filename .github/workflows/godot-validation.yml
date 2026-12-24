@@ -25,7 +25,7 @@ jobs:
           mv Godot_v3.5.3-stable_linux_headless.64 godot
 
       - name: Import project resources
-        run: godot --no-window --editor --quit
+        run: godot --no-window --editor --import
 
       - name: Run deterministic test suites
         shell: bash
