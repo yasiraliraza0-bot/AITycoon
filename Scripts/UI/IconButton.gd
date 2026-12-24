@@ -23,6 +23,11 @@ func setup(name_of_icon, color, side, tip):
 func _redraw(_on):
 	update()
 
+func apply_theme():
+	if tint != null:
+		tint = UI.color("ACCENT")
+	update()
+
 func _set_badge(on):
 	badge = on
 	update()
@@ -67,6 +72,12 @@ func _draw():
 	elif on:
 		draw_rect(Rect2(Vector2(4, rect_size.y - 4), Vector2(rect_size.x - 8, 3)), Color.white)
 	match icon_name:
+		"palette":
+			_ring(12, 12, 9)
+			_dot(7, 9, 1.2)
+			_dot(11, 6, 1.2)
+			_dot(16, 9, 1.2)
+			_dot(9, 15, 1.2)
 		"chip":
 			_line([5, 5, 19, 5, 19, 19, 5, 19, 5, 5])
 			for x in [8, 12, 16]:
