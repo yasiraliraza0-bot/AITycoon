@@ -24,7 +24,7 @@ func _init():
 		total[c] = 0
 
 func earn(amount, category = "revenue"):
-	if amount < 0 or not category in ["revenue", "asset_sales"] or typeof(amount) not in [TYPE_INT, TYPE_REAL]:
+	if not (typeof(amount) in [TYPE_INT, TYPE_REAL]) or amount < 0 or not category in ["revenue", "asset_sales"]:
 		push_error("Finance.earn: invalid %s amount %d" % [category, amount])
 		return
 	cash += amount
@@ -54,7 +54,7 @@ static func label(category):
 static func expenses_of(ledger):
 	var sum = 0
 	for c in CATEGORIES:
-		if c != "revenue":
+		if c != "revenue" and c != "asset_sales":
 			sum += ledger[c]
 	return sum
 
