@@ -256,7 +256,7 @@ static func advance_day(c, cfg, sim = null):
 				c.completed.append("nn_foundations")
 				c.reputation += int(cfg.tech.techs.nn_foundations.effects.get("reputation", 0))
 				c.research_active = false
-		return 0.0
+		return 10.0 if c.finance.total.research > 0 else 0.0
 	var cloud_on = true
 	var used_compute = 0.0
 	var speeds = {}
