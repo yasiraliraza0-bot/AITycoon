@@ -7,6 +7,7 @@ const Office = preload("res://Scripts/Office/Office.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const TechEffects = preload("res://Scripts/Research/TechEffects.gd")
+const ModelStudio = preload("res://Scripts/Products/ModelStudio.gd")
 
 const STATUS = ["draft", "development", "testing", "ready", "released", "discontinued"]
 # How much of a full work day each role contributes to a development project.
@@ -100,9 +101,17 @@ static func create(c, sim, name, category):
 			"spent": 0, "total_spent": 0, "days_left": 0, "update": "",
 			"quality": 0.0, "reliability": 0.0, "price": 0, "launched_day": -1,
 			"customers": 0, "enterprise": 0, "satisfaction": 60.0, "op_unpaid": 0,
-			"revenue_last": 0, "opex_last": 0, "opex_month": 0, "history": []})
+			"revenue_last": 0, "opex_last": 0, "opex_month": 0, "history": [], "model": ModelStudio.defaults(category)})
 	c.next_id += 1
 	return ""
+
+static func set_model_capability(c, _sim, id, key, value):
+	var p = find(c, id)
+	if p == null:
+		return "That product no longer exists."
+	if p.status != "draft":
+		return "Model settings can only be changed before development starts."
+	return ModelStudio.set_capability(p.model, key, value)
 
 static func assign_dev(c, sim, id, employee_id):
 	var p = find(c, id)
