@@ -2,7 +2,7 @@ extends Reference
 # Cash in whole dollars. Cash can never go below zero.
 
 const CATEGORIES = ["revenue", "salaries", "rent", "operations", "research",
-	"maintenance", "hiring", "equipment", "development", "infrastructure", "cloud", "utilities", "product_ops"]
+	"maintenance", "hiring", "equipment", "development", "infrastructure", "cloud", "utilities", "product_ops", "compute"]
 # Added by Phase 6 infrastructure (initially version 3) and kept in unified
 # version 4; saves from earlier formats default these to zero.
 const INFRASTRUCTURE_CATEGORIES = ["infrastructure", "cloud", "utilities"]
@@ -11,7 +11,7 @@ const LABELS = {
 	"maintenance": "Maintenance", "hiring": "Hiring", "equipment": "Equipment",
 	"development": "Product development", "product_ops": "Product running costs",
 	"infrastructure": "Hardware and construction", "cloud": "Cloud services",
-	"utilities": "Electricity and cooling", "revenue": "Revenue"
+	"utilities": "Electricity and cooling", "revenue": "Revenue", "compute": "Research cloud (earlier saves)"
 }
 
 var cash = 0

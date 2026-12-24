@@ -3,6 +3,7 @@ extends SceneTree
 # operating costs, save/load compatibility and validation.
 # Run: godot --no-window -s Tests/run_infrastructure.gd
 
+const Research = preload("res://Scripts/Research/Research.gd")
 const Simulation = preload("res://Scripts/Simulation/Simulation.gd")
 const SaveManager = preload("res://Scripts/Managers/SaveManager.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
@@ -135,18 +136,19 @@ func _init():
 	check(_near(s.memory_gb, 8.0) and _near(s.storage_tb, 2.0) and _near(s.network_gbps, 1.0) and int(s.racks_placed) == 1, "summary totals hardware")
 
 	# Computing capacity affects research speed.
-	c.research_active = true
-	check(_near(sim.compute_demand(c), 10.0), "research demand is 10 CU")
+	Research.start(c, sim.office, "nn_foundations")
+	check(_near(sim.compute_demand(c), 3.0), "research demand is what the technology needs")
+	c.extra_compute_demand = 7.0
 	var factor = Infrastructure.research_compute_factor(c, hw, 10.0)
 	var expected_factor = 1.0 + 0.35 * (10.0 + m.effective - 10.0) / 10.0
 	check(_near(factor, expected_factor, 0.0005) and factor > 1.05, "surplus capacity speeds research")
 	check(_near(sim.research_speed(c), expected_factor, 0.0005), "research speed uses hardware capacity")
-	c.extra_compute_demand = 100.0
+	c.extra_compute_demand = 107.0
 	check(_near(sim.compute_demand(c), 110.0), "extra demand adds to research demand")
 	var short_factor = Infrastructure.research_compute_factor(c, hw, 110.0)
 	check(_near(short_factor, 0.5 + 0.5 * (10.0 + m.effective) / 110.0, 0.0005) and sim.research_speed(c) < 0.6, "capacity shortfall slows research")
 	c.extra_compute_demand = 0.0
-	c.research_active = false
+	Research.cancel(c, sim.office, "nn_foundations")
 	check(_near(Infrastructure.research_compute_factor(c, hw, 0.0), 1.0), "no demand means no research penalty")
 
 	# Running costs: upkeep, electricity, cooling.
@@ -345,7 +347,13 @@ func _init():
 		check(saves.save(loaded), "resave version 4")
 
 	# Version 3 marketing-only save: marketing survives, infrastructure gets defaults.
-	var v3_marketing = parse_json(to_json(saved_json))
+	# Saves older than the research system carry the single starter project instead.
+	var old_shape = parse_json(to_json(saved_json))
+	for key in ["completed", "projects", "breakthroughs", "research_log"]:
+		old_shape.erase(key)
+	old_shape.research_points = 0
+	old_shape.research_active = false
+	var v3_marketing = parse_json(to_json(old_shape))
 	v3_marketing.version = 3
 	for key in ["components", "servers", "racks", "data_centers", "cloud_payg_units", "cloud_contracts", "next_infra_id"]:
 		v3_marketing.erase(key)
@@ -370,7 +378,7 @@ func _init():
 		check(int(rewritten_marketing.version) == 4 and rewritten_marketing.marketing.campaigns.size() == 1 and rewritten_marketing.servers is Array and rewritten_marketing.components is Dictionary, "rewritten v3 marketing save is complete v4")
 
 	# Version 3 infrastructure-only save: infrastructure survives, marketing gets defaults.
-	var v3_infra = parse_json(to_json(saved_json))
+	var v3_infra = parse_json(to_json(old_shape))
 	v3_infra.version = 3
 	v3_infra.erase("marketing")
 	_write(saves.path, to_json(v3_infra))
@@ -392,7 +400,7 @@ func _init():
 		check(int(rewritten_infra.version) == 4 and rewritten_infra.marketing is Dictionary and rewritten_infra.marketing.campaigns.empty() and rewritten_infra.servers.size() == saved_json.servers.size() and rewritten_infra.data_centers.size() == saved_json.data_centers.size(), "rewritten v3 infrastructure save is complete v4")
 
 	# Version 2 save: no infrastructure or marketing fields and old ledger categories only.
-	var v2 = parse_json(to_json(saved_json))
+	var v2 = parse_json(to_json(old_shape))
 	v2.version = 2
 	for key in ["components", "servers", "racks", "data_centers", "cloud_payg_units", "cloud_contracts", "next_infra_id", "marketing"]:
 		v2.erase(key)
@@ -427,7 +435,7 @@ func _init():
 	var old_v1 = saves.load_company()
 	check(old_v1 != null and old_v1.loaded_version == 1 and old_v1.servers.empty() and old_v1.cloud_contracts.empty() and old_v1.finance.total.utilities == 0, "version 1 save migrates with empty infrastructure")
 	check(old_v1 != null and old_v1.marketing.campaigns.empty() and old_v1.marketing.pr_events.empty() and _near(old_v1.marketing.reputation.customer_trust, 50.0), "version 1 save migrates with default marketing")
-	check(old_v1 != null and old_v1.finance.cash == 99815 and old_v1.research_points == 7, "version 1 state preserved")
+	check(old_v1 != null and old_v1.finance.cash == 99815 and old_v1.projects.nn_foundations.progress == 3.5, "version 1 state preserved")
 	if old_v1 != null:
 		check(saves.save(old_v1), "migrated v1 save rewrites as v4")
 		f = File.new()

@@ -3,6 +3,7 @@ extends Reference
 # Every player command returns "" on success or a message that explains why not.
 # Definitions live in Data/hardware.json; balance notes are in Docs/INFRASTRUCTURE.md.
 
+const TechEffects = preload("res://Scripts/Research/TechEffects.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const CATEGORIES = ["cpu", "gpu", "ram", "storage", "network"]
 const LOCATION_UNPLACED = 0
@@ -420,13 +421,22 @@ static func expand_datacenter(c, hw, dc_id):
 
 # ---------------------------------------------------------------- cloud
 
+# Research can raise the on-demand limit and lower its price.
+static func tech_bonus(c, hw):
+	if not hw.has("tech"):
+		return {"compute_capacity": 0.0, "cloud_limit": 0.0, "cloud_discount": 0.0}
+	return TechEffects.totals(c, hw)
+
+static func payg_max(c, hw):
+	return int(hw.cloud.payg.max_units) + int(tech_bonus(c, hw).cloud_limit)
+
 static func set_cloud_payg(c, hw, units):
 	var payg = hw.cloud.payg
 	if not available(payg, c.day):
 		return "On-demand cloud compute is not available yet."
 	var n = int(units)
-	if n < 0 or n > int(payg.max_units):
-		return "On-demand units must be between 0 and %d." % int(payg.max_units)
+	if n < 0 or n > payg_max(c, hw):
+		return "On-demand units must be between 0 and %d." % payg_max(c, hw)
 	c.cloud_payg_units = n
 	return ""
 
@@ -575,6 +585,8 @@ static func summary(c, hw, demand):
 		if def != null:
 			s.contract_capacity += float(def.units) * float(def.reliability)
 			s.contract_daily_cost += contract_daily_cost(def)
+	var bonus = tech_bonus(c, hw)
+	s.owned_capacity += bonus.compute_capacity
 	var payg = hw.cloud.payg
 	s.payg_limit = float(c.cloud_payg_units) * float(payg.unit_compute) * float(payg.reliability)
 	s.total_capacity = s.owned_capacity + s.contract_capacity + s.payg_limit
@@ -582,7 +594,7 @@ static func summary(c, hw, demand):
 	var payg_effective_used = clamp(s.served - s.owned_capacity - s.contract_capacity, 0.0, s.payg_limit)
 	if float(payg.reliability) > 0.0:
 		s.payg_used_units = payg_effective_used / float(payg.reliability)
-	s.payg_cost = int(round(s.payg_used_units * float(payg.price_per_unit_day)))
+	s.payg_cost = int(round(s.payg_used_units * float(payg.price_per_unit_day) * (1.0 - min(0.5, bonus.cloud_discount))))
 	if s.total_capacity > 0.0:
 		s.utilization = min(1.0, wanted / s.total_capacity)
 	if wanted > 0.0:
@@ -842,7 +854,7 @@ static func load_data(c, data, hw):
 		servers.append({"id": int(item.id), "model": str(item.model), "rack": rack,
 			"components": comps, "installed_day": int(item.installed_day),
 			"condition": clamp(float(item.condition), 0.0, 100.0)})
-	if not _is_count(data.get("cloud_payg_units")) or int(data.cloud_payg_units) > int(hw.cloud.payg.max_units):
+	if not _is_count(data.get("cloud_payg_units")) or int(data.cloud_payg_units) > payg_max(c, hw):
 		return "invalid cloud pay-as-you-go units"
 	var cloud_contracts = []
 	var raw_contracts = data.get("cloud_contracts")

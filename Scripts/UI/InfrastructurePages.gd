@@ -53,7 +53,7 @@ static func _overview(root, game, c, hw):
 	UI.line(cap, "On-demand cloud limit", "%d CU" % int(round(float(s.payg_limit))))
 	UI.line(cap, "Total capacity", "%d CU" % int(round(float(s.total_capacity))), UI.ACCENT)
 	UI.line(cap, "Demand served", "%d of %d CU" % [int(round(float(s.served))), int(round(float(s.demand)))])
-	cap.add_child(UI.note("Research uses %s CU a day while active. Extra capacity speeds research by up to %d%%; a shortfall slows it towards half speed. Other systems can add demand through extra_compute_demand." % [str(hw.research_demand), int(round(100.0 * float(hw.surplus_factor)))]))
+	cap.add_child(UI.note("Research uses what its active technologies require. Capacity beyond demand and the baseline speeds research by up to %d%%; a shortfall slows it towards half speed." % int(round(100.0 * float(hw.surplus_factor)))))
 
 	var gear = UI.card(root, "Hardware at a glance")
 	UI.line(gear, "Memory installed", "%.0f GB (GPU memory %.0f GB)" % [float(s.memory_gb), float(s.vram_gb)])
@@ -317,11 +317,11 @@ static func _cloud(root, game, c, hw):
 	if not Infrastructure.available(payg, c.day):
 		pc.add_child(UI.label(Infrastructure.release_text(payg), 0, UI.MUTED))
 	else:
-		pc.add_child(UI.note("%s Current limit: %d units (step %d, maximum %d)." % [payg.note, int(c.cloud_payg_units), int(payg.step), int(payg.max_units)]))
+		pc.add_child(UI.note("%s Current limit: %d units (step %d, maximum %d)." % [payg.note, int(c.cloud_payg_units), int(payg.step), Infrastructure.payg_max(c, hw)]))
 		var row = UI.hbox(pc, 8)
 		var step = int(payg.step)
 		var cur = int(c.cloud_payg_units)
-		var max_units = int(payg.max_units)
+		var max_units = Infrastructure.payg_max(c, hw)
 		row.add_child(UI.command("- %d units" % step, game, "set_cloud_payg", [max(0, cur - step)], cur <= 0))
 		row.add_child(UI.label("%d units%s" % [cur, " (max)" if cur >= max_units else ""], 0, null, true))
 		row.add_child(UI.command("+ %d units" % step, game, "set_cloud_payg", [min(max_units, cur + step)], cur >= max_units))

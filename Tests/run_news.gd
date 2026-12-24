@@ -3,6 +3,7 @@ extends SceneTree
 # Covers the news schedule: validation, windows, multipliers, simulation
 # integration and save/load determinism across an active effect.
 
+const Research = preload("res://Scripts/Research/Research.gd")
 const Simulation = preload("res://Scripts/Simulation/Simulation.gd")
 const SaveManager = preload("res://Scripts/Managers/SaveManager.gd")
 const News = preload("res://Scripts/Simulation/News.gd")
@@ -96,7 +97,7 @@ func _init():
 		sim.advance_day(c)
 	check(c.finance.cash == 100405, "consulting demand raises revenue")
 	var r = sim.new_company("R", "F", "normal")
-	r.research_active = true
+	Research.start(r, sim.office, "nn_foundations")
 	for i in 12:
 		sim.advance_day(r)
 	check(r.finance.total.research == 11 * 150 + 120, "research cost follows events")

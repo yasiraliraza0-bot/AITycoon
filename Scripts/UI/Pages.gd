@@ -7,6 +7,8 @@ const OfficePages = preload("res://Scripts/UI/OfficePages.gd")
 const StaffPages = preload("res://Scripts/UI/StaffPages.gd")
 const InfrastructurePages = preload("res://Scripts/UI/InfrastructurePages.gd")
 const ProductPages = preload("res://Scripts/UI/ProductPages.gd")
+const ResearchPages = preload("res://Scripts/UI/ResearchPages.gd")
+const Research = preload("res://Scripts/Research/Research.gd")
 const Finance = preload("res://Scripts/Finance/Finance.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
@@ -26,9 +28,9 @@ static func build(page, root, game):
 			UI.stat(row, "Employees", str(c.employees.size()))
 			_chart(root, c)
 			_news_brief(root, game)
-			_research(root, game)
+			ResearchPages.summary(root, game)
 		"Research":
-			_research(root, game)
+			ResearchPages.build(root, game)
 		"Products":
 			ProductPages.build(root, game)
 		"Office":
@@ -85,42 +87,6 @@ static func _ledger(row, title, ledger):
 		UI.line(v, Finance.label(key), UI.money(ledger[key]))
 	var net = ledger.revenue - Finance.expenses_of(ledger)
 	UI.line(v, "Net result", UI.money(net), UI.GOOD if net >= 0 else UI.BAD)
-
-static func _research(root, game):
-	var c = game.company
-	var sim = game.sim
-	var info = sim.data.research
-	var v = UI.card(root, "Research: " + info.name)
-	var bar = ProgressBar.new()
-	bar.max_value = sim.research_required()
-	bar.value = c.research_points
-	bar.percent_visible = false
-	bar.rect_min_size.y = 14
-	v.add_child(bar)
-	v.add_child(UI.label("%d%% complete" % int(100.0 * c.research_points / sim.research_required())))
-	if sim.research_done(c):
-		v.add_child(UI.note("Complete. Your reputation rose by %d." % int(info.reputation_reward)))
-		return
-	var cost = sim.research_cost_today(c)
-	var text = "%s a day. Speed %d%%, about %d days left." % [UI.money(cost), int(round(100 * sim.research_speed(c))), int(ceil((sim.research_required() - c.research_points) / (2.0 * sim.research_speed(c))))]
-	if c.research_active and c.finance.cash < cost:
-		text = "Waiting: not enough cash to fund research."
-	v.add_child(UI.note(text))
-	v.add_child(UI.button("Pause research" if c.research_active else "Start research", game, "toggle_research"))
-
-# One-line market note for pages that show consulting or research rates.
-static func _boost_note(sim, c):
-	var text = ""
-	var effects = sim.news.active_effect_groups(c.day)
-	if effects.empty():
-		return text
-	text += " Industry effects: "
-	for i in effects.size():
-		if i > 0:
-			text += ", "
-		text += _effect_text(effects[i])
-	text += "."
-	return text
 
 static func _effect_text(effect):
 	var change = int(round(100 * (effect.multiplier - 1.0)))

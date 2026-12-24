@@ -4,6 +4,8 @@ extends Reference
 const Company = preload("res://Scripts/Companies/Company.gd")
 const Products = preload("res://Scripts/Products/Products.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
+const Research = preload("res://Scripts/Research/Research.gd")
+const TechData = preload("res://Scripts/Research/TechData.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
@@ -21,7 +23,8 @@ func save(c):
 		"difficulty": c.difficulty, "day": c.day, "reputation": c.reputation,
 		"employees": c.employees, "cash": c.finance.cash,
 		"month": c.finance.month, "total": c.finance.total,
-		"research_points": c.research_points, "research_active": c.research_active,
+		"completed": c.completed, "projects": c.projects, "breakthroughs": c.breakthroughs,
+		"research_log": c.research_log,
 		"consulting": c.consulting, "insolvent": c.insolvent,
 		"cash_history": c.cash_history, "rooms": c.rooms, "upgrades": c.upgrades,
 		"condition": c.condition, "candidates": c.candidates, "former": c.former,
@@ -43,6 +46,8 @@ func save(c):
 		var keep = "%s.v%d" % [path, previous.loaded_version]
 		if previous.loaded_version < VERSION and not File.new().file_exists(keep):
 			dir.copy(path, keep)
+		if previous.legacy_research and not File.new().file_exists(path + ".pre-research"):
+			dir.copy(path, path + ".pre-research")
 	error = dir.rename(path + ".tmp", path)
 	if error != OK:
 		return _fail("Could not replace the save file (error %d)." % error)
@@ -89,8 +94,14 @@ func _config():
 	file.open("res://Data/Products/categories.json", File.READ)
 	cfg.products = parse_json(file.get_as_text())
 	file.close()
+	cfg.tech = TechData.load_data()
 	_cfg = cfg
 	return cfg
+
+func _hardware_with_tech():
+	var hw = _hardware_config()
+	hw.tech = _config().tech
+	return hw
 
 func _hardware_config():
 	if _hw != null:
@@ -234,14 +245,14 @@ func _read(file_path):
 		if not _is_count(d.get(key)):
 			return null
 	var version = int(d.version)
-	if not version in [1, 2, 3, VERSION] or d.day > 100000 or not _is_number(d.get("research_points")):
+	if not version in [1, 2, 3, VERSION] or d.day > 100000:
 		return null
 	for key in ["name", "founder", "difficulty"]:
 		if typeof(d.get(key)) != TYPE_STRING or d[key].empty():
 			return null
 	if not d.difficulty in ["easy", "normal", "hard"]:
 		return null
-	for key in ["research_active", "consulting", "insolvent"]:
+	for key in ["consulting", "insolvent"]:
 		if typeof(d.get(key)) != TYPE_BOOL:
 			return null
 	if typeof(d.get("employees")) != TYPE_ARRAY or typeof(d.get("cash_history")) != TYPE_ARRAY:
@@ -288,7 +299,7 @@ func _read(file_path):
 			# saves omit them; v3 infrastructure saves include them). Development
 			# was added with products, so pre-products saves of any version default it.
 			var fallback = null
-			if version == 1 or category in ["development", "product_ops"]:
+			if version == 1 or category in ["development", "product_ops", "compute"]:
 				fallback = 0
 			elif version < 4 and category in c.finance.INFRASTRUCTURE_CATEGORIES:
 				fallback = 0
@@ -297,14 +308,22 @@ func _read(file_path):
 				return null
 			c.finance.get(ledger)[category] = int(value)
 	c.finance.cash = int(d.cash)
-	for key in ["name", "founder", "difficulty", "research_active", "consulting", "insolvent"]:
+	for key in ["name", "founder", "difficulty", "consulting", "insolvent"]:
 		c.set(key, d[key])
 	for key in ["day", "reputation"]:
 		c.set(key, int(d[key]))
-	c.research_points = float(d.research_points)
 	# Version 3 was introduced independently by Phase 5 marketing and Phase 6
 	# infrastructure, so v3 saves can hold either block or both. Version 4 holds both.
 	var has_marketing = d.has("marketing")
+	var has_research = d.has("completed") or d.has("projects")
+	c.legacy_research = not has_research
+	if has_research:
+		if not _read_research(c, d, cfg):
+			push_warning("Rejected save: invalid research state")
+			return null
+	elif not _migrate_research(c, d, cfg):
+		push_warning("Rejected save: invalid research progress")
+		return null
 	var has_infrastructure = _has_infrastructure_data(d)
 	if version >= 3:
 		if has_marketing:
@@ -312,8 +331,8 @@ func _read(file_path):
 			if marketing_error != "":
 				push_warning("Rejected save: %s" % marketing_error)
 				return null
-		if version == 3 and not has_marketing and not has_infrastructure:
-			push_warning("Rejected save: version 3 save has neither marketing nor infrastructure data")
+		if version == 3 and not has_marketing and not has_infrastructure and not has_research:
+			push_warning("Rejected save: version 3 save has no marketing, infrastructure or research data")
 			return null
 		if version >= 4 and (not has_marketing or not has_infrastructure):
 			push_warning("Rejected save: version 4 save needs marketing and infrastructure data")
@@ -332,7 +351,7 @@ func _read(file_path):
 		c.tier = Tiers.fitting(c, cfg)
 	# A v3 marketing-only save has no infrastructure block and keeps the defaults.
 	if has_infrastructure:
-		var error = Infrastructure.load_data(c, d, _hardware_config())
+		var error = Infrastructure.load_data(c, d, _hardware_with_tech())
 		if error != "":
 			push_warning("Rejected save: %s" % error)
 			return null
@@ -350,6 +369,7 @@ func _read(file_path):
 		if not _products_consistent(c):
 			push_warning("Rejected save: products contradict each other")
 			return null
+	_merge_old_research_cloud(c, d)
 	return c
 
 # One founder, no repeated IDs, and next_id above every ID in use.
@@ -393,3 +413,62 @@ func _has_infrastructure_data(d):
 		if d.has(key):
 			return true
 	return false
+# The research branch billed its own cloud units. They are now pay-as-you-go units.
+func _merge_old_research_cloud(c, d):
+	var old = int(d.get("cloud", 0))
+	if old > 0:
+		var hw = _hardware_config()
+		hw.tech = _config().tech
+		c.cloud_payg_units = int(min(c.cloud_payg_units + old, Infrastructure.payg_max(c, hw)))
+
+# The old single project becomes the "nn_foundations" technology.
+func _migrate_research(c, d, cfg):
+	if not _is_number(d.get("research_points")) or typeof(d.get("research_active")) != TYPE_BOOL:
+		return false
+	var t = cfg.tech.techs.nn_foundations
+	var days = float(d.research_points) / 2.0
+	if days >= t.research_duration:
+		c.completed = ["nn_foundations"]
+	elif days > 0 or d.research_active:
+		c.projects["nn_foundations"] = {"progress": days, "paid": int(days * 150), "active": d.research_active,
+			"boost": false, "rolled": false, "team": [0] if d.research_active else []}
+	return true
+
+func _read_research(c, d, cfg):
+	if typeof(d.get("completed")) != TYPE_ARRAY or typeof(d.get("projects")) != TYPE_DICTIONARY \
+			or typeof(d.get("breakthroughs")) != TYPE_ARRAY or typeof(d.get("research_log")) != TYPE_ARRAY \
+			or (d.has("cloud") and not _is_count(d.cloud)):
+		return false
+	for id in d.completed:
+		if not cfg.tech.techs.has(id) or id in c.completed:
+			return false
+		c.completed.append(id)
+	for id in d.projects:
+		var p = d.projects[id]
+		if not cfg.tech.techs.has(id) or id in c.completed or typeof(p) != TYPE_DICTIONARY \
+				or not _is_number(p.get("progress")) or not _is_count(p.get("paid")) or typeof(p.get("team")) != TYPE_ARRAY:
+			return false
+		for key in ["active", "boost", "rolled"]:
+			if typeof(p.get(key)) != TYPE_BOOL:
+				return false
+		var team = []
+		var limit = int(cfg.tech.techs[id].required_researchers) + Research.EXTRA_MEMBERS
+		for member in p.team:
+			if not _is_count(member):
+				return false
+			var e = Staff.find(c.employees, int(member))
+			if e != null and Research.ROLE_WEIGHT.has(e.role) and Research.project_of(c, e.id) == "" \
+					and not e.id in team and team.size() < limit:
+				team.append(e.id)
+		c.projects[id] = {"progress": float(p.progress), "paid": int(p.paid), "active": p.active,
+			"boost": p.boost, "rolled": p.rolled, "team": team}
+	for b in d.breakthroughs:
+		if typeof(b) != TYPE_DICTIONARY or not b.get("kind") in ["speed", "efficiency", "accuracy"] \
+				or not cfg.tech.techs.has(b.get("tech")) or not _is_count(b.get("day")):
+			return false
+		c.breakthroughs.append({"tech": b.tech, "kind": b.kind, "day": int(b.day)})
+	for entry in d.research_log:
+		if typeof(entry) != TYPE_DICTIONARY or typeof(entry.get("text")) != TYPE_STRING or not _is_count(entry.get("day")):
+			return false
+		c.research_log.append({"day": int(entry.day), "text": entry.text})
+	return true

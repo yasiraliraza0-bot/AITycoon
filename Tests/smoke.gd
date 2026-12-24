@@ -21,7 +21,7 @@ func _idle(_delta):
 	elif step == 9:
 		for page in s.PAGES:
 			s.show_page(page)
-		s.toggle_research()
+		s.research("start", ["nn_foundations"])
 		s.toggle_consulting()
 		s.clock.set_speed(5)
 		for i in 30:

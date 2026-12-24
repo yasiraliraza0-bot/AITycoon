@@ -1,6 +1,7 @@
 extends SceneTree
 # Run: godot --no-window -s Tests/run_products.gd
 
+const Research = preload("res://Scripts/Research/Research.gd")
 const Simulation = preload("res://Scripts/Simulation/Simulation.gd")
 const SaveManager = preload("res://Scripts/Managers/SaveManager.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
@@ -60,7 +61,7 @@ func _init():
 
 	# --- research prerequisites -------------------------------------------------
 	check(Products.create(c, sim, "Chatly", "language") != "", "research gate blocks products")
-	c.research_active = true
+	Research.start(c, cfg, "nn_foundations")
 	for i in 95:
 		sim.advance_day(c)
 	check(sim.research_done(c), "starter research completes")

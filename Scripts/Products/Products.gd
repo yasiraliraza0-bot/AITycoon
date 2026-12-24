@@ -4,6 +4,7 @@ extends Reference
 
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
+const TechEffects = preload("res://Scripts/Research/TechEffects.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 
@@ -59,7 +60,7 @@ static func compute_ratio(c, sim):
 static func requirement_text(c, sim, key):
 	var req = sim.products.categories[key].required
 	if req.research_done and not sim.research_done(c):
-		return "needs the %s research complete" % sim.data.research.name
+		return "needs the %s research complete" % sim.office.tech.techs.nn_foundations.name
 	if c.day < int(req.min_day):
 		return "needs the industry to be further along"
 	if c.reputation < int(req.min_reputation):
@@ -244,6 +245,8 @@ static func _complete_cycle(c, sim, p, fx):
 	var craft_ratio = p.craft / float(p.dev_needed)
 	if p.status == "development":
 		p.quality = clamp(float(cat.quality_base) + 55.0 * craft_ratio, 5.0, 98.0)
+		if p.category == "language":
+			p.quality = clamp(p.quality * (1.0 + TechEffects.totals(c, sim.office).language_quality), 5.0, 98.0)
 		p.reliability = clamp(float(cat.reliability_base) + 0.55 * p.quality
 				+ 20.0 * min(1.0, fx.infrastructure), 5.0, 95.0)
 		p.status = "testing"

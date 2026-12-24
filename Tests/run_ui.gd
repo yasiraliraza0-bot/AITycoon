@@ -4,7 +4,8 @@ extends SceneTree
 
 const VIEWS = [["Dashboard", "", ""], ["Office", "office_tab", "My office"], ["Office", "office_tab", "Next tier"],
 	["Office", "office_tab", "Floor"], ["Office", "office_tab", "Overview"], ["Office", "office_tab", "Upgrades"],
-	["Research", "", ""], ["Products", "product_tab", "Portfolio"], ["Products", "product_tab", "Develop"],
+	["Research", "research_tab", "Tree"], ["Research", "research_tab", "Projects"], ["Research", "research_tab", "Team"],
+	["Research", "research_tab", "Compute"], ["Research", "research_tab", "History"], ["Products", "product_tab", "Portfolio"], ["Products", "product_tab", "Develop"],
 	["Market", "", ""], ["News", "", ""], ["Employees", "staff_tab", "Directory"], ["Employees", "staff_tab", "Recruit"],
 	["Employees", "staff_tab", "Departments"], ["Finance", "", ""], ["Marketing", "", ""],
 	["Infrastructure", "infra_tab", "Overview"], ["Infrastructure", "infra_tab", "Hardware"],
@@ -60,7 +61,7 @@ func _idle(_delta):
 		var sim = manager.simulation
 		var c = sim.new_company("UI Labs", "U", "normal")
 		c.finance.cash = 5000000
-		c.research_points = 180.0
+		c.completed = ["nn_foundations"]
 		c.cloud_payg_units = 40
 		manager.company = c
 		manager.go_to("Game")

@@ -6,7 +6,7 @@ You start a small AI company in **January 2014** with limited funding, a small o
 
 ## Project status
 
-**Phase 1 foundation, Phase 2 office and employees, Phase 4 products, the Phase 5 marketing and industry news feed, and the infrastructure part of Phase 6 (hardware, servers, data centers, cloud, operating costs and infrastructure UI) are implemented.** Research is still a single starter project. Competitors, funding (investment, loans) and later phases in the design documents are planned, not yet implemented.
+**Phase 1 foundation, Phase 2 office and employees, Phase 4 products, Phase 3 research, the Phase 5 marketing and industry news feed, and the infrastructure part of Phase 6 (hardware, servers, data centers, cloud, operating costs and infrastructure UI) are implemented.** Research awaits manual playtesting and balancing. Competitors, funding (investment, loans) and later phases in the design documents are planned, not yet implemented.
 
 ## Design pillars
 
@@ -59,6 +59,8 @@ godot --no-window -s Tests/run_integration.gd
 godot --no-window -s Tests/run_products.gd
 godot --no-window -s Tests/run_audit.gd
 godot --no-window -s Tests/run_ui.gd
+godot --no-window -s Tests/run_research.gd
+godot --no-window -s Tests/run_research_integration.gd
 godot --no-window -s Tests/smoke.gd
 ```
 `run_tiers.gd` needs imported pictures. `smoke.gd` and `run_ui.gd` expect no existing save and write one, so run them with a temporary user profile.

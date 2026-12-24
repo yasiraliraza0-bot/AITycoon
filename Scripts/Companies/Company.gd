@@ -12,8 +12,6 @@ var day = 0
 var reputation = 0
 var employees = []
 var finance = Finance.new()
-var research_points = 0.0 # two points are one founder-only day
-var research_active = false
 var consulting = false
 var insolvent = false
 var cash_history = []
@@ -41,3 +39,10 @@ var extra_compute_demand = 0.0 # public hook for future products/markets (comput
 var marketing = Marketing.defaults()
 # Phase 4
 var products = []
+# Phase 3
+var completed = []
+var projects = {} # tech id -> {progress, paid, active, boost, rolled, team}
+var breakthroughs = []
+var research_log = []
+var unfunded = {} # projects cash cannot cover today (not saved)
+var legacy_research = false # loaded from a save older than the research system (not saved)

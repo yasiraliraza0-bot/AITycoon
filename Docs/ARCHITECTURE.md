@@ -87,7 +87,15 @@ The UI issues commands and renders results; it is not the authority for game rul
 - 4: unified format holding both the Phase 5 marketing state and the Phase 6 infrastructure state, plus all finance ledger categories. Loading a version 3 save detects which block is present (marketing, infrastructure or both) and fills the missing block with defaults; pre-v4 saves also default missing infrastructure ledger categories to zero. Version 4 saves must contain both blocks and are validated strictly. Migrated saves are rewritten as version 4 on the next save.
 
 ## Cross-system rules
-- **Compute:** `Infrastructure.total_capacity()` (baseline, hosted servers, cloud contracts, pay-as-you-go) is the only capacity. `Simulation.compute_demand()` adds research, products being worked on, products being served and the extra-demand hook. Office racks and workstations affect research and productivity, not compute.
+- **Compute:** `Infrastructure.total_capacity()` (baseline, hosted servers, cloud contracts, pay-as-you-go) is the only capacity. `Simulation.compute_demand()` adds research, products being worked on, products being served and the extra-demand hook. Office racks and workstations affect research speed and productivity, not compute.
 - **Billing:** subscriptions bill once per calendar month; enterprise contracts in January, April, July and October. The month ledger resets before any charge on the first day.
 - **Ledger:** `development` is project budgets; `product_ops` is daily running cost. Version 4 saves without `product_ops` load it as zero.
 - **Marketing:** campaign customers are added to released products; public and enterprise reputation scale product growth (neutral at 50).
+- Research is part of version 4: completed technologies, projects and teams, breakthroughs and the log. Saves without it (versions 1, 2, marketing or infrastructure version 3, and earlier version 4) turn the old single project into `nn_foundations`. The first overwrite of such a save keeps a `.pre-research` copy. A research-branch version 3 save is also read, and its rented cloud units become pay-as-you-go units. Its `compute` ledger line is kept. Builds without research cannot read saves written now.
+
+## Research
+`TechData` loads and validates `Data/research.json`, `Research` holds the rules and `TechEffects.totals()` is the only source of research bonuses.
+- Demand is the sum of what active, staffed and affordable projects require, plus products and the extra-demand hook. Speed uses `Infrastructure.research_compute_factor()`; a shortfall slows research towards half speed. The idle baseline alone gives no surplus bonus.
+- On-demand cloud is shared with the Infrastructure page and billed only for units used. Technology can raise its limit and lower its price.
+- A person on a product that is in development or updating does no research.
+- Products require `nn_foundations`. `language_quality` raises language product quality at release. `unlock` entries are recorded but gate nothing yet.
