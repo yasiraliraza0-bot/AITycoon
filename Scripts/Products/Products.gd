@@ -56,7 +56,7 @@ static func compute_demand(c, sim):
 		elif p.status == "released":
 			total += int(cat.serving_compute)
 			if p.update != "" and _working(p):
-				total += int(ceil(cat.compute / 2.0))
+				total += int(ceil(cat.compute / 2.0 * ModelStudio.compute_factor(p.get("model", ModelStudio.defaults(p.category)))))
 	return total
 
 # Shared-capacity ratio against total company demand (products, research, extra).
@@ -206,7 +206,7 @@ static func start_update(c, sim, id):
 	if p.budget_per_day <= 0:
 		return "Set a development budget first."
 	var cat = sim.products.categories[p.category]
-	if sim.compute_demand(c) + int(ceil(cat.compute / 2.0)) > compute_capacity(c, sim):
+	if sim.compute_demand(c) + int(ceil(cat.compute / 2.0 * ModelStudio.compute_factor(p.get("model", ModelStudio.defaults(p.category))))) > compute_capacity(c, sim):
 		return "Not enough computing capacity. Add servers or cloud capacity in Infrastructure."
 	p.dev_needed = int(round(cat.dev_points * sim.products.update_points_factor))
 	p.progress = 0.0
@@ -325,7 +325,7 @@ static func advance_day(c, sim):
 				used_compute += float(cat.serving_compute)
 			if _dev_day(c, sim, p, fx, ratio):
 				if is_update:
-					used_compute += float(ceil(cat.compute / 2.0))
+					used_compute += float(ceil(cat.compute / 2.0 * ModelStudio.compute_factor(p.get("model", ModelStudio.defaults(p.category)))))
 				else:
 					used_compute += float(cat.compute)
 		elif p.status == "testing":
