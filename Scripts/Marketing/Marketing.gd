@@ -45,6 +45,7 @@ static func normalize(data):
 		for item in data.campaigns:
 			if _valid_campaign(item):
 				result.campaigns.append(item.duplicate(true))
+	_trim_campaigns(result.campaigns)
 	if typeof(data.get("pr_events")) == TYPE_ARRAY:
 		for item in data.pr_events:
 			if _valid_pr(item):
@@ -230,11 +231,14 @@ static func advance_day(c):
 # Customers go to released products, split evenly. Without one there is nobody to sign up.
 # Keep a bounded campaign ledger while never removing active campaigns.
 static func _trim_history(c):
-	while c.marketing.campaigns.size() > MAX_HISTORY + MAX_ACTIVE:
+	_trim_campaigns(c.marketing.campaigns)
+
+static func _trim_campaigns(campaigns):
+	while campaigns.size() > MAX_HISTORY + MAX_ACTIVE:
 		var removed = false
-		for i in range(c.marketing.campaigns.size()):
-			if c.marketing.campaigns[i].status != "active":
-				c.marketing.campaigns.remove(i)
+		for i in range(campaigns.size()):
+			if campaigns[i].status != "active":
+				campaigns.remove(i)
 				removed = true
 				break
 		if not removed:
