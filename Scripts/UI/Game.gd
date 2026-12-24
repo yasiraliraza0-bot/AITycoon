@@ -27,7 +27,7 @@ const TOP_HEIGHT = 54
 const BOTTOM_HEIGHT = 84
 const SIDE_WIDTH = 232
 const PRODUCT_COMMANDS = ["create", "set_budget", "start_development", "launch",
-	"start_update", "fix_reliability", "assign_dev", "unassign_dev", "set_model_capability"]
+	"start_update", "fix_reliability", "assign_dev", "unassign_dev", "set_model_capability", "set_model_size"]
 const INFRA_COMMANDS = ["buy_component", "sell_component", "buy_server", "decommission_server",
 	"buy_rack", "move_rack", "place_server", "install_component", "remove_component",
 	"repair_server", "construct_datacenter", "expand_datacenter", "set_cloud_payg",
@@ -413,6 +413,10 @@ func cancel_research(id):
 
 func discontinue_product(id):
 	run("discontinue_product", [id])
+
+func apply_model_size(id, option):
+	var value = option.get_item_text(option.selected).to_lower()
+	run("set_model_size", [id, value])
 
 func apply_model_capability(id, key, spin):
 	spin.apply()
