@@ -51,7 +51,7 @@ static func _overview(root, game, c, hw):
 	UI.line(cap, "Baseline (no hardware)", "%d CU" % int(round(float(s.baseline))))
 	UI.line(cap, "Hosted servers", "%d CU" % int(round(float(s.server_capacity))))
 	UI.line(cap, "Reserved cloud contracts", "%d CU" % int(round(float(s.contract_capacity))))
-	UI.line(cap, "On-demand cloud limit", "%d CU" % int(round(float(s.payg_limit))))
+	UI.line(cap, "On-demand cloud limit", "%d CU" % Research.cloud_limit(c, game.sim.office, game.sim))
 	UI.line(cap, "Total capacity", "%d CU" % int(round(float(s.total_capacity))), UI.color("ACCENT"))
 	UI.line(cap, "Demand served", "%d of %d CU" % [int(round(float(s.served))), int(round(float(s.demand)))])
 	cap.add_child(UI.note("Each active technology needs its own compute, shared with products. When demand exceeds capacity, research slows in proportion."))
