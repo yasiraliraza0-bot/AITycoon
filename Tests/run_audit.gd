@@ -141,6 +141,8 @@ func _init():
 	legacy_product.name = "Legacy Model"
 	legacy_company.products = [legacy_product]
 	saves.path = "user://audit_legacy_v3.json"
+	for suffix in ["", ".bak", ".tmp", ".v4"]:
+		dir.remove(saves.path + suffix)
 	check(saves.save(legacy_company), "write version-5 migration fixture")
 	var legacy_file = File.new()
 	legacy_file.open(saves.path, File.READ)
