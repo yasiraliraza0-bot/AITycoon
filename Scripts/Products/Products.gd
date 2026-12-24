@@ -37,6 +37,14 @@ static func _working(p):
 	return not p.assigned.empty() and p.budget_per_day > 0
 
 # What every product asks for today: development needs plus live serving load.
+static func estimated_daily_cost(c, sim):
+	var total = 0
+	for p in c.products:
+		if (p.status == "development" or (p.status == "released" and p.update != "")) \
+				and _working(p) and _team_power(c, sim, p) > 0.0:
+			total += int(p.budget_per_day)
+	return total
+
 static func compute_demand(c, sim):
 	var total = 0
 	for p in c.products:
