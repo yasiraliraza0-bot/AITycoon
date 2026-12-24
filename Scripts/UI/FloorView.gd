@@ -59,6 +59,8 @@ func _draw():
 
 func _room_color(room_type):
 	var base = UI.color("PANEL_LIGHT")
+	if GameManager.ui_theme == "light":
+		return base.lightened(0.02) if room_type == "workspace" else base
 	match room_type:
 		"reception":
 			return base
