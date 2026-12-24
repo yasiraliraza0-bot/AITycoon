@@ -268,6 +268,7 @@ static func _datacenters(root, game, c, hw):
 		var level = int(dc.level)
 		var lvl = def.levels[level]
 		var card = UI.card(root, "%s #%d - level %d of %d" % [def.label, int(dc.id), level + 1, def.levels.size()])
+		_picture(card, game, def, level)
 		if site != null:
 			UI.line(card, "Racks", "%d of %d" % [Infrastructure.site_rack_count(c, int(dc.id)), int(site.racks)])
 			UI.line(card, "Power and cooling", "%d of %d W" % [int(round(Infrastructure.site_power(c, hw, int(dc.id)))), int(site.power_w)])
@@ -293,12 +294,26 @@ static func _datacenters(root, game, c, hw):
 		var def = hw.data_centers[model_id]
 		var card = UI.card(root, "Build: " + def.label)
 		card.add_child(UI.note(def.note))
+		_picture(card, game, def, 0)
 		for i in range(0, def.levels.size()):
 			var lvl = def.levels[i]
 			var cost = "build %s" % UI.money(int(lvl.cost)) if i == 0 else "expand %s" % UI.money(int(lvl.cost))
 			card.add_child(UI.label("Level %d: %d racks, %d W, %s, upkeep %s a day" % [i + 1, int(lvl.racks), int(lvl.power_w), cost, UI.money(int(round(float(lvl.upkeep))))], 0, UI.MUTED))
 		UI.line(card, "Electricity", "$%.2f per kWh, PUE %.2f" % [float(def.electricity_rate), float(def.pue)])
 		card.add_child(UI.command("Construct for %s" % UI.money(int(def.levels[0].cost)), game, "construct_datacenter", [model_id]))
+
+static func _picture(card, game, def, level):
+	var path = "res://Assets/DataCenters/%s.webp" % def.images[level]
+	if not ResourceLoader.exists(path):
+		card.add_child(UI.note("Picture unavailable: " + path))
+		return
+	var picture = TextureRect.new()
+	picture.texture = load(path)
+	picture.expand = true
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.rect_min_size = Vector2(0, 260)
+	card.add_child(picture)
+	card.add_child(UI.button("Zoom in", game, "zoom_office", [picture.texture]))
 
 # ---------------------------------------------------------------- cloud
 

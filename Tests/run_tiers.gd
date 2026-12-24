@@ -19,7 +19,7 @@ func check(ok, what):
 func _init():
 	var sim = Simulation.new()
 	var cfg = sim.office
-	check(cfg.tiers.size() == 8, "eight tiers")
+	check(cfg.tiers.size() == 10, "ten tiers")
 	var seen = []
 	for i in cfg.tiers.size():
 		var t = cfg.tiers[i]
@@ -32,6 +32,13 @@ func _init():
 			for key in ["cost", "rent", "upkeep", "staff", "bonus"]:
 				check(t[key] > cfg.tiers[i - 1][key], "%s grows at tier %d" % [key, i + 1])
 			check(t.need_staff <= cfg.tiers[i - 1].staff, "tier %d is reachable by staff" % (i + 1))
+
+	for t in cfg.tiers:
+		check(ResourceLoader.exists("res://Assets/Offices/main/%s.webp" % t.image), "cut-out " + t.image)
+	for model in sim.hardware.data_centers.values():
+		check(model.images.size() == model.levels.size(), "a picture per level: " + model.label)
+		for image in model.images:
+			check(ResourceLoader.exists("res://Assets/DataCenters/%s.webp" % image), "data center picture " + image)
 
 	var c = sim.new_company("T", "F", "normal")
 	check(c.tier == 1, "starts in garage")
@@ -72,7 +79,7 @@ func _init():
 	f.open(saves.path, File.READ)
 	var data = parse_json(f.get_as_text())
 	f.close()
-	for bad in [0, 9]:
+	for bad in [0, 11]:
 		data.tier = bad
 		f.open(saves.path, File.WRITE)
 		f.store_string(to_json(data))

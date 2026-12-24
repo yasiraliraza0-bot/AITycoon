@@ -35,7 +35,7 @@ Implemented; awaiting manual playtest. Balance values live in `Data/office.json`
 **Exit criteria:** hiring changes both company state and finances; office view reflects the same employee data.
 
 ### Office tiers
-Eight tiers implemented (`Data/office_tiers.json`). Upper tiers need product revenue (Phase 4) before they are realistically affordable.
+Ten tiers implemented (`Data/office_tiers.json`). Upper tiers need product revenue (Phase 4) before they are realistically affordable.
 
 ## Phase 3 — Research
 Implemented on the `integration/phase-3-research` branch; awaiting automated validation and manual playtesting. Technologies are in `Data/research.json`, with compute supplied by Infrastructure and product unlocks consumed by Phase 4.
