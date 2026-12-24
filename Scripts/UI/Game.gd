@@ -142,7 +142,7 @@ func _build_panel():
 	page_title.size_flags_horizontal = SIZE_EXPAND_FILL
 	head.add_child(page_title)
 	var close = IconButton.new()
-	close.setup("close", null, 32, "Back to the office (Esc)")
+	close.setup("close", UI.color("ACCENT"), 32, "Back to the office (Esc)")
 	close.connect("pressed", self, "close_page")
 	head.add_child(close)
 	scroll = ScrollContainer.new()
@@ -265,6 +265,8 @@ func _on_theme_selected(index):
 
 func _apply_theme():
 	UI.apply_theme(self)
+	if page_title != null:
+		page_title.add_color_override("font_color", UI.color("HEADING"))
 	if top_bar != null:
 		var style = UI.box(UI.color("TOPBAR"), UI.color("LINE"), 10)
 		style.set_corner_radius_all(0)
