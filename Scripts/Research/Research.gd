@@ -79,6 +79,18 @@ static func usage(c, cfg):
 		total += need(c, cfg, id)
 	return total
 
+# Predict today's research spending using the same speed calculation as the daily tick.
+static func estimated_daily_cost(c, cfg, sim):
+	var total = 0
+	for id in c.projects:
+		if not c.projects[id].active:
+			continue
+		var t = cfg.tech.techs[id]
+		var work = min(speed(c, cfg, id, true, sim), float(t.research_duration) - float(c.projects[id].progress))
+		if work > 0.0:
+			total += int(ceil(float(t.research_cost) * work / float(t.research_duration) * (1.5 if c.projects[id].boost else 1.0)))
+	return total
+
 static func cloud_limit(c, cfg, sim = null):
 	var limit = BASE_CLOUD_LIMIT + int(TechEffects.totals(c, cfg).cloud_limit)
 	if sim != null:
