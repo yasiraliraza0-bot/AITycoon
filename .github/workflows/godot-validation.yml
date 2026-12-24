@@ -72,7 +72,7 @@ jobs:
           if [ "$status" -ne 0 ] && [ "$status" -ne 124 ] && [ "$status" -ne 137 ]; then
             exit "$status"
           fi
-          for asset in tier_1_garage tier_2_small_startup tier_3_growing_startup tier_4_established_startup tier_5_small_ai tier_6_medium_ai tier_7_major_ai tier_8_global_ai; do
+          for asset in tier_1_garage tier_2_small_startup tier_3_growing_startup tier_4_established_startup tier_5_small_ai tier_6_medium_ai tier_7_major_ai tier_8_global_ai tier_9_ai_campus tier_10_ai_megacampus cage warehouse_small warehouse_large hyperscale hyperscale_campus; do
             compgen -G ".import/${asset}.webp-*.stex" > /dev/null || { echo "Missing imported asset: $asset"; exit 1; }
           done
 

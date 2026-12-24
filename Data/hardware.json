@@ -112,7 +112,7 @@
 		"rack_48u_2024": {"label": "48U liquid-cooled rack", "price": 4500, "capacity": 48, "power_capacity": 50000, "power": 160, "upkeep": 1.60, "reliability": 0.998, "release": "2024-06", "note": "Liquid-cooled rack for 50 kW accelerators."}
 	},
 	"data_centers": {
-		"colocation_cage": {
+		"colocation_cage": {"images": ["cage", "cage", "cage"], 
 			"label": "Colocation cage",
 			"electricity_rate": 0.11,
 			"pue": 1.4,
@@ -123,7 +123,7 @@
 				{"racks": 14, "power_w": 20000, "cooling_w": 20000, "cost": 35000, "upkeep": 50, "reliability": 0.985}
 			]
 		},
-		"warehouse_dc": {
+		"warehouse_dc": {"images": ["warehouse_small", "warehouse_small", "warehouse_large"], 
 			"label": "Warehouse data center",
 			"electricity_rate": 0.10,
 			"pue": 1.35,
@@ -134,7 +134,7 @@
 				{"racks": 40, "power_w": 90000, "cooling_w": 90000, "cost": 140000, "upkeep": 160, "reliability": 0.99}
 			]
 		},
-		"hyperscale_dc": {
+		"hyperscale_dc": {"images": ["hyperscale", "hyperscale", "hyperscale_campus"], 
 			"label": "Hyperscale data center",
 			"electricity_rate": 0.09,
 			"pue": 1.25,

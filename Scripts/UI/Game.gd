@@ -121,7 +121,7 @@ func _build_background():
 func _build_office():
 	office_view = OfficeView.new()
 	_place(office_view, [0, 0, 1, 1], [16, TOP_HEIGHT + 34, -SIDE_WIDTH, -BOTTOM_HEIGHT - 8])
-	office_view.connect("room_clicked", self, "_on_office_room")
+	office_view.connect("clicked", self, "open_build")
 	var name_label = UI.label(company.name, 20, null, true)
 	name_label.clip_text = true
 	_place(name_label, [0, 0, 0, 0], [20, TOP_HEIGHT + 10, 420, TOP_HEIGHT + 38])
@@ -231,10 +231,6 @@ func close_page():
 func open_build():
 	office_tab = "Floor"
 	show_page("Office")
-
-func _on_office_room(index):
-	slot = index
-	open_build()
 
 func show_page(n):
 	page = n
