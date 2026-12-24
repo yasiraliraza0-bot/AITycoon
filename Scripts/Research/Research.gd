@@ -56,8 +56,8 @@ static func capacity(c, cfg, include_cloud = true, sim = null):
 	if sim != null:
 		var total = Infrastructure.total_capacity(c, sim.hardware) + tech_capacity
 		if not include_cloud:
-			var payg = sim.hardware.cloud.payg
-			total -= float(c.cloud_payg_units) * float(payg.unit_compute) * float(payg.reliability)
+			var cloud = Infrastructure.summary(c, sim.hardware, 0.0)
+			total -= float(cloud.contract_capacity) + float(cloud.payg_limit)
 		return max(0.0, total)
 	# Compatibility fallback for isolated legacy tests/tools without a Simulation.
 	var total = 4.0 + Office.count(c, "workstation", 30)
