@@ -39,7 +39,7 @@ func _init():
 	check(Tiers.upgrade(c, cfg) != "" and c.tier == 1 and c.finance.cash == 100000, "requirements enforced")
 	Staff.hire(c, cfg, c.candidates[0].id)
 	Staff.hire(c, cfg, c.candidates[0].id)
-	c.research_points = 40.0
+	c.completed = ["nn_foundations"]
 	var cash = c.finance.cash
 	c.finance.cash = 7999
 	check(Tiers.upgrade(c, cfg) != "" and c.finance.cash == 7999, "cannot afford")
@@ -50,7 +50,7 @@ func _init():
 	check(c.finance.cash == cash - 8000, "cost deducted")
 	check(sim.daily_costs(c).rent == rent + 20 and sim.daily_costs(c).maintenance == 3, "running costs rise")
 	check(Staff.productivity(c, cfg, Staff.staff(c)[0], Staff.seating(c, cfg)) > p, "productivity bonus")
-	check(Tiers.hired(c) == 2 and c.research_points == 40.0 and Office.seats(c, cfg).size() == 2, "nothing lost")
+	check(Tiers.hired(c) == 2 and c.completed == ["nn_foundations"] and Office.seats(c, cfg).size() == 2, "nothing lost")
 	check(Office.build(c, cfg, 2, "meeting") == "" and Office.build(c, cfg, 3, "meeting") != "", "room limit")
 
 	Office.place(c, cfg, 2, 0, "table")

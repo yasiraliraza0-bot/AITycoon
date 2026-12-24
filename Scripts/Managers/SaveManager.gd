@@ -8,6 +8,7 @@ const Office = preload("res://Scripts/Office/Office.gd")
 const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
+const TechData = preload("res://Scripts/Research/TechData.gd")
 const VERSION = 4 # 1 Phase 1, 2 Phase 2, 3 Phase 5 marketing / Phase 6 infrastructure / Phase 4 products, 4 unified
 const MAX_NUMBER = 1000000000000.0
 const INFRASTRUCTURE_KEYS = ["components", "servers", "racks", "data_centers",
@@ -26,7 +27,9 @@ func save(c):
 		"cash_history": c.cash_history, "rooms": c.rooms, "upgrades": c.upgrades,
 		"condition": c.condition, "candidates": c.candidates, "former": c.former,
 		"next_id": c.next_id, "tier": c.tier, "batch": c.batch,
-		"products": c.products, "marketing": c.marketing}
+		"products": c.products, "marketing": c.marketing,
+		"completed": c.completed, "projects": c.projects, "breakthroughs": c.breakthroughs,
+		"research_log": c.research_log, "cloud": c.cloud}
 	data.merge(Infrastructure.save_data(c), true)
 	var file = File.new()
 	var error = file.open(path + ".tmp", File.WRITE)
@@ -89,6 +92,7 @@ func _config():
 	file.open("res://Data/Products/categories.json", File.READ)
 	cfg.products = parse_json(file.get_as_text())
 	file.close()
+	cfg.tech = TechData.load_data()
 	_cfg = cfg
 	return cfg
 
@@ -234,14 +238,18 @@ func _read(file_path):
 		if not _is_count(d.get(key)):
 			return null
 	var version = int(d.version)
-	if not version in [1, 2, 3, VERSION] or d.day > 100000 or not _is_number(d.get("research_points")):
+	if not version in [1, 2, 3, VERSION] or d.day > 100000:
+		return null
+	if d.has("research_points") and not _is_number(d.research_points):
+		return null
+	if d.has("research_active") and typeof(d.research_active) != TYPE_BOOL:
 		return null
 	for key in ["name", "founder", "difficulty"]:
 		if typeof(d.get(key)) != TYPE_STRING or d[key].empty():
 			return null
 	if not d.difficulty in ["easy", "normal", "hard"]:
 		return null
-	for key in ["research_active", "consulting", "insolvent"]:
+	for key in ["consulting", "insolvent"]:
 		if typeof(d.get(key)) != TYPE_BOOL:
 			return null
 	if typeof(d.get("employees")) != TYPE_ARRAY or typeof(d.get("cash_history")) != TYPE_ARRAY:
@@ -288,7 +296,7 @@ func _read(file_path):
 			# saves omit them; v3 infrastructure saves include them). Development
 			# was added with products, so pre-products saves of any version default it.
 			var fallback = null
-			if version == 1 or category in ["development", "product_ops"]:
+			if version == 1 or category in ["compute", "development", "product_ops"]:
 				fallback = 0
 			elif version < 4 and category in c.finance.INFRASTRUCTURE_CATEGORIES:
 				fallback = 0
@@ -297,22 +305,24 @@ func _read(file_path):
 				return null
 			c.finance.get(ledger)[category] = int(value)
 	c.finance.cash = int(d.cash)
-	for key in ["name", "founder", "difficulty", "research_active", "consulting", "insolvent"]:
+	for key in ["name", "founder", "difficulty", "consulting", "insolvent"]:
 		c.set(key, d[key])
 	for key in ["day", "reputation"]:
 		c.set(key, int(d[key]))
-	c.research_points = float(d.research_points)
+	c.research_points = float(d.get("research_points", 0.0))
+	c.research_active = bool(d.get("research_active", false))
 	# Version 3 was introduced independently by Phase 5 marketing and Phase 6
 	# infrastructure, so v3 saves can hold either block or both. Version 4 holds both.
 	var has_marketing = d.has("marketing")
 	var has_infrastructure = _has_infrastructure_data(d)
+	var has_research = _has_research_data(d)
 	if version >= 3:
 		if has_marketing:
 			var marketing_error = Marketing.validate_state(d.marketing)
 			if marketing_error != "":
 				push_warning("Rejected save: %s" % marketing_error)
 				return null
-		if version == 3 and not has_marketing and not has_infrastructure:
+		if version == 3 and not has_marketing and not has_infrastructure and not has_research:
 			push_warning("Rejected save: version 3 save has neither marketing nor infrastructure data")
 			return null
 		if version >= 4 and (not has_marketing or not has_infrastructure):
@@ -330,12 +340,32 @@ func _read(file_path):
 		c.tier = int(d.tier)
 	else:
 		c.tier = Tiers.fitting(c, cfg)
+	# Research state was introduced as an independent version-3 layout in PR #12.
+	# Detect its complete block rather than assuming every v3 save has the same schema.
+	if has_research:
+		var research_error = _read_research(c, d, cfg)
+		if research_error != "":
+			push_warning("Rejected save: %s" % research_error)
+			return null
+	else:
+		var migration_error = _migrate_research(c, d, cfg)
+		if migration_error != "":
+			push_warning("Rejected save: %s" % migration_error)
+			return null
 	# A v3 marketing-only save has no infrastructure block and keeps the defaults.
 	if has_infrastructure:
 		var error = Infrastructure.load_data(c, d, _hardware_config())
 		if error != "":
 			push_warning("Rejected save: %s" % error)
 			return null
+		# Infrastructure is authoritative in unified saves; keep the legacy research-cloud field synchronized.
+		c.cloud = c.cloud_payg_units
+	elif version == 3 and not has_marketing and c.cloud > 0:
+		var hw_for_cloud = _hardware_config()
+		if typeof(hw_for_cloud) != TYPE_DICTIONARY or c.cloud > int(hw_for_cloud.cloud.payg.max_units):
+			push_warning("Rejected save: legacy research cloud exceeds infrastructure limits")
+			return null
+		c.cloud_payg_units = c.cloud
 	# Phase 4: the product portfolio. Saves written before products existed
 	# (including version 3 marketing/infrastructure saves and pre-product
 	# version 4 saves) have no "products" field and load as an empty portfolio.
@@ -387,6 +417,88 @@ func _products_consistent(c):
 				return false
 			busy[id] = true
 	return true
+
+
+func _has_research_data(d):
+	for key in ["completed", "projects", "breakthroughs", "research_log", "cloud"]:
+		if d.has(key):
+			return true
+	return false
+
+# Validate the complete research block. Teams may contain the founder (id 0),
+# but an employee cannot be assigned to two active projects.
+func _read_research(c, d, cfg):
+	for key in ["completed", "projects", "breakthroughs", "research_log", "cloud"]:
+		if not d.has(key):
+			return "research block is missing " + key
+	if typeof(cfg.tech) != TYPE_DICTIONARY or not cfg.tech.errors.empty():
+		return "technology definitions are invalid"
+	if typeof(d.completed) != TYPE_ARRAY or typeof(d.projects) != TYPE_DICTIONARY \
+			or typeof(d.breakthroughs) != TYPE_ARRAY or typeof(d.research_log) != TYPE_ARRAY \
+			or not _is_count(d.cloud):
+		return "research block has invalid field types"
+	var seen_completed = {}
+	for id in d.completed:
+		if typeof(id) != TYPE_STRING or not cfg.tech.techs.has(id) or seen_completed.has(id):
+			return "invalid or duplicate completed technology"
+		seen_completed[id] = true
+		c.completed.append(id)
+	var assigned = {}
+	for id in d.projects:
+		if typeof(id) != TYPE_STRING or not cfg.tech.techs.has(id) or seen_completed.has(id):
+			return "invalid research project technology"
+		var p = d.projects[id]
+		if typeof(p) != TYPE_DICTIONARY or not _is_number(p.get("progress")) \
+				or p.progress > float(cfg.tech.techs[id].research_duration) \
+				or not _is_count(p.get("paid")) or typeof(p.get("team")) != TYPE_ARRAY:
+			return "invalid research project data"
+		for key in ["active", "boost", "rolled"]:
+			if typeof(p.get(key)) != TYPE_BOOL:
+				return "invalid research project state"
+		var team = []
+		for member in p.team:
+			if not _is_count(member) or Staff.find(c.employees, int(member)) == null:
+				return "research project references a missing employee"
+			var employee = Staff.find(c.employees, int(member))
+			if not (employee.role in ["ai_researcher", "data_scientist", "ml_engineer"]):
+				return "research project contains an ineligible employee"
+			if assigned.has(int(member)):
+				return "employee is assigned to multiple research projects"
+			assigned[int(member)] = true
+			team.append(int(member))
+		c.projects[id] = {"progress": float(p.progress), "paid": int(p.paid),
+			"active": p.active, "boost": p.boost, "rolled": p.rolled, "team": team}
+	if d.breakthroughs.size() > 1000 or d.research_log.size() > 100:
+		return "research history exceeds safe limits"
+	for b in d.breakthroughs:
+		if typeof(b) != TYPE_DICTIONARY or not ["speed", "efficiency", "accuracy"].has(b.get("kind")) \
+				or not cfg.tech.techs.has(b.get("tech")) or not _is_count(b.get("day")):
+			return "invalid research breakthrough"
+		c.breakthroughs.append({"tech": b.tech, "kind": b.kind, "day": int(b.day)})
+	for entry in d.research_log:
+		if typeof(entry) != TYPE_DICTIONARY or typeof(entry.get("text")) != TYPE_STRING \
+				or not _is_count(entry.get("day")):
+			return "invalid research history entry"
+		c.research_log.append({"day": int(entry.day), "text": entry.text})
+	c.cloud = int(d.cloud)
+	return ""
+
+# Convert the original single research bar into the first technology project.
+# Company.loaded_version remains the version found in the file.
+func _migrate_research(c, d, cfg):
+	if not cfg.tech.techs.has("nn_foundations"):
+		return "starter research technology is missing"
+	var points = float(d.get("research_points", 0.0))
+	var active = bool(d.get("research_active", false))
+	var technology = cfg.tech.techs.nn_foundations
+	var progress = points / 2.0
+	if progress >= float(technology.research_duration):
+		c.completed.append("nn_foundations")
+	elif progress > 0.0 or active:
+		c.projects["nn_foundations"] = {"progress": min(progress, float(technology.research_duration)),
+			"paid": int(progress * 150.0), "active": active, "boost": false,
+			"rolled": false, "team": [0] if active else []}
+	return ""
 
 func _has_infrastructure_data(d):
 	for key in INFRASTRUCTURE_KEYS:

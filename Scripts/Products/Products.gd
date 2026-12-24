@@ -6,6 +6,7 @@ const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
+const TechEffects = preload("res://Scripts/Research/TechEffects.gd")
 
 const STATUS = ["draft", "development", "testing", "ready", "released", "discontinued"]
 # How much of a full work day each role contributes to a development project.
@@ -29,13 +30,21 @@ static func status_text(p):
 # The Infrastructure system is the only source of computing capacity: baseline,
 # hosted servers, cloud contracts and pay-as-you-go.
 static func compute_capacity(c, sim):
-	return int(floor(Infrastructure.total_capacity(c, sim.hardware) + 0.0001))
+	return int(floor(Infrastructure.total_capacity(c, sim.hardware) + TechEffects.totals(c, sim.office).compute_capacity + 0.0001))
 
 # A cycle only occupies computers while someone is paid to work on it.
 static func _working(p):
 	return not p.assigned.empty() and p.budget_per_day > 0
 
 # What every product asks for today: development needs plus live serving load.
+static func estimated_daily_cost(c, sim):
+	var total = 0
+	for p in c.products:
+		if (p.status == "development" or (p.status == "released" and p.update != "")) \
+				and _working(p) and _team_power(c, sim, p) > 0.0:
+			total += int(p.budget_per_day)
+	return total
+
 static func compute_demand(c, sim):
 	var total = 0
 	for p in c.products:
@@ -59,7 +68,11 @@ static func compute_ratio(c, sim):
 static func requirement_text(c, sim, key):
 	var req = sim.products.categories[key].required
 	if req.research_done and not sim.research_done(c):
-		return "needs the %s research complete" % sim.data.research.name
+		return "needs the neural-network foundations research complete"
+	if req.has("unlock"):
+		var unlocks = TechEffects.totals(c, sim.office).unlock
+		if not req.unlock in unlocks:
+			return "needs the %s research unlock" % str(req.unlock).replace("_", " ")
 	if c.day < int(req.min_day):
 		return "needs the industry to be further along"
 	if c.reputation < int(req.min_reputation):
@@ -222,11 +235,11 @@ static func discontinue(c, _sim, id):
 # One day of a development cycle: team, budget and computing decide progress.
 static func _dev_day(c, sim, p, fx, ratio):
 	if _team_power(c, sim, p) <= 0.0:
-		return # nobody assigned: development pauses and costs nothing
+		return false # nobody assigned: development pauses and costs nothing
 	if p.budget_per_day <= 0:
-		return
+		return false
 	if not c.finance.spend("development", p.budget_per_day):
-		return # waiting for cash, never debt
+		return false # waiting for cash, never debt
 	p.spent += p.budget_per_day
 	p.total_spent += p.budget_per_day
 	var cat = sim.products.categories[p.category]
@@ -238,12 +251,15 @@ static func _dev_day(c, sim, p, fx, ratio):
 			* (0.6 + 0.4 * clamp(budget_factor, 0.5, 1.5))
 	if p.progress >= p.dev_needed:
 		_complete_cycle(c, sim, p, fx)
+	return true
 
 static func _complete_cycle(c, sim, p, fx):
 	var cat = sim.products.categories[p.category]
 	var craft_ratio = p.craft / float(p.dev_needed)
+	var research_fx = TechEffects.totals(c, sim.office)
 	if p.status == "development":
-		p.quality = clamp(float(cat.quality_base) + 55.0 * craft_ratio, 5.0, 98.0)
+		var language_bonus = research_fx.language_quality if p.category == "language" else 0.0
+		p.quality = clamp(float(cat.quality_base) + 55.0 * craft_ratio + 20.0 * language_bonus, 5.0, 98.0)
 		p.reliability = clamp(float(cat.reliability_base) + 0.55 * p.quality
 				+ 20.0 * min(1.0, fx.infrastructure), 5.0, 95.0)
 		p.status = "testing"
@@ -251,7 +267,8 @@ static func _complete_cycle(c, sim, p, fx):
 	elif p.update == "quality":
 		p.version[1] += 1
 		p.version[2] = 0
-		p.quality = clamp(p.quality + 25.0 * craft_ratio, 5.0, 98.0)
+		var language_bonus = research_fx.language_quality if p.category == "language" else 0.0
+		p.quality = clamp(p.quality + 25.0 * craft_ratio + 10.0 * language_bonus, 5.0, 98.0)
 		p.update = ""
 		_history(c, p, "Improved capabilities")
 	elif p.update == "fix":
@@ -265,11 +282,20 @@ static func _complete_cycle(c, sim, p, fx):
 
 # Daily tick, called from Simulation.advance_day.
 static func advance_day(c, sim):
+	var used_compute = 0.0
 	var fx = Staff.effects(c, sim.office)
 	var ratio = compute_ratio(c, sim)
 	for p in c.products:
 		if p.status == "development" or (p.status == "released" and p.update != ""):
-			_dev_day(c, sim, p, fx, ratio)
+			var cat = sim.products.categories[p.category]
+			var is_update = p.status == "released"
+			if is_update:
+				used_compute += float(cat.serving_compute)
+			if _dev_day(c, sim, p, fx, ratio):
+				if is_update:
+					used_compute += float(ceil(cat.compute / 2.0))
+				else:
+					used_compute += float(cat.compute)
 		elif p.status == "testing":
 			p.reliability = clamp(p.reliability + 0.25 * (p.quality - p.reliability), 5.0, 95.0)
 			p.days_left -= 1
@@ -277,12 +303,14 @@ static func advance_day(c, sim):
 				p.status = "ready"
 		elif p.status == "released":
 			var cat = sim.products.categories[p.category]
+			used_compute += float(cat.serving_compute)
 			if c.finance.spend("product_ops", int(cat.op_cost_per_day)):
 				p.opex_month += int(cat.op_cost_per_day)
 			else:
 				p.op_unpaid += 1 # unpaid bills anger customers
 			if ratio < 1.0:
 				p.reliability = max(5.0, p.reliability - 0.3) # overloaded serving
+	return used_compute
 
 # Calendar-month tick: subscriptions, customer movement, satisfaction.
 static func monthly(c, sim):

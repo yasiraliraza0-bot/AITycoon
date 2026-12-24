@@ -11,6 +11,7 @@ const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Products = preload("res://Scripts/Products/Products.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
+const Research = preload("res://Scripts/Research/Research.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const PAGES = ["Dashboard", "Office", "Research", "Products", "Market", "News", "Employees", "Finance", "Marketing", "Infrastructure"]
 const SPEEDS = [0, 1, 2, 5]
@@ -38,6 +39,10 @@ var product_budget = 150
 var product_price = 30
 var confirm_discontinue = -1
 var confirm_action = ""
+var research_tab = "Tree"
+var branch = "ml"
+var tech_id = "ml_stats"
+var confirm_cancel = ""
 const CONFIRM_COMMANDS = ["decommission_server", "cloud_cancel_contract"]
 var slot = 1
 var tool_item = "desk"
@@ -216,6 +221,33 @@ func run(command, args):
 	confirm_fire = -1
 	confirm_discontinue = -1
 	refresh()
+
+
+func research(command, args):
+	var call_args = [company, sim.office] + args
+	if command == "rent_cloud":
+		call_args.append(sim)
+	message = Research.callv(command, call_args)
+	confirm_cancel = ""
+	refresh()
+
+func select_tech(id):
+	set_view("tech_id", id)
+
+func select_branch(key):
+	for id in sim.office.tech.order:
+		if sim.office.tech.techs[id].category == key:
+			tech_id = id
+			break
+	set_view("branch", key)
+
+func cancel_research(id):
+	if confirm_cancel == id:
+		research("cancel", [id])
+	else:
+		confirm_cancel = id
+		message = "Press again to cancel. Progress and money spent are lost."
+		refresh()
 
 func discontinue_product(id):
 	run("discontinue_product", [id])

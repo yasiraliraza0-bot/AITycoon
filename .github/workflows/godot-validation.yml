@@ -1,0 +1,85 @@
+name: Godot 3.5 validation
+
+concurrency:
+  group: godot-validation-${{ github.event.pull_request.head.ref || github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - integration/phase-3-research
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  domain-tests:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot 3.5.3 headless
+        shell: bash
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/3.5.3-stable/Godot_v3.5.3-stable_linux_headless.64.zip
+          unzip -q Godot_v3.5.3-stable_linux_headless.64.zip
+          chmod +x Godot_v3.5.3-stable_linux_headless.64
+          echo "$PWD" >> "$GITHUB_PATH"
+          mv Godot_v3.5.3-stable_linux_headless.64 godot
+
+      - name: Run domain test suites
+        shell: bash
+        run: |
+          set -e
+          for test in \
+            Tests/run_tests.gd \
+            Tests/run_phase2.gd \
+            Tests/run_news.gd \
+            Tests/run_marketing.gd \
+            Tests/run_infrastructure.gd \
+            Tests/run_products.gd \
+            Tests/run_integration.gd \
+            Tests/run_audit.gd \
+            Tests/run_research.gd
+          do
+            echo "=== $test ==="
+            godot --no-window -s "$test"
+          done
+
+  asset-and-scene-tests:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot 3.5.3 headless
+        shell: bash
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/3.5.3-stable/Godot_v3.5.3-stable_linux_headless.64.zip
+          unzip -q Godot_v3.5.3-stable_linux_headless.64.zip
+          chmod +x Godot_v3.5.3-stable_linux_headless.64
+          echo "$PWD" >> "$GITHUB_PATH"
+          mv Godot_v3.5.3-stable_linux_headless.64 godot
+
+      - name: Import project resources
+        shell: bash
+        run: |
+          set +e
+          timeout -k 5s 60s godot --no-window --editor
+          status=$?
+          set -e
+          if [ "$status" -ne 0 ] && [ "$status" -ne 124 ] && [ "$status" -ne 137 ]; then
+            exit "$status"
+          fi
+          for asset in tier_1_garage tier_2_small_startup tier_3_growing_startup tier_4_established_startup tier_5_small_ai tier_6_medium_ai tier_7_major_ai tier_8_global_ai; do
+            compgen -G ".import/${asset}.webp-*.stex" > /dev/null || { echo "Missing imported asset: $asset"; exit 1; }
+          done
+
+      - name: Run asset and scene tests
+        shell: bash
+        run: |
+          set -e
+          godot --no-window -s Tests/run_tiers.gd
+          godot --no-window -s Tests/run_ui.gd
+          godot --no-window -s Tests/smoke.gd

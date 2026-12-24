@@ -13,7 +13,13 @@ var reputation = 0
 var employees = []
 var finance = Finance.new()
 var research_points = 0.0 # two points are one founder-only day
-var research_active = false
+var research_active = false # legacy starter-research fields retained for save migration
+# Phase 3: persistent technology research state.
+var completed = []
+var projects = {} # technology id -> progress, paid, active, boost, rolled, team
+var breakthroughs = []
+var research_log = []
+var cloud = 0 # legacy research-cloud units; mirrors cloud_payg_units after migration
 var consulting = false
 var insolvent = false
 var cash_history = []

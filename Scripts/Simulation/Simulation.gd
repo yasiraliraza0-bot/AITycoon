@@ -10,6 +10,9 @@ const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const News = preload("res://Scripts/Simulation/News.gd")
 const Products = preload("res://Scripts/Products/Products.gd")
 const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
+const TechData = preload("res://Scripts/Research/TechData.gd")
+const TechEffects = preload("res://Scripts/Research/TechEffects.gd")
+const Research = preload("res://Scripts/Research/Research.gd")
 const DATA_PATH = "res://Data/economy.json"
 
 var data = {}
@@ -27,6 +30,9 @@ func _init():
 	office.tiers = _load_json("res://Data/office_tiers.json").tiers
 	products = _load_json("res://Data/Products/categories.json")
 	hardware = _load_json("res://Data/hardware.json")
+	office.tech = TechData.load_data()
+	for error in office.tech.errors:
+		push_error("research.json: " + error)
 
 func _load_json(path):
 	var file = File.new()
@@ -60,13 +66,15 @@ func daily_costs(c):
 	var salaries = 0
 	for e in c.employees:
 		salaries += int(e.salary_per_day)
-	var saved = 1.0 - effects.savings
+	var tech_saving = TechEffects.totals(c, office).ops_saving
+	var saved = clamp(1.0 - effects.savings - tech_saving, 0.5, 1.0)
 	var infra = max(0.5, 1.0 - 0.25 * effects.infrastructure)
-	var infra_costs = Infrastructure.daily_costs(c, hardware, compute_demand(c))
+	var infra_costs = Infrastructure.operating_costs(c, hardware, compute_demand(c))
+	var cloud_discount = clamp(TechEffects.totals(c, office).cloud_discount, 0.0, 0.75)
 	var office_maintenance = int(round((Office.upkeep(c, office) + int(Tiers.current(c, office).upkeep)) * saved * infra))
-	var extra_maintenance = int(round(float(infra_costs["maintenance"]) * infra))
-	var extra_utilities = int(infra_costs["utilities"])
-	var extra_cloud = int(infra_costs["cloud"])
+	var extra_maintenance = int(round(float(infra_costs.maintenance) * infra))
+	var extra_utilities = int(round(float(infra_costs.utilities)))
+	var extra_cloud = int(round(float(infra_costs.cloud_contracts) + float(infra_costs.cloud_payg) * (1.0 - cloud_discount)))
 	return {
 		"salaries": salaries * percent / 100,
 		"rent": (int(data.rent_per_day) + Office.extra_rent(c, office) + int(Tiers.current(c, office).rent)) * percent / 100,
@@ -79,8 +87,9 @@ func daily_costs(c):
 # Compute units a day used by research, products and future systems.
 func compute_demand(c):
 	var demand = float(c.extra_compute_demand)
-	if c.research_active and not research_done(c):
-		demand += float(hardware.research_demand)
+	demand += Research.usage(c, office)
+	if c.research_active and c.projects.empty() and not ("nn_foundations" in c.completed):
+		demand += 10.0 # legacy founder-only starter research compute
 	demand += float(Products.compute_demand(c, self))
 	return max(0.0, demand)
 
@@ -93,10 +102,10 @@ func daily_revenue(c):
 	if not c.consulting:
 		return 0
 	var effects = Staff.effects(c, office)
-	return int(round(consulting_rate(c) * (1.0 + effects.development + effects.sales)))
+	return int(round(consulting_rate(c) * (1.0 + effects.development + effects.sales + TechEffects.totals(c, office).consulting)))
 
 func research_speed(c):
-	# Hardware capacity is an integration hook: at the baseline capacity this is exactly 1.0.
+	# Kept as a compatibility display for the original single-project research bar.
 	var compute_factor = Infrastructure.research_compute_factor(c, hardware, compute_demand(c))
 	return (1.0 + Staff.effects(c, office).research) * (0.5 if c.consulting else 1.0) * compute_factor
 
@@ -104,14 +113,13 @@ func research_required():
 	return int(data.research.days) * 2
 
 func research_done(c):
-	return c.research_points >= research_required()
+	return "nn_foundations" in c.completed or c.research_points >= research_required()
 
-# Research pay today, after industry events such as hardware shortages.
 func research_cost_today(c):
-	return int(round(int(data.research.cost_per_day) * news.research_multiplier(c.day)))
+	return 0
 
 func daily_research_cost(c):
-	return research_cost_today(c) if c.research_active and not research_done(c) else 0
+	return 0
 
 func advance_day(c):
 	if c.insolvent:
@@ -131,25 +139,54 @@ func advance_day(c):
 		])
 	c.finance.earn(daily_revenue(c))
 	var costs = daily_costs(c)
+	# PAYG is shown in daily_costs for the UI, but reserved and reconciled below
+	# only after we know which compute work can actually execute.
+	var displayed_payg = int(round(float(Infrastructure.operating_costs(c, hardware, compute_demand(c)).cloud_payg) * (1.0 - clamp(TechEffects.totals(c, office).cloud_discount, 0.0, 0.75))))
+	costs.cloud = max(0, int(costs.cloud) - displayed_payg)
 	for category in costs:
 		if not c.finance.spend(category, costs[category]):
 			c.finance.spend(category, c.finance.cash) # pay what is left
 			c.insolvent = true
-	var cost = daily_research_cost(c)
-	if cost > 0 and not c.insolvent:
-		# Unaffordable research waits; it never creates debt.
-		if c.finance.spend("research", cost):
-			c.research_points = min(research_required(), c.research_points + 2.0 * research_speed(c))
-			if research_done(c):
-				c.research_active = false
-				c.reputation += int(data.research.reputation_reward)
 	if not c.insolvent:
-		Products.advance_day(c, self)
-		Staff.advance_day(c, office)
-		Infrastructure.advance_day(c, hardware, compute_demand(c))
+		# Reserve the maximum metered-cloud charge before work starts. If the
+		# company cannot cover it, disable PAYG for today's workload. After work,
+		# refund any reserved amount that was not actually consumed.
+		var cloud_units = int(c.cloud_payg_units)
+		var cloud_discount = clamp(TechEffects.totals(c, office).cloud_discount, 0.0, 0.75)
+		var potential = compute_demand(c)
+		var reserved_cloud = int(round(float(Infrastructure.summary(c, hardware, potential).payg_cost) * (1.0 - cloud_discount)))
+		var estimated_work = Research.estimated_daily_cost(c, office, self) + Products.estimated_daily_cost(c, self)
+		var payg_reserved = c.finance.cash >= reserved_cloud + estimated_work
+		if payg_reserved:
+			payg_reserved = c.finance.spend("cloud", reserved_cloud)
+		if not payg_reserved:
+			c.cloud_payg_units = 0
+			c.cloud = 0
+		var research_used = Research.advance_day(c, office, self)
+		var products_used = Products.advance_day(c, self)
+		var actual_demand = max(0.0, float(c.extra_compute_demand) + float(research_used) + float(products_used))
+		if payg_reserved:
+			var actual_cloud = int(round(float(Infrastructure.summary(c, hardware, actual_demand).payg_cost) * (1.0 - cloud_discount)))
+			if reserved_cloud > actual_cloud:
+				c.finance.refund("cloud", reserved_cloud - actual_cloud)
+			elif actual_cloud > reserved_cloud and not c.finance.spend("cloud", actual_cloud - reserved_cloud):
+				c.insolvent = true
+		c.cloud_payg_units = cloud_units
+		c.cloud = cloud_units
+		if not c.insolvent:
+			Staff.advance_day(c, office)
+			# Wear reflects only compute actually executed today.
+			var restored_units = c.cloud_payg_units
+			if not payg_reserved:
+				c.cloud_payg_units = 0
+				c.cloud = 0
+			Infrastructure.advance_day(c, hardware, actual_demand)
+			c.cloud_payg_units = restored_units
+			c.cloud = restored_units
 		if c.day % 30 == 0:
-			# Marketing builds awareness, which builds reputation.
-			c.reputation += int(Staff.effects(c, office).awareness + 0.5)
+			# Marketing builds awareness; research trust improves customer confidence.
+			c.reputation += int(Staff.effects(c, office).awareness + 0.5) + int(TechEffects.totals(c, office).trust)
+			c.marketing.reputation.customer_trust = clamp(float(c.marketing.reputation.customer_trust) + TechEffects.totals(c, office).trust, 0.0, 100.0)
 			Staff.refresh_candidates(c, office)
 		if new_month:
 			Products.monthly(c, self)

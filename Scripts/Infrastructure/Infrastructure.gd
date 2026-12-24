@@ -1,4 +1,7 @@
 extends Reference
+
+const TechData = preload("res://Scripts/Research/TechData.gd")
+const TechEffects = preload("res://Scripts/Research/TechEffects.gd")
 # Hardware, data-center and cloud rules. Static, no UI or scene dependencies.
 # Every player command returns "" on success or a message that explains why not.
 # Definitions live in Data/hardware.json; balance notes are in Docs/INFRASTRUCTURE.md.
@@ -425,9 +428,11 @@ static func set_cloud_payg(c, hw, units):
 	if not available(payg, c.day):
 		return "On-demand cloud compute is not available yet."
 	var n = int(units)
-	if n < 0 or n > int(payg.max_units):
-		return "On-demand units must be between 0 and %d." % int(payg.max_units)
+	var limit = int(payg.max_units)
+	if n < 0 or n > limit:
+		return "On-demand units must be between 0 and %d. Research can increase this limit." % limit
 	c.cloud_payg_units = n
+	c.cloud = n # compatibility mirror for the Phase 3 research UI and v3 saves
 	return ""
 
 static func cloud_buy_contract(c, hw, contract_id):

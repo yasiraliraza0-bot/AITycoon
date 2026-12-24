@@ -373,6 +373,8 @@ func _init():
 	var v3_infra = parse_json(to_json(saved_json))
 	v3_infra.version = 3
 	v3_infra.erase("marketing")
+	for key in ["completed", "projects", "breakthroughs", "research_log", "cloud"]:
+		v3_infra.erase(key)
 	_write(saves.path, to_json(v3_infra))
 	dir.remove(saves.path + ".bak")
 	dir.remove(saves.path + ".v1")
@@ -524,7 +526,9 @@ func _init():
 	# Corrupted version 3 saves are rejected.
 	base = parse_json(to_json(v3_marketing))
 	base.erase("marketing")
-	_reject(saves, base, "version 3 save with neither marketing nor infrastructure")
+	for key in ["completed", "projects", "breakthroughs", "research_log", "cloud"]:
+		base.erase(key)
+	_reject(saves, base, "version 3 save with neither marketing, infrastructure nor research")
 	base = parse_json(to_json(v3_marketing))
 	base.marketing = []
 	_reject(saves, base, "version 3 marketing not an object")
