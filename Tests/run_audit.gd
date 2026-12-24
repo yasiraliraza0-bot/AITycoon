@@ -9,6 +9,7 @@ const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const Research = preload("res://Scripts/Research/Research.gd")
+const Finance = preload("res://Scripts/Finance/Finance.gd")
 
 var failures = 0
 var checks = 0
@@ -87,7 +88,8 @@ func _init():
 	var revenue_before_sale = resale.finance.total.revenue
 	check(Infrastructure.sell_component(resale, sim.hardware, component_id) == "",
 			"spare hardware can be sold")
-	check(resale.finance.total.revenue == revenue_before_sale and resale.finance.total.asset_sales > 0,
+	check(resale.finance.total.revenue == revenue_before_sale and resale.finance.total.asset_sales > 0
+			and Finance.expenses_of(resale.finance.total) == 0,
 			"hardware resale uses its own income ledger")
 
 	var c = sim.new_company("A", "F", "normal")
