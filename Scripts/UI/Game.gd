@@ -227,7 +227,8 @@ func research(command, args):
 	var call_args = [company, sim.office] + args
 	if command == "rent_cloud":
 		call_args.append(sim)
-	message = Research.callv(command, call_args)
+	var rules = Research
+	message = rules.callv(command, call_args)
 	confirm_cancel = ""
 	refresh()
 

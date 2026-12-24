@@ -109,6 +109,10 @@ func research_speed(c):
 	var compute_factor = Infrastructure.research_compute_factor(c, hardware, compute_demand(c))
 	return (1.0 + Staff.effects(c, office).research) * (0.5 if c.consulting else 1.0) * compute_factor
 
+# Share of today's compute demand that the company can supply.
+func compute_capacity_ratio(c):
+	return Products.compute_ratio(c, self)
+
 func research_required():
 	return int(data.research.days) * 2
 

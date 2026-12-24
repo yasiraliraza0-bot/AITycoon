@@ -44,6 +44,9 @@ static func project_of(c, employee_id):
 
 # Research output of one person. The founder counts as an average researcher.
 static func power(c, cfg, e, seats):
+	for product in c.products:
+		if e.id in product.assigned and (product.status == "development" or product.update != ""):
+			return 0.0 # already working on a product; one person cannot do both
 	if e.id == 0:
 		return 0.5 if c.consulting else 1.0
 	return Staff.productivity(c, cfg, e, seats) * ROLE_WEIGHT[e.role]
@@ -67,14 +70,24 @@ static func capacity(c, cfg, include_cloud = true, sim = null):
 static func need(c, cfg, id):
 	return cfg.tech.techs[id].compute_requirement * (1.0 - TechEffects.totals(c, cfg).compute_efficiency)
 
+# Team members who can actually work today.
+static func working_members(c, cfg, id, seats):
+	var count = 0
+	for member in c.projects[id].team:
+		var e = Staff.find(c.employees, member)
+		if e != null and power(c, cfg, e, seats) > 0.0:
+			count += 1
+	return count
+
 static func usage(c, cfg):
 	var total = 0.0
+	var seats = Staff.seating(c, cfg)
 	for id in c.projects:
 		var project = c.projects[id]
 		if not project.active:
 			continue
 		var required = int(cfg.tech.techs[id].required_researchers)
-		if project.team.size() < required:
+		if working_members(c, cfg, id, seats) < required:
 			continue
 		total += need(c, cfg, id)
 	return total
@@ -119,9 +132,9 @@ static func average_skill(c, team):
 static func speed(c, cfg, id, cloud_on = true, sim = null):
 	var t = cfg.tech.techs[id]
 	var p = c.projects[id]
-	if p.team.size() < t.required_researchers:
-		return 0.0
 	var seats = Staff.seating(c, cfg)
+	if working_members(c, cfg, id, seats) < t.required_researchers:
+		return 0.0
 	var powers = []
 	for member in p.team:
 		powers.append(power(c, cfg, Staff.find(c.employees, member), seats))
@@ -207,8 +220,9 @@ static func boost(c, _cfg, id):
 static func rent_cloud(c, cfg, change, sim = null):
 	var next = c.cloud_payg_units + change
 	var limit = cloud_limit(c, cfg, sim)
-	if next < 0 or next > limit or int(next) % CLOUD_STEP != 0:
-		return "Cloud capacity must be in steps of %d, between 0 and %d." % [CLOUD_STEP, limit]
+	# The same units can be rented on the Infrastructure page, so releasing must always work.
+	if next < 0 or (change > 0 and next > limit):
+		return "Cloud capacity must be between 0 and %d." % limit
 	if sim != null:
 		return Infrastructure.set_cloud_payg(c, sim.hardware, int(next))
 	c.cloud = int(next)

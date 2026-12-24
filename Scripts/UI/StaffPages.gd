@@ -37,7 +37,7 @@ static func build(root, game):
 		"Departments":
 			var fx = Staff.effects(c, cfg)
 			var v = UI.card(root, "What your team does today")
-			UI.line(v, "Research speed", "%d%%" % int(round(100 * game.sim.research_speed(c))))
+			v.add_child(UI.note("Researchers work only on projects they are assigned to, on the Research page."))
 			UI.line(v, "Consulting bonus (developers and sales)", "+%d%%" % int(round(100 * (fx.development + fx.sales))))
 			UI.line(v, "Operations and upkeep savings", "%d%%" % int(round(100 * (1.0 - (1.0 - fx.savings) * max(0.5, 1.0 - 0.25 * fx.infrastructure)))))
 			UI.line(v, "Reputation from marketing every 30 days", "+%d" % int(fx.awareness + 0.5))

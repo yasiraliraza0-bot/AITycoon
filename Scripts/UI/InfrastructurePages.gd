@@ -39,7 +39,7 @@ static func _overview(root, game, c, hw):
 	UI.stat(row, "Total capacity", "%d CU" % int(round(float(s.total_capacity))))
 	UI.stat(row, "Demand today", "%d CU" % int(round(float(s.demand))))
 	UI.stat(row, "Utilisation", _pct(s.utilization))
-	UI.stat(row, "Research speed", _pct(sim.research_speed(c)))
+	UI.stat(row, "Research compute met", _pct(min(1.0, sim.compute_capacity_ratio(c))))
 	var row2 = UI.hbox(root, 14)
 	UI.stat(row2, "Owned capacity", "%d CU" % int(round(float(s.owned_capacity))))
 	UI.stat(row2, "Hosted servers", "%d of %d" % [int(s.servers_hosted), int(s.servers_total)])
@@ -53,7 +53,7 @@ static func _overview(root, game, c, hw):
 	UI.line(cap, "On-demand cloud limit", "%d CU" % int(round(float(s.payg_limit))))
 	UI.line(cap, "Total capacity", "%d CU" % int(round(float(s.total_capacity))), UI.ACCENT)
 	UI.line(cap, "Demand served", "%d of %d CU" % [int(round(float(s.served))), int(round(float(s.demand)))])
-	cap.add_child(UI.note("Research uses %s CU a day while active. Extra capacity speeds research by up to %d%%; a shortfall slows it towards half speed. Other systems can add demand through extra_compute_demand." % [str(hw.research_demand), int(round(100.0 * float(hw.surplus_factor)))]))
+	cap.add_child(UI.note("Each active technology needs its own compute, shared with products. When demand exceeds capacity, research slows in proportion."))
 
 	var gear = UI.card(root, "Hardware at a glance")
 	UI.line(gear, "Memory installed", "%.0f GB (GPU memory %.0f GB)" % [float(s.memory_gb), float(s.vram_gb)])
