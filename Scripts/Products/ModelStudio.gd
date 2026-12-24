@@ -57,6 +57,13 @@ static func validate(config):
 		return false
 	return true
 
+static func set_model_size(config, value):
+	if not value in ["small", "medium", "large", "massive"]:
+		return "Choose a valid model size."
+	config.model_size = value
+	config.parameters_b = {"small": 1.0, "medium": 7.0, "large": 30.0, "massive": 70.0}[value]
+	return ""
+
 static func set_capability(config, key, value):
 	if not key in CAPABILITIES:
 		return "Unknown model capability."
