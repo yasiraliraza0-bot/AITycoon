@@ -76,7 +76,11 @@ func _press_all(game):
 
 func _idle(_delta):
 	frame += 1
-	var manager = root.get_node("GameManager")
+	var manager = root.get_node_or_null("GameManager")
+	if manager == null:
+		push_error("GameManager autoload failed; UI test cannot start.")
+		quit(1)
+		return false
 	if frame == 3:
 		var sim = manager.simulation
 		var c = sim.new_company("UI Labs", "U", "normal")
