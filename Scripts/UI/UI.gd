@@ -9,12 +9,17 @@ const MUTED = Color("#c3b8e8")
 const ACCENT = Color("#a58bff")
 const GOOD = Color("#6ee7ab")
 const BAD = Color("#ff8a94")
+const HEADING = Color("#ffffff")
+const SUBTLE = Color("#d2c9eb")
+const CARD_BG = Color("#443674")
 
 static func font(size, bold = false):
 	var f = DynamicFont.new()
 	f.font_data = load("res://Assets/Fonts/DejaVuSans%s.ttf" % ("-Bold" if bold else ""))
 	f.size = size
 	f.use_filter = true
+	f.use_mipmaps = true
+	f.font_data = load("res://Assets/Fonts/DejaVuSans-Bold.ttf") if bold else load("res://Assets/Fonts/DejaVuSans.ttf")
 	return f
 
 static func box(color, border = null, padding = 14):
@@ -32,7 +37,12 @@ static func box(color, border = null, padding = 14):
 
 static func theme():
 	var t = Theme.new()
-	t.default_font = font(15)
+	t.default_font = font(16)
+	t.set_font("font", "Label", font(16))
+	t.set_font("font", "Button", font(15, true))
+	t.set_font("font", "OptionButton", font(15, true))
+	t.set_font("font", "LineEdit", font(15))
+	t.set_font("font", "SpinBox", font(15))
 	t.set_color("font_color", "Label", TEXT)
 	for kind in ["Button", "OptionButton", "CheckBox"]:
 		t.set_color("font_color", kind, TEXT)
@@ -48,7 +58,10 @@ static func theme():
 	t.set_stylebox("normal", "LineEdit", box(BG, LINE))
 	t.set_stylebox("focus", "LineEdit", box(Color(0, 0, 0, 0), ACCENT))
 	t.set_color("font_color", "LineEdit", TEXT)
-	t.set_stylebox("panel", "PanelContainer", box(PANEL, LINE, 18))
+	t.set_stylebox("panel", "PanelContainer", box(CARD_BG, Color("#7967b4"), 18))
+	t.set_color("font_color", "CheckBox", TEXT)
+	t.set_color("font_color", "SpinBox", TEXT)
+	t.set_color("font_color", "ProgressBar", TEXT)
 	t.set_stylebox("bg", "ProgressBar", box(BG, LINE, 0))
 	t.set_stylebox("fg", "ProgressBar", box(ACCENT, null, 0))
 	return t
@@ -56,6 +69,7 @@ static func theme():
 static func label(text, size = 0, color = null, bold = false):
 	var l = Label.new()
 	l.text = text
+	l.add_color_override("font_color", HEADING)
 	if size > 0:
 		l.add_font_override("font", font(size, bold))
 	if color != null:
@@ -63,7 +77,7 @@ static func label(text, size = 0, color = null, bold = false):
 	return l
 
 static func note(text):
-	var l = label(text, 0, MUTED)
+	var l = label(text, 14, SUBTLE)
 	l.autowrap = true
 	l.rect_min_size.x = 240
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -72,7 +86,8 @@ static func note(text):
 static func button(text, target, method, args = []):
 	var b = Button.new()
 	b.text = text
-	b.rect_min_size = Vector2(0, 36)
+	b.rect_min_size = Vector2(0, 40)
+	b.add_font_override("font", font(15, true))
 	b.connect("pressed", target, method, args)
 	return b
 
@@ -94,7 +109,7 @@ static func card(parent, title):
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(panel)
 	var v = vbox(panel)
-	v.add_child(label(title, 14, MUTED))
+	v.add_child(label(title.to_upper(), 13, SUBTLE, true))
 	return v
 
 # Centered card on the window background, used by the menu screens.
