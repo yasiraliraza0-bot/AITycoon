@@ -73,6 +73,8 @@ func _press_all(game):
 					print("FAIL: ", view, " ", now[i].text, " calls missing ", link.method)
 			now[i].emit_signal("pressed")
 			pressed += 1
+			# Let a frame pass, as in real play, so freed pages and queued layout are processed.
+			yield(self, "idle_frame")
 
 func _idle(_delta):
 	frame += 1
@@ -95,9 +97,12 @@ func _idle(_delta):
 		game.product_name = "Helper"
 		game.run("create", [])
 		_test_appearance(game, manager)
-		# Twice, so buttons that appear after a purchase are pressed too.
-		_press_all(game)
-		_press_all(game)
-		print("%d buttons pressed, %d failures" % [pressed, failures])
-		quit(1 if failures > 0 else 0)
+		_run(game)
 	return false
+
+func _run(game):
+	# Twice, so buttons that appear after a purchase are pressed too.
+	for i in 2:
+		yield(_press_all(game), "completed")
+	print("%d buttons pressed, %d failures" % [pressed, failures])
+	quit(1 if failures > 0 else 0)
