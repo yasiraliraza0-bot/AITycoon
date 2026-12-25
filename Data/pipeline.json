@@ -1,0 +1,8 @@
+{"max_nodes": 24, "max_level": 5, "resale": 0.3, "half_power": 5000,
+"nodes": {
+	"source": {"label": "Data source", "cost": 2000, "upkeep": 20, "rate": 10, "in": [], "out": "raw", "note": "Collects raw data."},
+	"cleaner": {"label": "Data cleaner", "cost": 3000, "upkeep": 25, "rate": 8, "in": ["raw"], "out": "clean", "note": "Turns raw data into training data."},
+	"gpu": {"label": "Compute feed", "cost": 6000, "upkeep": 30, "rate": 6, "in": [], "out": "compute", "note": "Draws on your company compute."},
+	"trainer": {"label": "Trainer", "cost": 8000, "upkeep": 40, "rate": 8, "in": ["clean", "compute"], "out": "model", "note": "Needs clean data and compute."},
+	"evaluator": {"label": "Evaluator", "cost": 5000, "upkeep": 30, "rate": 10, "in": ["model"], "out": "model", "boost": 1.25, "note": "Makes training 25% more effective."}
+}}

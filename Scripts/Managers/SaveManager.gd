@@ -5,6 +5,7 @@ const Company = preload("res://Scripts/Companies/Company.gd")
 const Products = preload("res://Scripts/Products/Products.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
+const Pipeline = preload("res://Scripts/Production/Pipeline.gd")
 const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
@@ -29,7 +30,8 @@ func save(c):
 		"next_id": c.next_id, "tier": c.tier, "batch": c.batch,
 		"products": c.products, "marketing": c.marketing,
 		"completed": c.completed, "projects": c.projects, "breakthroughs": c.breakthroughs,
-		"research_log": c.research_log, "cloud": c.cloud}
+		"research_log": c.research_log, "cloud": c.cloud,
+		"pipeline": c.pipeline}
 	data.merge(Infrastructure.save_data(c), true)
 	var file = File.new()
 	var error = file.open(path + ".tmp", File.WRITE)
@@ -366,6 +368,13 @@ func _read(file_path):
 			push_warning("Rejected save: legacy research cloud exceeds infrastructure limits")
 			return null
 		c.cloud_payg_units = c.cloud
+	# Saves from before the production board have no "pipeline" field.
+	if d.has("pipeline"):
+		var pipeline = Pipeline.load_state(d.pipeline)
+		if pipeline == null:
+			push_warning("Rejected save: invalid pipeline state")
+			return null
+		c.pipeline = pipeline
 	# Phase 4: the product portfolio. Saves written before products existed
 	# (including version 3 marketing/infrastructure saves and pre-product
 	# version 4 saves) have no "products" field and load as an empty portfolio.

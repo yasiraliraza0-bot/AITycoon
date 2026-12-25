@@ -45,5 +45,7 @@ var extra_compute_demand = 0.0 # public hook for future products/markets (comput
 
 # Phase 5: persistent marketing, reputation and public-relations state.
 var marketing = Marketing.defaults()
+# Production pipeline (see Scripts/Production/Pipeline.gd)
+var pipeline = {"nodes": [], "links": [], "next_id": 1, "power": 0.0}
 # Phase 4
 var products = []

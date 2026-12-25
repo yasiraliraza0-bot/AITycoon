@@ -15,6 +15,7 @@ const Research = preload("res://Scripts/Research/Research.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const IconButton = preload("res://Scripts/UI/IconButton.gd")
 const OfficeView = preload("res://Scripts/UI/OfficeView.gd")
+const ProductionView = preload("res://Scripts/UI/ProductionView.gd")
 const DataCenterView = preload("res://Scripts/UI/DataCenterView.gd")
 const PAGES = ["Dashboard", "Office", "Research", "Products", "Market", "News", "Employees", "Finance", "Marketing", "Infrastructure"]
 const SPEEDS = [0, 1, 2, 5]
@@ -70,6 +71,8 @@ var panel
 var page_title
 var office_view
 var dc_view
+var production_view
+var production_button
 var dc_button
 var name_label
 var customers_label
@@ -119,12 +122,30 @@ func _build_office():
 	dc_view.connect("manage", self, "open_datacenters")
 	dc_view.visible = false
 
+	production_view = ProductionView.new()
+	_place(production_view, [0, 0, 1, 1], [SIDE_WIDTH + 8, TOP_HEIGHT + 8, -12, -12])
+	production_view.connect("changed", self, "refresh")
+	production_view.visible = false
+
+func toggle_production():
+	var on = not production_view.visible or panel.visible
+	close_page()
+	_show_site(false)
+	if on:
+		production_view.setup(company)
+		office_view.visible = false
+		name_label.visible = false
+	production_view.visible = on
+	production_button.pressed = on
+
 func toggle_datacenters():
 	var on = not dc_view.visible or panel.visible
 	close_page()
 	_show_site(on)
 
 func _show_site(on):
+	production_view.visible = false
+	production_button.pressed = false
 	dc_view.visible = on
 	office_view.visible = not on
 	name_label.visible = not on
@@ -194,7 +215,7 @@ func _build_top_bar():
 
 func _tool(row, icon_name, color, tip, method, args = []):
 	var b = IconButton.new()
-	b.setup(icon_name, Color(color), 40, tip)
+	b.setup(icon_name, Color(color), 38, tip)
 	b.connect("pressed", self, method, args)
 	row.add_child(b)
 	return b
@@ -211,12 +232,14 @@ func _build_toolbar():
 	_place(dock, [0, 0, 0, 1], [6, TOP_HEIGHT + 8, SIDE_WIDTH - 6, -8])
 	var row = VBoxContainer.new()
 	row.alignment = BoxContainer.ALIGN_CENTER
-	row.add_constant_override("separation", 5)
+	row.add_constant_override("separation", 4)
 	_place(row, [0, 0, 0, 1], [12, TOP_HEIGHT + 10, SIDE_WIDTH - 12, -10])
 	_tool(row, "build", "#2455c9", "Build and furnish rooms", "open_build")
 	for entry in TOOLS:
 		nav[entry[0]] = _tool(row, entry[1], entry[2], entry[0], "_on_nav", [entry[0]])
 		nav[entry[0]].toggle_mode = true
+	production_button = _tool(row, "production", "#d9621f", "Production: train your AI", "toggle_production")
+	production_button.toggle_mode = true
 	dc_button = _tool(row, "datacenter", "#0f8f9c", "Data centers", "toggle_datacenters")
 	dc_button.toggle_mode = true
 	_tool(row, "save", "#f08418", "Save game", "_on_save")
@@ -271,6 +294,8 @@ func _update_hud():
 	nav["Products"].badge = _launch_waiting()
 	office_view.setup(company, sim.office)
 	dc_view.setup(company, sim.hardware)
+	if production_view.visible:
+		production_view.update_numbers()
 
 func _pr_waiting():
 	for event in company.marketing.pr_events:

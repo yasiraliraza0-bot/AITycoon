@@ -41,7 +41,8 @@ jobs:
             Tests/run_products.gd \
             Tests/run_integration.gd \
             Tests/run_audit.gd \
-            Tests/run_research.gd
+            Tests/run_research.gd \
+            Tests/run_production.gd
           do
             echo "=== $test ==="
             godot --no-window -s "$test"
