@@ -25,7 +25,8 @@ const TOOLS = [["Research", "flask"], ["News", "news"], ["Products", "product"],
 const TOP_HEIGHT = 54
 const SIDE_WIDTH = 68 # left toolbar
 const PRODUCT_COMMANDS = ["create", "set_budget", "start_development", "launch",
-	"start_update", "fix_reliability", "assign_dev", "unassign_dev", "set_model_capability", "set_model_size", "set_model_graph"]
+	"start_update", "fix_reliability", "assign_dev", "unassign_dev", "set_model_capability", "set_model_size", "set_model_graph",
+	"set_model_quantization", "set_model_context", "set_model_training", "buy_data"]
 const INFRA_COMMANDS = ["buy_component", "sell_component", "buy_server", "decommission_server",
 	"buy_rack", "move_rack", "place_server", "install_component", "remove_component",
 	"repair_server", "construct_datacenter", "expand_datacenter",

@@ -96,3 +96,10 @@ The UI issues commands and renders results; it is not the authority for game rul
 - **Marketing:** campaign customers are added to released products; public and enterprise reputation scale product growth (neutral at 50).
 - **Research:** `TechData` validates the 45-technology prerequisite graph; `Research` owns projects, teams, progress and breakthroughs; `TechEffects.totals()` centralizes completed-technology bonuses. `Company.cloud` is a compatibility mirror; Infrastructure is the authoritative compute pool.
 - **Metered compute billing:** reserve the projected PAYG charge and expected workload spend before work. If the reservation is unaffordable, PAYG capacity is disabled for that tick. Reconcile the reservation against research and product compute actually executed, refunding unused capacity.
+
+## Research depth
+- 67 technologies in 10 branches (`Data/research.json`). Specialist roles work faster in their branches and slower outside them.
+- Project funding is 50%, 100% or 150%. It changes spend, speed and breakthrough chance.
+- Every 45 worked days a seeded roll may trigger an event from `Data/research_events.json`.
+- Research effects `components`, `sizes`, `quantization`, `context` and `training` unlock model editor options. Existing models keep what they already use. `serving_efficiency` and quantization lower serving compute and running cost.
+- Saves add project `funding`, `days`, `delay` and company `discounts` as optional fields; an older `boost` flag loads as 150% funding.

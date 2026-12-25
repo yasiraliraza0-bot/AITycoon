@@ -155,7 +155,16 @@ static func _model_configuration(root, game, p):
 	size_row.add_child(size_option)
 	size_row.add_child(UI.button("Apply size", game, "apply_model_size", [p.id, size_option]))
 	UI.line(tech, "Parameters", "%.1f billion" % float(config.parameters_b))
-	UI.line(tech, "Context window", "%dK tokens" % int(config.context_k))
+	var fx = preload("res://Scripts/Research/TechEffects.gd").totals(game.company, game.sim.office)
+	_options(tech, game, p, "Context window", "set_model_context", [8, 32, 128], int(config.context_k), [8] + fx.context, "%dK")
+	_options(tech, game, p, "Serving precision", "set_model_quantization", ["fp16", "int8", "int4"], config.quantization, ["fp16"] + fx.quantization, "%s")
+	_options(tech, game, p, "Training method", "set_model_training", ["supervised", "reinforcement", "instruction", "synthetic"], config.get("training", "supervised"), ["supervised"] + fx.training, "%s")
+	var data_row = UI.hbox(tech, 8)
+	data_row.add_child(UI.clipped("Training data quality %d" % int(config.dataset_quality)))
+	var buy = UI.button("Buy better data for " + UI.money(Products.data_price(p)), game, "run", ["buy_data", [p.id]])
+	buy.disabled = config.dataset_quality >= 90 or game.company.insolvent
+	data_row.add_child(buy)
+	tech.add_child(UI.note("Greyed options need research. Medium, large and massive models need data parallelism, distributed training and model parallelism."))
 	UI.line(tech, "Training compute factor", "%.2fx" % ModelStudio.compute_factor(config))
 	var report = ModelStudio.evaluation(config, p.category)
 	UI.line(tech, "Current capability average", "%d / 100" % report.overall)
@@ -166,6 +175,7 @@ static func _model_configuration(root, game, p):
 	graph.setup(config.get("architecture_graph", ModelStudio.defaults(p.category).architecture_graph))
 	graph.connect("graph_changed", game, "apply_model_graph", [p.id])
 	graph_card.add_child(graph)
+	graph.lock(Products.locked_components(game.company, game.sim))
 	var architecture = report.architecture
 	graph_card.add_child(UI.note("%d blocks · %d wires · network compute ×%.2f · %s" % [
 			architecture.node_count, architecture.connection_count, architecture.compute_factor,
@@ -316,3 +326,13 @@ static func _spin(game, property, maximum):
 	spin.value = game.get(property)
 	spin.connect("value_changed", game, "set_field", [property])
 	return spin
+
+static func _options(parent, game, p, title, command, values, current, allowed, format):
+	var row = UI.hbox(parent, 8)
+	row.add_child(UI.clipped(title))
+	for value in values:
+		var text = format % (value if typeof(value) == TYPE_INT else value.capitalize())
+		var b = UI.toggle(text, game, "run", [command, [p.id, value]], value == current)
+		var open = value == current or value in allowed or (typeof(value) == TYPE_INT and float(value) in allowed)
+		b.disabled = not open or game.company.insolvent
+		row.add_child(b)

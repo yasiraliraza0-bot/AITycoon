@@ -51,7 +51,8 @@ static func build(root, game):
 				card.add_child(UI.note(PoolStringArray(names).join(", ") if not names.empty() else "No one assigned."))
 
 static func _effect_text(role):
-	return {"ai_researcher": "Speeds up research.", "ml_engineer": "Speeds up research and adds consulting income.",
+	return {"research_scientist": "Research specialist: theory, networks, safety.", "nlp_researcher": "Research specialist: language.",
+		"cv_engineer": "Research specialist: vision and robotics.", "ai_researcher": "Speeds up research.", "ml_engineer": "Speeds up research and adds consulting income.",
 		"developer": "Adds consulting income.", "data_scientist": "Speeds up research.",
 		"infrastructure": "Cuts operating costs and boosts server racks.", "marketing": "Builds reputation.",
 		"sales": "Adds consulting income.", "finance": "Cuts operations and upkeep costs.",

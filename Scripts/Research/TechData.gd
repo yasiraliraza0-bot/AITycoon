@@ -3,7 +3,8 @@ extends Reference
 
 const PATH = "res://Data/research.json"
 const EFFECTS = ["consulting", "research_speed", "compute_efficiency", "compute_capacity",
-	"cloud_discount", "cloud_limit", "ops_saving", "reputation", "trust", "language_quality", "unlock"]
+	"cloud_discount", "cloud_limit", "ops_saving", "reputation", "trust", "language_quality", "unlock",
+	"components", "sizes", "quantization", "context", "training", "serving_efficiency", "capability"]
 
 static func load_data(path = PATH):
 	var file = File.new()

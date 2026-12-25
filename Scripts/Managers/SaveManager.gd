@@ -9,6 +9,7 @@ const Office = preload("res://Scripts/Office/Office.gd")
 const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
+const Research = preload("res://Scripts/Research/Research.gd")
 const TechData = preload("res://Scripts/Research/TechData.gd")
 const VERSION = 5 # Version 5 adds the model architecture graph and asset-resale ledger.
 const MAX_NUMBER = 1000000000000.0
@@ -30,7 +31,7 @@ func save(c):
 		"next_id": c.next_id, "tier": c.tier, "batch": c.batch,
 		"products": c.products, "marketing": c.marketing,
 		"completed": c.completed, "projects": c.projects, "breakthroughs": c.breakthroughs,
-		"research_log": c.research_log, "cloud": c.cloud}
+		"research_log": c.research_log, "discounts": c.discounts, "cloud": c.cloud}
 	data.merge(Infrastructure.save_data(c), true)
 	var file = File.new()
 	var error = file.open(path + ".tmp", File.WRITE)
@@ -227,10 +228,21 @@ func _products(list, pcfg, employees):
 				"history": history, "model": model_config})
 	return result
 
+func _whole(value):
+	if typeof(value) == TYPE_REAL and value == floor(value):
+		return int(value)
+	return value
+
 func _read_model(value, category):
 	if value == null:
 		return ModelStudio.defaults(category) # Existing v4 products receive safe defaults.
 	var normalized = ModelStudio.normalize(value, category)
+	# JSON has no integers, so restore whole numbers before validating.
+	if typeof(normalized.get("capabilities")) == TYPE_DICTIONARY:
+		for key in normalized.capabilities:
+			normalized.capabilities[key] = _whole(normalized.capabilities[key])
+	for key in ["dataset_quality", "context_k"]:
+		normalized[key] = _whole(normalized.get(key))
 	if not ModelStudio.validate(normalized):
 		return null
 	return normalized
@@ -470,22 +482,27 @@ func _read_research(c, d, cfg):
 				or p.progress > float(cfg.tech.techs[id].research_duration) \
 				or not _is_count(p.get("paid")) or typeof(p.get("team")) != TYPE_ARRAY:
 			return "invalid research project data"
-		for key in ["active", "boost", "rolled"]:
+		for key in ["active", "rolled"]:
 			if typeof(p.get(key)) != TYPE_BOOL:
 				return "invalid research project state"
+		# Funding, worked days and delay are newer; "boost" is the older form of funding.
+		var funding = p.get("funding", 150 if p.get("boost", false) == true else 100)
+		if not _is_count(funding) or not Research.FUNDING.has(int(funding)) \
+				or not _is_count(p.get("days", 0)) or not _is_count(p.get("delay", 0)):
+			return "invalid research funding or timing"
 		var team = []
 		for member in p.team:
 			if not _is_count(member) or Staff.find(c.employees, int(member)) == null:
 				return "research project references a missing employee"
 			var employee = Staff.find(c.employees, int(member))
-			if not (employee.role in ["ai_researcher", "data_scientist", "ml_engineer"]):
+			if not Research.ROLE_WEIGHT.has(employee.role):
 				return "research project contains an ineligible employee"
 			if assigned.has(int(member)):
 				return "employee is assigned to multiple research projects"
 			assigned[int(member)] = true
 			team.append(int(member))
 		c.projects[id] = {"progress": float(p.progress), "paid": int(p.paid),
-			"active": p.active, "boost": p.boost, "rolled": p.rolled, "team": team}
+			"active": p.active, "funding": int(funding), "days": int(p.get("days", 0)), "delay": int(p.get("delay", 0)), "rolled": p.rolled, "team": team}
 	if d.breakthroughs.size() > 1000 or d.research_log.size() > 100:
 		return "research history exceeds safe limits"
 	for b in d.breakthroughs:
@@ -498,6 +515,13 @@ func _read_research(c, d, cfg):
 				or not _is_count(entry.get("day")):
 			return "invalid research history entry"
 		c.research_log.append({"day": int(entry.day), "text": entry.text})
+	var discounts = d.get("discounts", {})
+	if typeof(discounts) != TYPE_DICTIONARY:
+		return "invalid research discounts"
+	for id in discounts:
+		if not cfg.tech.techs.has(id) or not _is_number(discounts[id]) or discounts[id] > 0.5:
+			return "invalid research discount"
+		c.discounts[id] = float(discounts[id])
 	c.cloud = int(d.cloud)
 	return ""
 
@@ -518,7 +542,7 @@ func _migrate_research(c, d, cfg):
 		c.completed.append("nn_foundations")
 	elif progress > 0.0 or active:
 		c.projects["nn_foundations"] = {"progress": min(progress, float(technology.research_duration)),
-			"paid": int(progress * 150.0), "active": active, "boost": false,
+			"paid": int(progress * 150.0), "active": active, "funding": 100, "days": 0, "delay": 0,
 			"rolled": false, "team": [0] if active else []}
 	return ""
 

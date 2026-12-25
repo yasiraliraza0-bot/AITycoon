@@ -58,6 +58,8 @@ static func validate(config):
 		return false
 	if typeof(config.get("context_k")) != TYPE_INT or config.context_k < 1 or config.context_k > 128:
 		return false
+	if not TRAINING.has(config.get("training", "supervised")):
+		return false
 	if config.has("architecture_graph") and not Architecture.validate_graph(config.architecture_graph):
 		return false
 	return true
@@ -97,7 +99,12 @@ static func set_capability(config, key, value):
 	config.capabilities[key] = int(round(value))
 	return ""
 
-static func focus_score(config, category):
+const SIZES = ["small", "medium", "large", "massive"]
+const QUANT_COST = {"fp16": 1.0, "int8": 0.75, "int4": 0.6}
+const TRAINING = {"supervised": {}, "reinforcement": {"reasoning": 8, "instruction_following": 6},
+	"instruction": {"instruction_following": 10, "language": 4}, "synthetic": {"knowledge": 6, "coding": 6}}
+
+static func focus_score(config, category, extra = {}):
 	var keys = ["language", "knowledge"]
 	match category:
 		"coding":
@@ -111,7 +118,8 @@ static func focus_score(config, category):
 	var total = 0.0
 	var graph_bonus = Architecture.metrics(config.get("architecture_graph", Architecture.default_graph())).capability_bonus
 	for key in keys:
-		total += float(config.capabilities[key]) + float(graph_bonus.get(key, 0))
+		total += float(config.capabilities[key]) + float(graph_bonus.get(key, 0)) \
+				+ float(TRAINING[config.get("training", "supervised")].get(key, 0)) + float(extra.get(key, 0))
 	return clamp(total / keys.size(), 0.0, 100.0)
 
 static func overall_score(config):
@@ -125,13 +133,15 @@ static func compute_factor(config):
 	var size_factor = {"small": 1.0, "medium": 1.5, "large": 2.25, "massive": 3.5}[config.model_size]
 	var context_factor = 1.0 + max(0, int(config.context_k) - 8) / 64.0
 	var architecture_factor = Architecture.metrics(config.get("architecture_graph", Architecture.default_graph())).compute_factor
-	return size_factor * context_factor * architecture_factor
+	var training_factor = 1.2 if config.get("training", "supervised") == "reinforcement" else 1.0
+	return size_factor * context_factor * architecture_factor * training_factor
 
-static func quality_bonus(config, category):
-	var focus = focus_score(config, category)
+static func quality_bonus(config, category, extra = {}):
+	var focus = focus_score(config, category, extra)
 	var data_edge = (float(config.dataset_quality) - 50.0) * 0.12
 	var graph_bonus = Architecture.metrics(config.get("architecture_graph", Architecture.default_graph())).quality_bonus
-	return clamp((focus - 50.0) * 0.22 + data_edge + graph_bonus, -12.0, 16.0)
+	var loss = {"fp16": 0.0, "int8": 1.0, "int4": 3.0}[config.quantization]
+	return clamp((focus - 50.0) * 0.22 + data_edge + graph_bonus - loss, -12.0, 16.0)
 
 static func evaluation(config, category):
 	return {"overall": int(round(overall_score(config))),
