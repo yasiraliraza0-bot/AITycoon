@@ -74,7 +74,7 @@ func _init():
 	var cash = c.finance.cash
 	sim.advance_day(c)
 	var p = c.projects.nn_foundations
-	check(p.progress > 0.9 and p.paid == c.finance.total.research and p.paid >= 150 and c.finance.cash == cash - 185 - p.paid, "expenses")
+	check(p.progress > 0.9 and p.paid == c.finance.total.research and p.paid >= 150 and c.finance.cash == cash - 225 - p.paid, "expenses")
 	Research.pause(c, cfg, "nn_foundations")
 	var before = p.progress
 	sim.advance_day(c)

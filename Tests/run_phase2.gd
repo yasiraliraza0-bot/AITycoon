@@ -36,7 +36,7 @@ func _init():
 	var cash = c.finance.cash
 	check(Staff.hire(c, cfg, first.id) == "", "hire")
 	check(c.finance.cash == cash - first.salary_per_day * 20 and c.finance.total.hiring == cash - c.finance.cash, "hiring fee")
-	check(sim.daily_costs(c).salaries == 100 + first.salary_per_day, "salary charged")
+	check(sim.daily_costs(c).salaries == 140 + first.salary_per_day, "salary charged")
 	check(Staff.hire(c, cfg, c.candidates[0].id) == "", "second hire")
 	check(Staff.hire(c, cfg, c.candidates[0].id) != "", "capacity limit")
 	check(Office.remove(c, cfg, 1, 0) != "", "cannot remove an occupied desk")

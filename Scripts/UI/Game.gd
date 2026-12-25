@@ -15,6 +15,7 @@ const Research = preload("res://Scripts/Research/Research.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const IconButton = preload("res://Scripts/UI/IconButton.gd")
 const OfficeView = preload("res://Scripts/UI/OfficeView.gd")
+const DataCenterView = preload("res://Scripts/UI/DataCenterView.gd")
 const PAGES = ["Dashboard", "Office", "Research", "Products", "Market", "News", "Employees", "Finance", "Marketing", "Infrastructure"]
 const SPEEDS = [0, 1, 2, 5]
 const SPEED_ICONS = ["pause", "play", "fast", "faster"]
@@ -68,6 +69,9 @@ var content
 var panel
 var page_title
 var office_view
+var dc_view
+var dc_button
+var name_label
 var customers_label
 var research_label
 
@@ -106,9 +110,29 @@ func _build_office():
 	office_view = OfficeView.new()
 	_place(office_view, [0, 0, 1, 1], [SIDE_WIDTH + 8, TOP_HEIGHT + 34, -12, -12])
 	office_view.connect("clicked", self, "open_build")
-	var name_label = UI.label(company.name, 19, null, true)
+	name_label = UI.label(company.name, 19, null, true)
 	name_label.clip_text = true
 	_place(name_label, [0, 0, 0, 0], [SIDE_WIDTH + 12, TOP_HEIGHT + 10, SIDE_WIDTH + 412, TOP_HEIGHT + 38])
+
+	dc_view = DataCenterView.new()
+	_place(dc_view, [0, 0, 1, 1], [SIDE_WIDTH + 8, TOP_HEIGHT + 34, -12, -12])
+	dc_view.connect("manage", self, "open_datacenters")
+	dc_view.visible = false
+
+func toggle_datacenters():
+	var on = not dc_view.visible or panel.visible
+	close_page()
+	_show_site(on)
+
+func _show_site(on):
+	dc_view.visible = on
+	office_view.visible = not on
+	name_label.visible = not on
+	dc_button.pressed = on
+
+func open_datacenters():
+	infra_tab = "Data centers"
+	show_page("Infrastructure")
 
 func _build_panel():
 	panel = PanelContainer.new()
@@ -170,7 +194,7 @@ func _build_top_bar():
 
 func _tool(row, icon_name, color, tip, method, args = []):
 	var b = IconButton.new()
-	b.setup(icon_name, Color(color), 42, tip)
+	b.setup(icon_name, Color(color), 40, tip)
 	b.connect("pressed", self, method, args)
 	row.add_child(b)
 	return b
@@ -193,6 +217,8 @@ func _build_toolbar():
 	for entry in TOOLS:
 		nav[entry[0]] = _tool(row, entry[1], entry[2], entry[0], "_on_nav", [entry[0]])
 		nav[entry[0]].toggle_mode = true
+	dc_button = _tool(row, "datacenter", "#0f8f9c", "Data centers", "toggle_datacenters")
+	dc_button.toggle_mode = true
 	_tool(row, "save", "#f08418", "Save game", "_on_save")
 	_tool(row, "menu", "#7b739c", "Save and return to the main menu", "_on_menu")
 
@@ -244,6 +270,7 @@ func _update_hud():
 	nav["Marketing"].badge = _pr_waiting()
 	nav["Products"].badge = _launch_waiting()
 	office_view.setup(company, sim.office)
+	dc_view.setup(company, sim.hardware)
 
 func _pr_waiting():
 	for event in company.marketing.pr_events:

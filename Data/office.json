@@ -12,8 +12,8 @@
 		"executive": {"label": "Executive office", "cost": 7000, "rent": 18, "note": "Raises everyone's morale by 4."}
 	},
 	"items": {
-		"desk": {"label": "Desk and laptop", "cost": 900, "upkeep": 0, "seat": true, "rooms": ["reception", "workspace", "lab", "development", "server", "executive"], "note": "One employee seat."},
-		"workstation": {"label": "Desk and workstation", "cost": 2600, "upkeep": 3, "seat": true, "rooms": ["reception", "workspace", "lab", "development", "server", "executive"], "note": "One seat, +10% productivity."},
+		"desk": {"label": "Desk and laptop", "cost": 1500, "upkeep": 0, "seat": true, "rooms": ["reception", "workspace", "lab", "development", "server", "executive"], "note": "One employee seat."},
+		"workstation": {"label": "Desk and workstation", "cost": 3500, "upkeep": 3, "seat": true, "rooms": ["reception", "workspace", "lab", "development", "server", "executive"], "note": "One seat, +10% productivity."},
 		"coffee": {"label": "Coffee machine", "cost": 600, "upkeep": 4, "rooms": ["reception", "workspace", "meeting"], "note": "Morale +4 (up to 2 count)."},
 		"plant": {"label": "Plants", "cost": 150, "upkeep": 0, "rooms": ["reception", "workspace", "lab", "development", "meeting", "server", "executive"], "note": "Morale +1 (up to 5 count)."},
 		"whiteboard": {"label": "Whiteboard", "cost": 300, "upkeep": 0, "rooms": ["lab", "meeting"], "note": "Research +3% (up to 3 count)."},
@@ -33,15 +33,15 @@
 		"operations": {"label": "Operations", "room": "workspace"}
 	},
 	"roles": {
-		"ai_researcher": {"label": "AI researcher", "department": "research", "salary": 140, "skill": "Research", "effects": {"research": 0.35}},
-		"ml_engineer": {"label": "ML engineer", "department": "engineering", "salary": 135, "skill": "Model engineering", "effects": {"research": 0.15, "development": 0.2}},
-		"developer": {"label": "Software developer", "department": "engineering", "salary": 115, "skill": "Programming", "effects": {"development": 0.35}},
-		"data_scientist": {"label": "Data scientist", "department": "research", "salary": 125, "skill": "Data analysis", "effects": {"research": 0.25}},
+		"ai_researcher": {"label": "AI researcher", "department": "research", "salary": 270, "skill": "Research", "effects": {"research": 0.35}},
+		"ml_engineer": {"label": "ML engineer", "department": "engineering", "salary": 330, "skill": "Model engineering", "effects": {"research": 0.15, "development": 0.2}},
+		"developer": {"label": "Software developer", "department": "engineering", "salary": 265, "skill": "Programming", "effects": {"development": 0.35}},
+		"data_scientist": {"label": "Data scientist", "department": "research", "salary": 290, "skill": "Data analysis", "effects": {"research": 0.25}},
 		"infrastructure": {"label": "Infrastructure engineer", "department": "infrastructure", "salary": 120, "skill": "Systems", "effects": {"infrastructure": 0.3}},
-		"marketing": {"label": "Marketing specialist", "department": "business", "salary": 90, "skill": "Marketing", "effects": {"awareness": 1.0}},
-		"sales": {"label": "Sales specialist", "department": "business", "salary": 95, "skill": "Sales", "effects": {"sales": 0.35}},
-		"finance": {"label": "Finance specialist", "department": "operations", "salary": 100, "skill": "Accounting", "effects": {"savings": 0.1}},
-		"admin": {"label": "Administrator", "department": "operations", "salary": 75, "skill": "Organisation", "effects": {"support": 6.0}}
+		"marketing": {"label": "Marketing specialist", "department": "business", "salary": 180, "skill": "Marketing", "effects": {"awareness": 1.0}},
+		"sales": {"label": "Sales specialist", "department": "business", "salary": 190, "skill": "Sales", "effects": {"sales": 0.35}},
+		"finance": {"label": "Finance specialist", "department": "operations", "salary": 200, "skill": "Accounting", "effects": {"savings": 0.1}},
+		"admin": {"label": "Administrator", "department": "operations", "salary": 100, "skill": "Organisation", "effects": {"support": 6.0}}
 	},
 	"first_names": ["Amara", "Bilal", "Chen", "Dana", "Elif", "Farid", "Grace", "Hana", "Ivan", "Jonas", "Kiran", "Lucia", "Mateo", "Nadia", "Omar", "Priya", "Rosa", "Sana", "Tomas", "Yuki"],
 	"last_names": ["Adler", "Baig", "Costa", "Dahl", "Eze", "Fischer", "Gupta", "Haddad", "Ito", "Khan", "Lopez", "Moreau", "Novak", "Okafor", "Park", "Qureshi", "Rossi", "Silva", "Tanaka", "Weber"]

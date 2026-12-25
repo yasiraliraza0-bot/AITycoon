@@ -226,7 +226,7 @@ func _init():
 	var waiting = _product(200, "Wait", "voice", "development", 150, [51])
 	waiting.dev_needed = 120
 	poor.products.append(waiting)
-	poor.finance.cash = 300
+	poor.finance.cash = 340
 	sim.advance_day(poor)
 	check(waiting.progress == 0.0, "unaffordable budget waits")
 	check(not poor.insolvent, "waiting never creates debt")
@@ -322,7 +322,7 @@ func _init():
 	# --- the default start is unchanged --------------------------------------------------
 	var fresh = sim.new_company("New", "F", "normal")
 	check(fresh.products.empty() and sim.daily_costs(fresh).rent == 60
-			and sim.daily_costs(fresh).salaries == 100, "new company starts as before")
+			and sim.daily_costs(fresh).salaries == 140, "new company starts as before")
 
 	print("%d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)

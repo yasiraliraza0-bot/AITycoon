@@ -12,7 +12,7 @@
 			"dev_points": 120, "test_days": 5, "compute": 8, "serving_compute": 3,
 			"dev_cost_per_day": 150, "op_cost_per_day": 40,
 			"quality_base": 35, "reliability_base": 30,
-			"price_reference": 30, "demand": 26, "enterprise_base": 0.5, "churn_base": 0.05
+			"price_reference": 20, "demand": 390, "enterprise_base": 0.5, "churn_base": 0.05
 		},
 		"voice": {
 			"label": "Voice AI",
@@ -21,7 +21,7 @@
 			"dev_points": 120, "test_days": 5, "compute": 8, "serving_compute": 3,
 			"dev_cost_per_day": 150, "op_cost_per_day": 40,
 			"quality_base": 35, "reliability_base": 30,
-			"price_reference": 25, "demand": 12, "enterprise_base": 0.1, "churn_base": 0.06
+			"price_reference": 22, "demand": 140, "enterprise_base": 0.1, "churn_base": 0.06
 		},
 		"coding": {
 			"label": "Coding AI",
@@ -30,7 +30,7 @@
 			"dev_points": 150, "test_days": 5, "compute": 10, "serving_compute": 4,
 			"dev_cost_per_day": 150, "op_cost_per_day": 50,
 			"quality_base": 35, "reliability_base": 30,
-			"price_reference": 40, "demand": 14, "enterprise_base": 0.4, "churn_base": 0.05
+			"price_reference": 19, "demand": 300, "enterprise_base": 0.4, "churn_base": 0.05
 		},
 		"image": {
 			"label": "Image Generation AI",
@@ -39,7 +39,7 @@
 			"dev_points": 200, "test_days": 6, "compute": 16, "serving_compute": 6,
 			"dev_cost_per_day": 180, "op_cost_per_day": 90,
 			"quality_base": 35, "reliability_base": 30,
-			"price_reference": 20, "demand": 18, "enterprise_base": 0.1, "churn_base": 0.06
+			"price_reference": 10, "demand": 360, "enterprise_base": 0.1, "churn_base": 0.06
 		},
 		"enterprise": {
 			"label": "Enterprise AI",
@@ -48,7 +48,7 @@
 			"dev_points": 180, "test_days": 7, "compute": 12, "serving_compute": 4,
 			"dev_cost_per_day": 160, "op_cost_per_day": 60,
 			"quality_base": 35, "reliability_base": 30,
-			"price_reference": 150, "demand": 6, "enterprise_base": 3.0, "churn_base": 0.07
+			"price_reference": 1500, "demand": 6, "enterprise_base": 1.0, "churn_base": 0.07
 		},
 		"video": {
 			"label": "Video Generation AI",
@@ -57,7 +57,7 @@
 			"dev_points": 260, "test_days": 7, "compute": 28, "serving_compute": 8,
 			"dev_cost_per_day": 220, "op_cost_per_day": 140,
 			"quality_base": 35, "reliability_base": 30,
-			"price_reference": 25, "demand": 8, "enterprise_base": 0.2, "churn_base": 0.08
+			"price_reference": 30, "demand": 70, "enterprise_base": 0.2, "churn_base": 0.08
 		}
 	}
 }

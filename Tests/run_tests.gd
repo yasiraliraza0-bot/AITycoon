@@ -33,10 +33,10 @@ func _init():
 	check(Calendar.text(0) == "1 January 2014" and Calendar.text(31) == "1 February 2014", "calendar")
 
 	sim.advance_day(c)
-	check(c.finance.cash == 99815, "one day of costs")
+	check(c.finance.cash == 99775, "one day of costs")
 	c.consulting = true
 	sim.advance_day(c)
-	check(c.finance.cash == 99850, "consulting revenue")
+	check(c.finance.cash == 100350, "consulting revenue")
 	Research.start(c, sim.office, "nn_foundations")
 	sim.advance_day(c)
 	check(c.projects.nn_foundations.progress > 0 and c.finance.total.research > 0, "research progresses and costs")
@@ -53,7 +53,7 @@ func _init():
 	check(not c.finance.spend("research", c.finance.cash + 1), "no overspending")
 
 	var poor = sim.new_company("P", "Q", "hard")
-	poor.finance.cash = 250
+	poor.finance.cash = 300
 	Research.start(poor, sim.office, "nn_foundations")
 	sim.advance_day(poor)
 	check(poor.finance.cash == 19 and not poor.insolvent and poor.projects.nn_foundations.progress == 0, "research waits without cash")

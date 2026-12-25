@@ -94,7 +94,7 @@ func _init():
 	c.consulting = true
 	for i in 10:
 		sim.advance_day(c)
-	check(c.finance.cash == 100405, "consulting demand raises revenue")
+	check(c.finance.cash == 105950, "consulting demand raises revenue")
 	var r = sim.new_company("R", "F", "normal")
 	r.research_active = true
 	for i in 12:
@@ -121,7 +121,7 @@ func _init():
 	var q = default.new_company("Q", "F", "normal")
 	q.consulting = true
 	default.advance_day(q)
-	check(q.finance.cash == 100035, "default opening unchanged")
+	check(q.finance.cash == 100575, "default opening unchanged")
 
 	print("%d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)
