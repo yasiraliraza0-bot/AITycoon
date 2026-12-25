@@ -88,6 +88,11 @@ func _draw():
 		var note = style[2] + (" until %d" % t.release_year if state == "waiting" else " · %d" % t.release_year)
 		if company.projects.has(id):
 			note += " · %d%%" % int(100 * company.projects[id].progress / t.research_duration)
+		# Prerequisites from other branches have no line, so name the branch.
+		for need in t.prerequisites:
+			if not places.has(need) and not need in company.completed:
+				note += " · + %s" % cfg.tech.branches[cfg.tech.techs[need].category]
+				break
 		draw_string(small, r.position + Vector2(8, 42), note, style[1], NODE.x - 12)
 
 func _gui_input(event):

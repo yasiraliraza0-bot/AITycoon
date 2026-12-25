@@ -90,9 +90,11 @@ func _init():
 	c.projects.ml_linear.funding = 50
 	c.projects.ml_linear.days = 7
 	c.discounts = {"ml_logistic": 0.2}
+	check(Research.rename(c, cfg, "ml_linear", "  Project Apollo ") == "" and Research.project_name(c, cfg, "ml_linear") == "Project Apollo", "rename")
+	check(Research.rename(c, cfg, "ml_linear", "x".repeat(41)) != "", "long name rejected")
 	check(saves.save(c), "save")
 	var l = saves.load_company()
-	check(l != null and l.projects.ml_linear.funding == 50 and l.projects.ml_linear.days == 7 and l.discounts.has("ml_logistic")
+	check(l != null and Research.project_name(l, cfg, "ml_linear") == "Project Apollo" and l.projects.ml_linear.funding == 50 and l.projects.ml_linear.days == 7 and l.discounts.has("ml_logistic")
 		and l.products[0].model.training == "reinforcement" and l.products[0].model.quantization == "int8", "round trip")
 	var f = File.new()
 	f.open(saves.path, File.READ)

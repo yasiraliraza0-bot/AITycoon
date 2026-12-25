@@ -18,7 +18,7 @@ static func summary(root, game):
 		v.add_child(UI.note("No projects. Open Research to start one."))
 	for id in c.projects:
 		var t = game.sim.office.tech.techs[id]
-		UI.line(v, t.name, "%d%% %s" % [int(100 * c.projects[id].progress / t.research_duration), "" if c.projects[id].active else "(paused)"])
+		UI.line(v, Research.project_name(c, game.sim.office, id), "%d%% %s" % [int(100 * c.projects[id].progress / t.research_duration), "" if c.projects[id].active else "(paused)"])
 
 static func build(root, game):
 	UI.tabs(root, game, "research_tab", ["Tree", "Projects", "Team", "Compute", "History"])
@@ -49,7 +49,7 @@ static func build(root, game):
 			for e in Research.researchers(c):
 				var on = Research.project_of(c, e.id)
 				UI.line(v, "%s, %s. Skill %d, %d years" % [e.name, "Founder" if e.id == 0 else cfg.roles[e.role].label, e.skill, e.experience / 365],
-					"Output %d%%, %s" % [int(100 * Research.power(c, cfg, e, seats)), "idle" if on == "" else cfg.tech.techs[on].name])
+					"Output %d%%, %s" % [int(100 * Research.power(c, cfg, e, seats)), "idle" if on == "" else Research.project_name(c, cfg, on)])
 		"Compute":
 			var row = UI.hbox(root, 14)
 			UI.stat(row, "Capacity", str(int(Research.capacity(c, cfg, true, game.sim))))
@@ -131,6 +131,14 @@ static func _detail(root, game, id):
 	if not c.projects.has(id):
 		return
 	var p = c.projects[id]
+	var naming = UI.hbox(v, 8)
+	var input = LineEdit.new()
+	input.max_length = 40
+	input.placeholder_text = "Project name"
+	input.text = Research.project_name(c, cfg, id)
+	input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	naming.add_child(input)
+	naming.add_child(UI.button("Rename project", game, "rename_research", [id, input]))
 	var bar = ProgressBar.new()
 	bar.max_value = t.research_duration
 	bar.value = p.progress
