@@ -19,7 +19,7 @@ func _init():
 	var c = sim.new_company("P", "F", "normal")
 	check(Pipeline.bonus(c) == 0.0 and sim.compute_demand(c) == 0.0, "starts empty")
 	for type in ["source", "cleaner", "gpu", "trainer", "evaluator"]:
-		check(Pipeline.add(c, type, 0, 0) == "", "add " + type)
+		check(Pipeline.add(c, sim.office.tech, type, 0, 0) == "", "add " + type)
 	check(c.finance.cash == 76000, "nodes paid")
 	check(Pipeline.link(c, 1, 4) != "" and Pipeline.link(c, 1, 0) != "", "wrong types rejected")
 	for l in [[1, 2], [2, 4], [3, 4], [4, 5], [5, 0]]:
@@ -34,6 +34,19 @@ func _init():
 	Pipeline.unlink(c, 3, 4)
 	check(Pipeline.flow(c).power == 0.0, "no compute, no training")
 	Pipeline.link(c, 3, 4)
+
+	var d = sim.new_company("D", "F", "normal")
+	d.finance.cash = 500000
+	var tech = sim.office.tech
+	check(Pipeline.add(d, tech, "trainer_coding", 0, 0) != "" and d.pipeline.nodes.empty(), "coding locked until researched")
+	d.completed = ["nlp_text", "gen_code"]
+	for type in ["source", "cleaner", "gpu", "trainer_coding", "evaluator"]:
+		check(Pipeline.add(d, tech, type, 0, 0) == "", "add " + type)
+	for l in [[1, 2], [2, 4], [3, 4], [4, 5], [5, 0]]:
+		check(Pipeline.link(d, l[0], l[1]) == "", "domain link")
+	Pipeline.advance_day(d, 1.0)
+	check(d.pipeline.skills.get("coding", 0.0) == 7.5, "evaluated coding training counts as coding")
+	check(Pipeline.bonus(d, "coding") > 0.0 and Pipeline.bonus(d, "language") == 0.0, "coding helps only coding")
 
 	var saves = SaveManager.new()
 	saves.path = "user://test_production.json"

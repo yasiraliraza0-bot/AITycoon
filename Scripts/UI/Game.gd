@@ -56,7 +56,6 @@ var tech_id = "ml_stats"
 var confirm_cancel = ""
 const CONFIRM_COMMANDS = ["decommission_server", "cloud_cancel_contract"]
 var slot = 1
-var tool_item = "desk"
 var profile_id = -1
 var confirm_fire = -1
 var message = ""
@@ -84,6 +83,7 @@ func _ready():
 	if company == null:
 		GameManager.go_to("MainMenu")
 		return
+	Office.furnish(company, sim.office)
 	theme = UI.theme()
 	add_child(clock)
 	clock.connect("day_elapsed", self, "_on_day")
@@ -112,7 +112,7 @@ func _build_background():
 func _build_office():
 	office_view = OfficeView.new()
 	_place(office_view, [0, 0, 1, 1], [SIDE_WIDTH + 8, TOP_HEIGHT + 34, -12, -12])
-	office_view.connect("clicked", self, "open_build")
+	office_view.connect("clicked", self, "show_page", ["Office"])
 	name_label = UI.label(company.name, 19, null, true)
 	name_label.clip_text = true
 	_place(name_label, [0, 0, 0, 0], [SIDE_WIDTH + 12, TOP_HEIGHT + 10, SIDE_WIDTH + 412, TOP_HEIGHT + 38])
@@ -132,7 +132,7 @@ func toggle_production():
 	close_page()
 	_show_site(false)
 	if on:
-		production_view.setup(company)
+		production_view.setup(company, sim)
 		office_view.visible = false
 		name_label.visible = false
 	production_view.visible = on
@@ -234,7 +234,6 @@ func _build_toolbar():
 	row.alignment = BoxContainer.ALIGN_CENTER
 	row.add_constant_override("separation", 4)
 	_place(row, [0, 0, 0, 1], [12, TOP_HEIGHT + 10, SIDE_WIDTH - 12, -10])
-	_tool(row, "build", "#2455c9", "Build and furnish rooms", "open_build")
 	for entry in TOOLS:
 		nav[entry[0]] = _tool(row, entry[1], entry[2], entry[0], "_on_nav", [entry[0]])
 		nav[entry[0]].toggle_mode = true
@@ -255,10 +254,6 @@ func close_page():
 	panel.visible = false
 	for key in nav:
 		nav[key].pressed = false
-
-func open_build():
-	office_tab = "Floor"
-	show_page("Office")
 
 func show_page(n):
 	page = n
@@ -476,23 +471,6 @@ func show_product(id):
 	refresh()
 	scroll.set_deferred("scroll_vertical", 0)
 
-func set_tool(key):
-	set_view("tool_item", key)
-
-func select_room(index):
-	set_view("slot", index)
-
-func click_tile(index, tile):
-	if company.insolvent:
-		return
-	match tool_item:
-		"remove":
-			run("remove", [index, tile])
-		"upgrade":
-			run("upgrade_desk", [index, tile])
-		_:
-			run("place", [index, tile, tool_item])
-
 func show_profile(id):
 	set_view("profile_id", id)
 	scroll.set_deferred("scroll_vertical", 0)
@@ -508,6 +486,7 @@ func dismiss(id):
 func upgrade_office():
 	message = Tiers.upgrade(company, sim.office)
 	if message == "":
+		Office.furnish(company, sim.office)
 		office_tab = "My office"
 		message = "Welcome to your new office."
 	refresh()

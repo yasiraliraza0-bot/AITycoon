@@ -393,12 +393,26 @@ static func construct_datacenter(c, hw, model_id):
 		return "Unknown data-center type."
 	if not available(def, c.day):
 		return "%s is not available yet." % def.label
+	var needed = locked_reason(c, hw, model_id)
+	if needed != "":
+		return needed
 	var cost = int(def.levels[0].cost)
 	if not c.finance.spend("infrastructure", cost):
 		return "Not enough cash."
 	c.data_centers.append({"id": c.next_infra_id, "model": model_id, "level": 0})
 	c.next_infra_id += 1
 	return ""
+
+# Sites are built small to big: the one before must be fully expanded.
+static func locked_reason(c, hw, model_id):
+	var need = hw.data_centers[model_id].get("requires", "")
+	if need == "":
+		return ""
+	var before = hw.data_centers[need]
+	for dc in c.data_centers:
+		if dc.model == need and int(dc.level) == before.levels.size() - 1:
+			return ""
+	return "First build a %s and expand it to level %d." % [before.label.to_lower(), before.levels.size()]
 
 static func expand_cost(hw, dc):
 	var def = hw.data_centers.get(dc.model)

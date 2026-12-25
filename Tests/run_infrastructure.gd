@@ -253,6 +253,7 @@ func _init():
 	# ------------------------------------------------------------ data centers
 	var dc_company = _company(sim, "DC")
 	check(Infrastructure.construct_datacenter(dc_company, hw, "nope") != "", "unknown data center rejected")
+	check(Infrastructure.construct_datacenter(dc_company, hw, "warehouse_dc") != "" and dc_company.data_centers.empty(), "small sites come first")
 	check(Infrastructure.construct_datacenter(dc_company, hw, "colocation_cage") == "", "construct colocation cage")
 	check(dc_company.data_centers.size() == 1 and int(dc_company.data_centers[0].id) == 1 and int(dc_company.data_centers[0].level) == 0, "data center state")
 	check(dc_company.finance.cash == 85000 and dc_company.finance.total.infrastructure == 15000, "construction cost recorded")

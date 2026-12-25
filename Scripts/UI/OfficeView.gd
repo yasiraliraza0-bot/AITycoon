@@ -11,7 +11,7 @@ func _init():
 	expand = true
 	stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	hint_tooltip = "Build and furnish rooms"
+	hint_tooltip = "Office details and upgrades"
 
 # Cut-out versions of the tier pictures, so the background shows around the building.
 static func image_path(tier):

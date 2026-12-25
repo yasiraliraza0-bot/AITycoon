@@ -10,6 +10,9 @@ const KIND_LABELS = {"raw": "Raw data", "clean": "Clean data", "compute": "Compu
 const KIND_COLORS = {"raw": Color("#f0b41e"), "clean": Color("#4cd3e8"), "compute": Color("#ff6f91"), "model": Color("#6ee7ab")}
 
 var company
+var tech
+var skills_label
+var bar
 var cfg = Pipeline.config()
 var graph
 var summary
@@ -21,13 +24,10 @@ func _ready():
 	box.set_anchors_and_margins_preset(Control.PRESET_WIDE)
 	summary = UI.label("", 16, null, true)
 	box.add_child(summary)
-	var bar = UI.hbox(box, 8)
-	for type in cfg.nodes:
-		var def = cfg.nodes[type]
-		var b = UI.button("+ %s %s" % [def.label, UI.money(def.cost)], self, "_add", [type])
-		b.hint_tooltip = "%s %s a day." % [def.note, UI.money(def.upkeep)]
-		b.add_font_override("font", UI.font(11, true))
-		bar.add_child(b)
+	skills_label = UI.label("", 12, Color("#cfc3ff"))
+	skills_label.autowrap = true
+	box.add_child(skills_label)
+	bar = UI.grid(box, 7)
 	message = UI.label("Drag from a dot on the right of a node to a matching dot on the left of another. Drag a wire off to remove it.", 12, UI.MUTED)
 	message.clip_text = true
 	box.add_child(message)
@@ -42,11 +42,30 @@ func _ready():
 	graph.minimap_enabled = false
 	graph.get_zoom_hbox().visible = false
 
-func setup(c):
+func setup(c, sim):
 	company = c
+	tech = sim.office.tech
 	rebuild()
 
+# Buy buttons; locked ones say what to research.
+func _shop():
+	for child in bar.get_children():
+		bar.remove_child(child)
+		child.queue_free()
+	for type in cfg.nodes:
+		var def = cfg.nodes[type]
+		var locked = Pipeline.locked_reason(company, tech, type)
+		var price = UI.money(def.cost) if locked == "" else "Locked, %d" % tech.techs[def.requires].release_year
+		var b = UI.button("%s%s\n%s" % ["+ " if locked == "" else "", def.label.replace(" intelligence", " AI"), price], self, "_add", [type])
+		b.disabled = locked != "" or company.insolvent
+		b.hint_tooltip = locked if locked != "" else "%s %s a day." % [def.note, UI.money(def.upkeep)]
+		b.add_font_override("font", UI.font(11, true))
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		b.clip_text = true
+		bar.add_child(b)
+
 func rebuild():
+	_shop()
 	graph.clear_connections()
 	for child in graph.get_children():
 		if child is GraphNode:
@@ -117,6 +136,12 @@ func update_numbers():
 		outputs[id].text = "Output %.1f a day" % f.out.get(id, 0.0)
 	summary.text = "AI power %d  (+%.1f a day)   Product boost %d%%   Compute %d   Upkeep %s a day" % [
 		int(company.pipeline.power), f.power, int(Pipeline.bonus(company) * 100), int(ceil(f.compute)), UI.money(Pipeline.upkeep(company))]
+	var parts = []
+	for type in cfg.nodes:
+		var def = cfg.nodes[type]
+		if def.has("domain") and company.pipeline.skills.get(def.domain, 0.0) > 0:
+			parts.append("%s %d" % [def.label, int(company.pipeline.skills[def.domain])])
+	skills_label.text = PoolStringArray(parts).join("    ") if not parts.empty() else "Research AI fields to unlock their intelligence trainers."
 
 func _done(error):
 	message.text = error if error != "" else "Done."
@@ -126,15 +151,15 @@ func _done(error):
 func _add(type):
 	if company.insolvent:
 		return
-	var column = Pipeline.ORDER.find(type)
+	var column = Pipeline.ORDER.find(cfg.nodes[type].role)
 	# A column per step, so a new chain reads left to right; repeats are nudged.
 	var at = [Vector2(20, 20), Vector2(250, 20), Vector2(250, 260), Vector2(480, 120), Vector2(710, 120)][column]
 	var same = 0
 	for n in company.pipeline.nodes:
-		if n.type == type:
+		if cfg.nodes[n.type].role == cfg.nodes[type].role:
 			same += 1
 	at += Vector2(same * 24, same * 40)
-	_done(Pipeline.add(company, type, at.x, at.y))
+	_done(Pipeline.add(company, tech, type, at.x, at.y))
 
 func _upgrade(id):
 	if not company.insolvent:

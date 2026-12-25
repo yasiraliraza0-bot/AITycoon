@@ -17,7 +17,7 @@ static func config():
 	return result
 
 static func defaults():
-	return {"nodes": [], "links": [], "next_id": 1, "power": 0.0}
+	return {"nodes": [], "links": [], "next_id": 1, "power": 0.0, "skills": {}}
 
 static func find(c, id):
 	for n in c.pipeline.nodes:
@@ -26,14 +26,37 @@ static func find(c, id):
 	return null
 
 # 0..1: how far the trained model lifts products.
-static func bonus(c):
+# A product category also counts the intelligence trained for it.
+static func bonus(c, category = ""):
+	var cfg = config()
+	var skills = c.pipeline.get("skills", {})
+	# "power" is all training; only general training helps every category.
 	var power = float(c.pipeline.power)
-	return power / (power + float(config().half_power))
+	for domain in skills:
+		power -= float(skills[domain])
+	for domain in cfg.products.get(category, []) + cfg.everywhere:
+		power += float(skills.get(domain, 0.0))
+	if category == "":
+		power = float(c.pipeline.power)
+	return max(0.0, power) / (max(0.0, power) + float(cfg.half_power))
 
-static func add(c, type, x, y):
+# Why a node cannot be bought yet, or "". Research itself is gated by year.
+static func locked_reason(c, tech, type):
+	var def = config().nodes[type]
+	if not def.has("requires"):
+		return ""
+	var needed = tech.techs[def.requires]
+	if def.requires in c.completed:
+		return ""
+	return "Research %s first (from %d)." % [needed.name, needed.release_year]
+
+static func add(c, tech, type, x, y):
 	var cfg = config()
 	if not cfg.nodes.has(type):
 		return "Unknown node."
+	var locked = locked_reason(c, tech, type)
+	if locked != "":
+		return locked
 	if c.pipeline.nodes.size() >= int(cfg.max_nodes):
 		return "The board is full."
 	if not c.finance.spend("equipment", int(cfg.nodes[type].cost)):
@@ -84,7 +107,7 @@ static func can_link(c, from, to):
 		return out == "model"
 	var b = find(c, to)
 	# Evaluators cannot feed each other: that would stack boosts and allow loops.
-	if b == null or a.type == b.type:
+	if b == null or config().nodes[a.type].role == config().nodes[b.type].role:
 		return false
 	return out in config().nodes[b.type]["in"]
 
@@ -104,7 +127,7 @@ static func unlink(c, from, to):
 # One day of flow at full compute: {out: id -> amount, compute: units needed, power: gain}.
 # A node's output is split equally between its connections.
 static func flow(c):
-	var result = {"out": {}, "compute": 0.0, "power": 0.0}
+	var result = {"out": {}, "compute": 0.0, "power": 0.0, "skills": {}}
 	if c.pipeline.nodes.empty():
 		return result
 	var cfg = config()
@@ -112,17 +135,18 @@ static func flow(c):
 	for l in c.pipeline.links:
 		fan[int(l[0])] = fan.get(int(l[0]), 0) + 1
 	var inbox = {} # id -> {kind: amount}
-	for type in ORDER:
+	var mixes = {} # id -> {domain: share of the incoming model}
+	for role in ORDER:
 		for n in c.pipeline.nodes:
-			if n.type != type:
+			if cfg.nodes[n.type].role != role:
 				continue
 			var id = int(n.id)
-			var def = cfg.nodes[type]
+			var def = cfg.nodes[n.type]
 			var amount = float(def.rate) * int(n.level)
 			var got = inbox.get(id, {})
 			for kind in def["in"]:
 				amount = min(amount, got.get(kind, 0.0))
-			if type == "trainer":
+			if role == "trainer":
 				result.compute += amount
 			result.out[id] = amount
 			if fan.get(id, 0) == 0:
@@ -132,12 +156,24 @@ static func flow(c):
 				if int(l[0]) != id:
 					continue
 				var to = int(l[1])
+				var mix = {def.domain: sent} if def.has("domain") else {}
+				if role == "evaluator":
+					var total = inbox.get(id, {}).get("model", 0.0)
+					for domain in mixes.get(id, {}):
+						mix[domain] = sent * mixes[id][domain] / max(0.001, total)
 				if to == CORE:
 					result.power += sent
+					for domain in mix:
+						result.skills[domain] = result.skills.get(domain, 0.0) + mix[domain]
 				else:
 					if not inbox.has(to):
 						inbox[to] = {}
 					inbox[to][def.out] = inbox[to].get(def.out, 0.0) + sent
+					if def.out == "model":
+						if not mixes.has(to):
+							mixes[to] = {}
+						for domain in mix:
+							mixes[to][domain] = mixes[to].get(domain, 0.0) + mix[domain]
 	return result
 
 static func upkeep(c):
@@ -156,6 +192,8 @@ static func advance_day(c, ratio):
 		return 0.0
 	var f = flow(c)
 	c.pipeline.power = float(c.pipeline.power) + f.power * ratio
+	for domain in f.skills:
+		c.pipeline.skills[domain] = float(c.pipeline.skills.get(domain, 0.0)) + f.skills[domain] * ratio
 	return f.compute * ratio
 
 # Rebuilds saved state, or returns null if it is invalid.
@@ -194,6 +232,13 @@ static func load_state(data):
 	if not typeof(power) in [TYPE_INT, TYPE_REAL] or power < 0 or power > 1000000000000:
 		return null
 	state.power = float(power)
+	var skills = data.get("skills", {})
+	if typeof(skills) != TYPE_DICTIONARY:
+		return null
+	for domain in skills:
+		if not typeof(skills[domain]) in [TYPE_INT, TYPE_REAL] or skills[domain] < 0 or skills[domain] > power + 1:
+			return null
+		state.skills[domain] = float(skills[domain])
 	return state
 
 static func _can_link_state(state, from, to, cfg):
@@ -205,4 +250,4 @@ static func _can_link_state(state, from, to, cfg):
 	var out = cfg.nodes[types[from]].out
 	if to == CORE:
 		return out == "model"
-	return types.has(to) and types[to] != types[from] and out in cfg.nodes[types[to]]["in"]
+	return types.has(to) and cfg.nodes[types[to]].role != cfg.nodes[types[from]].role and out in cfg.nodes[types[to]]["in"]

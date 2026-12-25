@@ -19,6 +19,33 @@ static func _room(cfg, type):
 		items.append("")
 	return {"type": type, "level": 1, "items": items}
 
+# Builds the rooms the tier allows and one desk per possible hire, at no extra
+# charge: the move-in price covers it. Existing rooms and items are kept.
+static func furnish(c, cfg):
+	var tier = Tiers.current(c, cfg)
+	for type in tier.allows:
+		var have = false
+		for room in c.rooms:
+			if room != null and room.type == type:
+				have = true
+		var slot = c.rooms.find(null)
+		if not have and slot >= 0 and Tiers.rooms_built(c) < int(tier.rooms):
+			c.rooms[slot] = _room(cfg, type)
+	for room in c.rooms:
+		if room == null:
+			continue
+		room.level = int(max(room.level, tier.level))
+		while room.items.size() < int(cfg.tiles_by_level[room.level - 1]):
+			room.items.append("")
+	var missing = int(tier.staff) - seats(c, cfg).size()
+	for room in c.rooms:
+		if room == null or not room.type in cfg.items.desk.rooms:
+			continue
+		for tile in room.items.size():
+			if missing > 0 and room.items[tile] == "":
+				room.items[tile] = "desk"
+				missing -= 1
+
 static func count(c, item, limit = 1000):
 	var n = 0
 	for room in c.rooms:
