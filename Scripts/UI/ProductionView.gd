@@ -27,7 +27,7 @@ func _ready():
 	skills_label = UI.label("", 12, Color("#cfc3ff"))
 	skills_label.autowrap = true
 	box.add_child(skills_label)
-	bar = UI.grid(box, 7)
+	bar = UI.grid(box, 5)
 	message = UI.label("Drag from a dot on the right of a node to a matching dot on the left of another. Drag a wire off to remove it.", 12, UI.MUTED)
 	message.clip_text = true
 	box.add_child(message)
@@ -56,7 +56,7 @@ func _shop():
 		var def = cfg.nodes[type]
 		var locked = Pipeline.locked_reason(company, tech, type)
 		var price = UI.money(def.cost) if locked == "" else "Locked, %d" % tech.techs[def.requires].release_year
-		var b = UI.button("%s%s\n%s" % ["+ " if locked == "" else "", def.label.replace(" intelligence", " AI"), price], self, "_add", [type])
+		var b = UI.button("%s%s  %s" % ["+ " if locked == "" else "", def.label.replace(" intelligence", " AI"), price], self, "_add", [type])
 		b.disabled = locked != "" or company.insolvent
 		b.hint_tooltip = locked if locked != "" else "%s %s a day." % [def.note, UI.money(def.upkeep)]
 		b.add_font_override("font", UI.font(11, true))
