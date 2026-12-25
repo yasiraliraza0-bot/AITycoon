@@ -13,7 +13,8 @@ const ModelArchitecture = preload("res://Scripts/Products/ModelArchitecture.gd")
 const STATUS = ["draft", "development", "testing", "ready", "released", "discontinued"]
 # How much of a full work day each role contributes to a development project.
 const FIT = {"developer": 1.0, "ml_engineer": 1.0, "data_scientist": 0.75,
-		"ai_researcher": 0.75, "infrastructure": 0.5}
+		"ai_researcher": 0.75, "infrastructure": 0.5,
+		"research_scientist": 0.6, "nlp_researcher": 0.8, "cv_engineer": 0.8}
 
 static func find(c, id):
 	for p in c.products:
@@ -54,7 +55,7 @@ static func compute_demand(c, sim):
 		if p.status == "development" and _working(p):
 			total += int(ceil(float(cat.compute) * ModelStudio.compute_factor(p.get("model", ModelStudio.defaults(p.category)))))
 		elif p.status == "released":
-			total += int(cat.serving_compute)
+			total += int(ceil(float(cat.serving_compute) * serving_factor(c, sim, p)))
 			if p.update != "" and _working(p):
 				total += int(ceil(cat.compute / 2.0 * ModelStudio.compute_factor(p.get("model", ModelStudio.defaults(p.category)))))
 	return total
@@ -106,20 +107,94 @@ static func create(c, sim, name, category):
 	c.next_id += 1
 	return ""
 
-static func set_model_size(c, _sim, id, value):
+# Research decides which model options can be chosen. Keeping or lowering one is always allowed.
+static func _locked(c, sim, key, value):
+	return not value in TechEffects.totals(c, sim.office)[key]
+
+static func _draft(c, id):
+	var p = find(c, id)
+	return p if p != null and p.status == "draft" else null
+
+static func set_model_quantization(c, sim, id, value):
+	var p = _draft(c, id)
+	if p == null or not ModelStudio.QUANT_COST.has(value):
+		return "Model settings can only be changed before development starts."
+	if value != "fp16" and _locked(c, sim, "quantization", value):
+		return "%s needs research first." % value.to_upper()
+	p.model.quantization = value
+	return ""
+
+static func set_model_context(c, sim, id, value):
+	var p = _draft(c, id)
+	if p == null or not int(value) in [8, 32, 128]:
+		return "Model settings can only be changed before development starts."
+	if value > 8 and value > p.model.context_k and _locked(c, sim, "context", float(value)) and _locked(c, sim, "context", int(value)):
+		return "That context length needs research first."
+	p.model.context_k = int(value)
+	return ""
+
+static func set_model_training(c, sim, id, value):
+	var p = _draft(c, id)
+	if p == null or not ModelStudio.TRAINING.has(value):
+		return "Model settings can only be changed before development starts."
+	if value != "supervised" and _locked(c, sim, "training", value):
+		return "That training method needs research first."
+	p.model.training = value
+	return ""
+
+# Data acquisition: each step buys better training data.
+static func data_price(p):
+	return 1000 * int(p.model.dataset_quality / 10)
+
+static func buy_data(c, _sim, id):
+	var p = _draft(c, id)
+	if p == null or p.model.dataset_quality >= 90:
+		return "No better data can be bought for this product."
+	if not c.finance.spend("development", data_price(p)):
+		return "Not enough cash."
+	p.model.dataset_quality = int(min(90, p.model.dataset_quality + 10))
+	return ""
+
+# Inference cost relative to a default model, after research.
+static func serving_factor(c, sim, p):
+	var model = p.get("model", ModelStudio.defaults(p.category))
+	return ModelStudio.QUANT_COST[model.quantization] * (1.0 - TechEffects.totals(c, sim.office).serving_efficiency)
+
+static func _count(graph, kind):
+	var n = 0
+	for node in graph.nodes:
+		if node.type == kind:
+			n += 1
+	return n
+
+static func locked_components(c, sim):
+	var open = TechEffects.totals(c, sim.office).components
+	var locked = []
+	for kind in ["attention", "vision_encoder", "memory", "tool_router"]:
+		if not kind in open:
+			locked.append(kind)
+	return locked
+
+static func set_model_size(c, sim, id, value):
 	var p = find(c, id)
 	if p == null:
 		return "That product no longer exists."
 	if p.status != "draft":
 		return "Model size can only be changed before development starts."
+	if value != "small" and ModelStudio.SIZES.find(value) > ModelStudio.SIZES.find(p.model.model_size) and _locked(c, sim, "sizes", value):
+		return "%s models need research first." % value.capitalize()
 	return ModelStudio.set_model_size(p.model, value)
 
-static func set_model_graph(c, _sim, id, graph):
+static func set_model_graph(c, sim, id, graph):
 	var p = find(c, id)
 	if p == null:
 		return "That product no longer exists."
 	if p.status != "draft":
 		return "The architecture network can only be edited before development starts."
+	if ModelArchitecture.validate_graph(graph):
+		for kind in locked_components(c, sim):
+			if _count(graph, kind) > _count(p.model.architecture_graph, kind):
+				return "The %s component needs research first." % ModelArchitecture.NODE_LABELS[kind]
 	return ModelStudio.set_architecture_graph(p.model, graph)
 
 static func set_model_capability(c, _sim, id, key, value):
@@ -290,7 +365,7 @@ static func _complete_cycle(c, sim, p, fx):
 	var research_fx = TechEffects.totals(c, sim.office)
 	if p.status == "development":
 		var language_bonus = research_fx.language_quality if p.category == "language" else 0.0
-		var model_bonus = ModelStudio.quality_bonus(p.get("model", ModelStudio.defaults(p.category)), p.category)
+		var model_bonus = ModelStudio.quality_bonus(p.get("model", ModelStudio.defaults(p.category)), p.category, research_fx.capability)
 		p.quality = clamp(float(cat.quality_base) + 55.0 * craft_ratio + 20.0 * language_bonus + model_bonus, 5.0, 98.0)
 		p.reliability = clamp(float(cat.reliability_base) + 0.55 * p.quality
 				+ 20.0 * min(1.0, fx.infrastructure), 5.0, 95.0)
@@ -336,7 +411,7 @@ static func advance_day(c, sim):
 		elif p.status == "released":
 			var cat = sim.products.categories[p.category]
 			used_compute += float(cat.serving_compute)
-			if c.finance.spend("product_ops", int(cat.op_cost_per_day)):
+			if c.finance.spend("product_ops", int(round(int(cat.op_cost_per_day) * serving_factor(c, sim, p)))):
 				p.opex_month += int(cat.op_cost_per_day)
 			else:
 				p.op_unpaid += 1 # unpaid bills anger customers

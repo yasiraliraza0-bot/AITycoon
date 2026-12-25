@@ -62,7 +62,7 @@ func _init():
 	# --- research prerequisites -------------------------------------------------
 	check(Products.create(c, sim, "Chatly", "language") != "", "research gate blocks products")
 	Research.start(c, sim.office, "nn_foundations")
-	for i in 95:
+	for i in 130: # research events can add delays
 		sim.advance_day(c)
 	check(sim.research_done(c), "starter research completes")
 	check(Products.create(c, sim, "Chatly", "language") == "", "create after research")

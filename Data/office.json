@@ -1,48 +1,331 @@
 {
 	"slots": 8,
 	"max_level": 3,
-	"tiles_by_level": [4, 6, 8],
+	"tiles_by_level": [
+		4,
+		6,
+		8
+	],
 	"rooms": {
-		"reception": {"label": "Reception", "cost": 3000, "rent": 8, "note": "Each level above 1 adds a job candidate."},
-		"workspace": {"label": "Main workspace", "cost": 6000, "rent": 20, "note": "Home of business and operations staff."},
-		"lab": {"label": "Research lab", "cost": 9000, "rent": 25, "note": "Home of the research department."},
-		"development": {"label": "Development room", "cost": 8000, "rent": 22, "note": "Home of the engineering department."},
-		"meeting": {"label": "Meeting room", "cost": 5000, "rent": 15, "note": "A meeting table here doubles skill growth."},
-		"server": {"label": "Server room", "cost": 10000, "rent": 18, "note": "Home of infrastructure. Holds server racks."},
-		"executive": {"label": "Executive office", "cost": 7000, "rent": 18, "note": "Raises everyone's morale by 4."}
+		"reception": {
+			"label": "Reception",
+			"cost": 3000,
+			"rent": 8,
+			"note": "Each level above 1 adds a job candidate."
+		},
+		"workspace": {
+			"label": "Main workspace",
+			"cost": 6000,
+			"rent": 20,
+			"note": "Home of business and operations staff."
+		},
+		"lab": {
+			"label": "Research lab",
+			"cost": 9000,
+			"rent": 25,
+			"note": "Home of the research department."
+		},
+		"development": {
+			"label": "Development room",
+			"cost": 8000,
+			"rent": 22,
+			"note": "Home of the engineering department."
+		},
+		"meeting": {
+			"label": "Meeting room",
+			"cost": 5000,
+			"rent": 15,
+			"note": "A meeting table here doubles skill growth."
+		},
+		"server": {
+			"label": "Server room",
+			"cost": 10000,
+			"rent": 18,
+			"note": "Home of infrastructure. Holds server racks."
+		},
+		"executive": {
+			"label": "Executive office",
+			"cost": 7000,
+			"rent": 18,
+			"note": "Raises everyone's morale by 4."
+		}
 	},
 	"items": {
-		"desk": {"label": "Desk and laptop", "cost": 900, "upkeep": 0, "seat": true, "rooms": ["reception", "workspace", "lab", "development", "server", "executive"], "note": "One employee seat."},
-		"workstation": {"label": "Desk and workstation", "cost": 2600, "upkeep": 3, "seat": true, "rooms": ["reception", "workspace", "lab", "development", "server", "executive"], "note": "One seat, +10% productivity."},
-		"coffee": {"label": "Coffee machine", "cost": 600, "upkeep": 4, "rooms": ["reception", "workspace", "meeting"], "note": "Morale +4 (up to 2 count)."},
-		"plant": {"label": "Plants", "cost": 150, "upkeep": 0, "rooms": ["reception", "workspace", "lab", "development", "meeting", "server", "executive"], "note": "Morale +1 (up to 5 count)."},
-		"whiteboard": {"label": "Whiteboard", "cost": 300, "upkeep": 0, "rooms": ["lab", "meeting"], "note": "Research +3% (up to 3 count)."},
-		"table": {"label": "Meeting table", "cost": 1500, "upkeep": 1, "rooms": ["meeting"], "note": "Doubles skill growth."},
-		"rack": {"label": "Server rack", "cost": 7000, "upkeep": 12, "rooms": ["server"], "note": "Research +8%, more with infrastructure engineers (up to 4)."}
+		"desk": {
+			"label": "Desk and laptop",
+			"cost": 900,
+			"upkeep": 0,
+			"seat": true,
+			"rooms": [
+				"reception",
+				"workspace",
+				"lab",
+				"development",
+				"server",
+				"executive"
+			],
+			"note": "One employee seat."
+		},
+		"workstation": {
+			"label": "Desk and workstation",
+			"cost": 2600,
+			"upkeep": 3,
+			"seat": true,
+			"rooms": [
+				"reception",
+				"workspace",
+				"lab",
+				"development",
+				"server",
+				"executive"
+			],
+			"note": "One seat, +10% productivity."
+		},
+		"coffee": {
+			"label": "Coffee machine",
+			"cost": 600,
+			"upkeep": 4,
+			"rooms": [
+				"reception",
+				"workspace",
+				"meeting"
+			],
+			"note": "Morale +4 (up to 2 count)."
+		},
+		"plant": {
+			"label": "Plants",
+			"cost": 150,
+			"upkeep": 0,
+			"rooms": [
+				"reception",
+				"workspace",
+				"lab",
+				"development",
+				"meeting",
+				"server",
+				"executive"
+			],
+			"note": "Morale +1 (up to 5 count)."
+		},
+		"whiteboard": {
+			"label": "Whiteboard",
+			"cost": 300,
+			"upkeep": 0,
+			"rooms": [
+				"lab",
+				"meeting"
+			],
+			"note": "Research +3% (up to 3 count)."
+		},
+		"table": {
+			"label": "Meeting table",
+			"cost": 1500,
+			"upkeep": 1,
+			"rooms": [
+				"meeting"
+			],
+			"note": "Doubles skill growth."
+		},
+		"rack": {
+			"label": "Server rack",
+			"cost": 7000,
+			"upkeep": 12,
+			"rooms": [
+				"server"
+			],
+			"note": "Research +8%, more with infrastructure engineers (up to 4)."
+		}
 	},
 	"upgrades": {
-		"internet": {"label": "Fibre internet", "cost": 4000, "upkeep": 6, "note": "Staff productivity +5%."},
-		"climate": {"label": "Climate control", "cost": 5000, "upkeep": 8, "note": "Morale +5 and half as much wear."}
+		"internet": {
+			"label": "Fibre internet",
+			"cost": 4000,
+			"upkeep": 6,
+			"note": "Staff productivity +5%."
+		},
+		"climate": {
+			"label": "Climate control",
+			"cost": 5000,
+			"upkeep": 8,
+			"note": "Morale +5 and half as much wear."
+		}
 	},
 	"repair_cost_per_point_per_room": 8,
 	"departments": {
-		"research": {"label": "Research", "room": "lab"},
-		"engineering": {"label": "Engineering", "room": "development"},
-		"infrastructure": {"label": "Infrastructure", "room": "server"},
-		"business": {"label": "Business", "room": "workspace"},
-		"operations": {"label": "Operations", "room": "workspace"}
+		"research": {
+			"label": "Research",
+			"room": "lab"
+		},
+		"engineering": {
+			"label": "Engineering",
+			"room": "development"
+		},
+		"infrastructure": {
+			"label": "Infrastructure",
+			"room": "server"
+		},
+		"business": {
+			"label": "Business",
+			"room": "workspace"
+		},
+		"operations": {
+			"label": "Operations",
+			"room": "workspace"
+		}
 	},
 	"roles": {
-		"ai_researcher": {"label": "AI researcher", "department": "research", "salary": 140, "skill": "Research", "effects": {"research": 0.35}},
-		"ml_engineer": {"label": "ML engineer", "department": "engineering", "salary": 135, "skill": "Model engineering", "effects": {"research": 0.15, "development": 0.2}},
-		"developer": {"label": "Software developer", "department": "engineering", "salary": 115, "skill": "Programming", "effects": {"development": 0.35}},
-		"data_scientist": {"label": "Data scientist", "department": "research", "salary": 125, "skill": "Data analysis", "effects": {"research": 0.25}},
-		"infrastructure": {"label": "Infrastructure engineer", "department": "infrastructure", "salary": 120, "skill": "Systems", "effects": {"infrastructure": 0.3}},
-		"marketing": {"label": "Marketing specialist", "department": "business", "salary": 90, "skill": "Marketing", "effects": {"awareness": 1.0}},
-		"sales": {"label": "Sales specialist", "department": "business", "salary": 95, "skill": "Sales", "effects": {"sales": 0.35}},
-		"finance": {"label": "Finance specialist", "department": "operations", "salary": 100, "skill": "Accounting", "effects": {"savings": 0.1}},
-		"admin": {"label": "Administrator", "department": "operations", "salary": 75, "skill": "Organisation", "effects": {"support": 6.0}}
+		"ai_researcher": {
+			"label": "AI researcher",
+			"department": "research",
+			"salary": 140,
+			"skill": "Research",
+			"effects": {
+				"research": 0.35
+			}
+		},
+		"ml_engineer": {
+			"label": "ML engineer",
+			"department": "engineering",
+			"salary": 135,
+			"skill": "Model engineering",
+			"effects": {
+				"research": 0.15,
+				"development": 0.2
+			}
+		},
+		"developer": {
+			"label": "Software developer",
+			"department": "engineering",
+			"salary": 115,
+			"skill": "Programming",
+			"effects": {
+				"development": 0.35
+			}
+		},
+		"data_scientist": {
+			"label": "Data scientist",
+			"department": "research",
+			"salary": 125,
+			"skill": "Data analysis",
+			"effects": {
+				"research": 0.25
+			}
+		},
+		"infrastructure": {
+			"label": "Infrastructure engineer",
+			"department": "infrastructure",
+			"salary": 120,
+			"skill": "Systems",
+			"effects": {
+				"infrastructure": 0.3
+			}
+		},
+		"marketing": {
+			"label": "Marketing specialist",
+			"department": "business",
+			"salary": 90,
+			"skill": "Marketing",
+			"effects": {
+				"awareness": 1.0
+			}
+		},
+		"sales": {
+			"label": "Sales specialist",
+			"department": "business",
+			"salary": 95,
+			"skill": "Sales",
+			"effects": {
+				"sales": 0.35
+			}
+		},
+		"finance": {
+			"label": "Finance specialist",
+			"department": "operations",
+			"salary": 100,
+			"skill": "Accounting",
+			"effects": {
+				"savings": 0.1
+			}
+		},
+		"admin": {
+			"label": "Administrator",
+			"department": "operations",
+			"salary": 75,
+			"skill": "Organisation",
+			"effects": {
+				"support": 6.0
+			}
+		},
+		"research_scientist": {
+			"label": "Research scientist",
+			"department": "research",
+			"salary": 165,
+			"skill": "Research",
+			"effects": {
+				"research": 0.3
+			}
+		},
+		"nlp_researcher": {
+			"label": "NLP researcher",
+			"department": "research",
+			"salary": 150,
+			"skill": "Language models",
+			"effects": {
+				"research": 0.3
+			}
+		},
+		"cv_engineer": {
+			"label": "Computer vision engineer",
+			"department": "research",
+			"salary": 145,
+			"skill": "Vision systems",
+			"effects": {
+				"research": 0.3
+			}
+		}
 	},
-	"first_names": ["Amara", "Bilal", "Chen", "Dana", "Elif", "Farid", "Grace", "Hana", "Ivan", "Jonas", "Kiran", "Lucia", "Mateo", "Nadia", "Omar", "Priya", "Rosa", "Sana", "Tomas", "Yuki"],
-	"last_names": ["Adler", "Baig", "Costa", "Dahl", "Eze", "Fischer", "Gupta", "Haddad", "Ito", "Khan", "Lopez", "Moreau", "Novak", "Okafor", "Park", "Qureshi", "Rossi", "Silva", "Tanaka", "Weber"]
+	"first_names": [
+		"Amara",
+		"Bilal",
+		"Chen",
+		"Dana",
+		"Elif",
+		"Farid",
+		"Grace",
+		"Hana",
+		"Ivan",
+		"Jonas",
+		"Kiran",
+		"Lucia",
+		"Mateo",
+		"Nadia",
+		"Omar",
+		"Priya",
+		"Rosa",
+		"Sana",
+		"Tomas",
+		"Yuki"
+	],
+	"last_names": [
+		"Adler",
+		"Baig",
+		"Costa",
+		"Dahl",
+		"Eze",
+		"Fischer",
+		"Gupta",
+		"Haddad",
+		"Ito",
+		"Khan",
+		"Lopez",
+		"Moreau",
+		"Novak",
+		"Okafor",
+		"Park",
+		"Qureshi",
+		"Rossi",
+		"Silva",
+		"Tanaka",
+		"Weber"
+	]
 }

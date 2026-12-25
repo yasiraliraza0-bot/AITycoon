@@ -39,7 +39,7 @@ func _researcher(c, id):
 func _init():
 	var sim = Simulation.new()
 	var cfg = sim.office
-	check(cfg.tech.errors.empty() and cfg.tech.branches.size() == 9 and cfg.tech.order.size() >= 40, "data loads")
+	check(cfg.tech.errors.empty() and cfg.tech.branches.size() == 10 and cfg.tech.order.size() >= 40, "data loads")
 	var per = {}
 	for id in cfg.tech.order:
 		var t = cfg.tech.techs[id]

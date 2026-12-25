@@ -8,7 +8,14 @@ const TechEffects = preload("res://Scripts/Research/TechEffects.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 
-const ROLE_WEIGHT = {"ai_researcher": 1.0, "data_scientist": 0.8, "ml_engineer": 0.7}
+const ROLE_WEIGHT = {"ai_researcher": 1.0, "research_scientist": 1.0, "nlp_researcher": 0.9, "cv_engineer": 0.9,
+	"ml_engineer": 0.8, "data_scientist": 0.8, "infrastructure": 0.6}
+# Branches each specialist is strong in. Others are generalists.
+const SPECIALTY = {"research_scientist": ["adv", "nn", "safe"], "nlp_researcher": ["nlp", "tf", "gen"],
+	"cv_engineer": ["cv", "rob"], "ml_engineer": ["ml", "nn"], "data_scientist": ["ml", "safe"], "infrastructure": ["infra"]}
+const FUNDING = {50: 0.6, 100: 1.0, 150: 1.2} # percent of normal spend -> speed
+const EVENTS_PATH = "res://Data/research_events.json"
+const EVENT_EVERY = 45 # worked days
 const TEAM_WEIGHTS = [1.0, 0.8, 0.65, 0.5, 0.4, 0.3, 0.2]
 const EXTRA_MEMBERS = 2
 const MAX_SPEED = 2.0
@@ -28,6 +35,19 @@ static func status(c, cfg, id):
 	if Calendar.date_of(c.day).year < cfg.tech.techs[id].release_year:
 		return "waiting"
 	return "available"
+
+static func specialty(role, category):
+	if not SPECIALTY.has(role):
+		return 1.0
+	return 1.25 if category in SPECIALTY[role] else 0.85
+
+static func events():
+	var file = File.new()
+	if file.open(EVENTS_PATH, File.READ) != OK:
+		return []
+	var data = parse_json(file.get_as_text())
+	file.close()
+	return data.events if typeof(data) == TYPE_DICTIONARY else []
 
 static func researchers(c):
 	var list = []
@@ -84,13 +104,19 @@ static func usage(c, cfg):
 	var seats = Staff.seating(c, cfg)
 	for id in c.projects:
 		var project = c.projects[id]
-		if not project.active:
+		if not project.active or project.delay > 0:
 			continue
 		var required = int(cfg.tech.techs[id].required_researchers)
 		if working_members(c, cfg, id, seats) < required:
 			continue
 		total += need(c, cfg, id)
 	return total
+
+# Data, experiment and equipment spending for this much work.
+static func day_cost(c, cfg, id, work, sim = null):
+	var t = cfg.tech.techs[id]
+	var events_factor = sim.news.research_multiplier(c.day) if sim != null else 1.0
+	return int(ceil(float(t.research_cost) * work / float(t.research_duration) * c.projects[id].funding / 100.0 * (1.0 - c.discounts.get(id, 0.0)) * events_factor - 0.0001))
 
 # Predict today's research spending using the same speed calculation as the daily tick.
 static func estimated_daily_cost(c, cfg, sim):
@@ -104,8 +130,7 @@ static func estimated_daily_cost(c, cfg, sim):
 		var t = cfg.tech.techs[id]
 		var work = min(speed(c, cfg, id, true, sim), float(t.research_duration) - float(c.projects[id].progress))
 		if work > 0.0:
-			var event_multiplier = sim.news.research_multiplier(c.day) if sim != null else 1.0
-			total += int(ceil(float(t.research_cost) * work / float(t.research_duration) * (1.5 if c.projects[id].boost else 1.0) * event_multiplier))
+			total += day_cost(c, cfg, id, work, sim)
 	return total
 
 static func cloud_limit(c, cfg, sim = null):
@@ -133,11 +158,12 @@ static func speed(c, cfg, id, cloud_on = true, sim = null):
 	var t = cfg.tech.techs[id]
 	var p = c.projects[id]
 	var seats = Staff.seating(c, cfg)
-	if working_members(c, cfg, id, seats) < t.required_researchers:
+	if working_members(c, cfg, id, seats) < t.required_researchers or p.delay > 0:
 		return 0.0
 	var powers = []
 	for member in p.team:
-		powers.append(power(c, cfg, Staff.find(c.employees, member), seats))
+		var person = Staff.find(c.employees, member)
+		powers.append(power(c, cfg, person, seats) * specialty(person.role, t.category))
 	powers.sort()
 	powers.invert()
 	var team = 0.0
@@ -155,8 +181,7 @@ static func speed(c, cfg, id, cloud_on = true, sim = null):
 		value *= min(1.0, available / used)
 	if average_skill(c, p.team) < 30 + t.difficulty * 7:
 		value *= 0.7 # hard problem, inexperienced team
-	if p.boost:
-		value *= 1.2
+	value *= FUNDING[int(p.funding)]
 	return min(value, MAX_SPEED)
 
 static func start(c, cfg, id):
@@ -164,10 +189,17 @@ static func start(c, cfg, id):
 		return "That research cannot start yet."
 	var team = []
 	var seats = Staff.seating(c, cfg)
-	for e in researchers(c):
+	var people = researchers(c)
+	# Specialists first.
+	var ordered = []
+	for wanted in [1.25, 1.0, 0.85]:
+		for e in people:
+			if specialty(e.role, cfg.tech.techs[id].category) == wanted:
+				ordered.append(e)
+	for e in ordered:
 		if team.size() < cfg.tech.techs[id].required_researchers and project_of(c, e.id) == "" and power(c, cfg, e, seats) > 0:
 			team.append(e.id)
-	c.projects[id] = {"progress": 0.0, "paid": 0, "active": true, "boost": false, "rolled": false, "team": team}
+	c.projects[id] = {"progress": 0.0, "paid": 0, "active": true, "funding": 100, "days": 0, "delay": 0, "rolled": false, "team": team}
 	_log(c, "Started " + cfg.tech.techs[id].name)
 	return ""
 
@@ -214,10 +246,10 @@ static func unassign(c, _cfg, id, member):
 		c.projects[id].team.erase(member)
 	return ""
 
-static func boost(c, _cfg, id):
-	if not c.projects.has(id):
-		return "No such project."
-	c.projects[id].boost = not c.projects[id].boost
+static func fund(c, _cfg, id, level):
+	if not c.projects.has(id) or not FUNDING.has(int(level)):
+		return "Choose a valid funding level."
+	c.projects[id].funding = int(level)
 	return ""
 
 static func rent_cloud(c, cfg, change, sim = null):
@@ -235,7 +267,7 @@ static func rent_cloud(c, cfg, change, sim = null):
 static func chance(c, cfg, id):
 	var p = c.projects[id]
 	var value = 0.05 + (average_skill(c, p.team) - 50) / 400.0 + 0.01 * cfg.tech.techs[id].difficulty
-	return clamp(value + (0.08 if p.boost else 0.0), 0.0, 0.3)
+	return clamp(value + {50: -0.03, 100: 0.0, 150: 0.08}[int(p.funding)], 0.0, 0.3)
 
 # One roll per project at half way. Seeded, so reloading cannot change it.
 static func _breakthrough(c, cfg, id):
@@ -260,7 +292,55 @@ static func _log(c, text):
 	if c.research_log.size() > 100:
 		c.research_log.pop_front()
 
+# One seeded roll per 45 worked days. Skilled teams meet more good luck.
+static func _event(c, cfg, id):
+	var p = c.projects[id]
+	var t = cfg.tech.techs[id]
+	var rng = RandomNumberGenerator.new()
+	rng.seed = hash("%s|%s|%s|%d" % [c.name, c.founder, id, p.days])
+	if rng.randf() > 0.55:
+		return
+	var skill = clamp(average_skill(c, p.team), 25.0, 95.0)
+	var good = rng.randf() < skill / (skill + 50.0)
+	var pool = []
+	for event in events():
+		if event.good == good:
+			pool.append(event)
+	if not pool.empty():
+		apply_event(c, cfg, id, pool[rng.randi() % pool.size()], rng.randi())
+
+static func apply_event(c, cfg, id, event, pick = 0):
+	var p = c.projects[id]
+	var t = cfg.tech.techs[id]
+	var detail = ""
+	if event.has("progress"):
+		p.progress = clamp(p.progress + event.progress * t.research_duration, 0.0, t.research_duration - 0.5)
+	if event.has("delay"):
+		p.delay = int(event.delay)
+	if event.has("repair"):
+		var bill = int(t.research_cost * event.repair)
+		if c.finance.spend("research", bill):
+			detail = ", repaired for $%d" % bill
+		else:
+			p.delay = 15
+			detail = ", no cash to repair: 15 days lost"
+	if event.has("skill") and not p.team.empty():
+		var e = Staff.find(c.employees, p.team[pick % p.team.size()])
+		e.skill = int(min(95, e.skill + event.skill))
+	if event.has("reputation"):
+		c.reputation = int(max(0, c.reputation + event.reputation))
+	if event.has("discount"):
+		for other in cfg.tech.order:
+			if id in cfg.tech.techs[other].prerequisites and not other in c.completed and not c.projects.has(other):
+				c.discounts[other] = event.discount
+				detail = ": " + cfg.tech.techs[other].name
+				break
+	_log(c, "%s (%s)%s" % [event.text, t.name, detail])
+
 static func advance_day(c, cfg, sim = null):
+	for id in c.projects:
+		if c.projects[id].active and c.projects[id].delay > 0:
+			c.projects[id].delay -= 1
 	# Backward compatibility for old saves and systems that still toggle the
 	# original founder-only starter research fields.
 	if c.research_active and c.projects.empty() and not ("nn_foundations" in c.completed):
@@ -294,12 +374,14 @@ static func advance_day(c, cfg, sim = null):
 		var work = min(speeds[id], t.research_duration - p.progress)
 		if work <= 0:
 			continue
-		var event_multiplier = sim.news.research_multiplier(c.day) if sim != null else 1.0
-		var cost = int(ceil(t.research_cost * work / t.research_duration * (1.5 if p.boost else 1.0) * event_multiplier))
+		var cost = day_cost(c, cfg, id, work, sim)
 		if not c.finance.spend("research", cost):
 			continue # waits without creating debt
 		used_compute += need(c, cfg, id)
 		p.paid += cost
+		p.days += 1
+		if p.days % EVENT_EVERY == 0:
+			_event(c, cfg, id)
 		p.progress += work
 		for member in p.team:
 			var e = Staff.find(c.employees, member)

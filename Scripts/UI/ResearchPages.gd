@@ -92,6 +92,21 @@ static func _effects(t):
 				list.append("Compute capacity +%d" % value)
 			"cloud_limit":
 				list.append("Cloud limit +%d" % value)
+			"components":
+				list.append("Model editor component: " + PoolStringArray(value).join(", ").replace("_", " "))
+			"sizes":
+				list.append("Model size: " + PoolStringArray(value).join(", "))
+			"quantization":
+				list.append("Serving precision: " + PoolStringArray(value).join(", ").to_upper())
+			"context":
+				list.append("Context window up to %dK" % int(value[0]))
+			"training":
+				list.append("Training method: " + PoolStringArray(value).join(", "))
+			"capability":
+				for skill in value:
+					list.append("Models gain +%d %s" % [value[skill], skill.replace("_", " ")])
+			"serving_efficiency":
+				list.append("Serving compute and running cost -%d%%" % int(round(value * 100)))
 			_:
 				list.append(EFFECT_TEXT[key] % int(round(value * 100)))
 	return PoolStringArray(list).join(". ") + "."
@@ -131,21 +146,28 @@ static func _detail(root, game, id):
 	elif speed <= 0:
 		text += "Stalled: the team cannot work (check desks)."
 	else:
-		var cost = int(ceil(t.research_cost * speed / t.research_duration * (1.5 if p.boost else 1.0)))
+		var cost = int(ceil(t.research_cost * speed / t.research_duration * p.funding / 100.0))
 		text += "Speed %d%%, about %d days left, %s a day. Breakthrough chance %s." % [int(100 * speed), int(ceil((t.research_duration - p.progress) / speed)), UI.money(cost), "used" if p.rolled else "%d%%" % int(100 * Research.chance(c, cfg, id))]
 		if c.finance.cash < cost:
 			text += " Waiting for cash."
+	text += " About %s a month for data, experiments and equipment. Salaries and cloud are billed separately." % UI.money(Research.day_cost(c, cfg, id, max(speed, 0.0), game.sim) * 30)
+	if p.delay > 0:
+		text += " Delayed for %d more days." % p.delay
 	v.add_child(UI.note(text))
 	var h = UI.hbox(v)
 	h.add_child(_command("Pause", game, "pause", [id]) if p.active else _command("Resume", game, "resume", [id]))
-	h.add_child(_command("Stop extra funding" if p.boost else "Extra funding (+50% cost)", game, "boost", [id]))
+	for level in [50, 100, 150]:
+		var b = _command("Budget %d%%" % level, game, "fund", [id, level])
+		b.toggle_mode = true
+		b.pressed = int(p.funding) == level
+		h.add_child(b)
 	h.add_child(UI.button("Confirm cancel" if game.confirm_cancel == id else "Cancel project", game, "cancel_research", [id]))
 	if p.active:
 		var grid = UI.grid(v, 3)
 		var seats = Staff.seating(c, cfg)
 		for e in Research.researchers(c):
 			var on = e.id in p.team
-			var label = "%s (%d%%)%s" % [e.name, int(100 * Research.power(c, cfg, e, seats)), " · busy" if not on and Research.project_of(c, e.id) != "" else ""]
+			var label = "%s%s (%d%%)%s" % [e.name, " ★" if Research.specialty(e.role, t.category) > 1.0 else "", int(100 * Research.power(c, cfg, e, seats)), " · busy" if not on and Research.project_of(c, e.id) != "" else ""]
 			var b = _command(label, game, "unassign" if on else "assign", [id, e.id])
 			b.toggle_mode = true
 			b.pressed = on

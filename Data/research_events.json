@@ -1,0 +1,9 @@
+{"events": [
+{"id": "insight", "good": true, "text": "Unexpected result: a shortcut saves work", "progress": 0.08},
+{"id": "discovery", "good": true, "text": "An employee makes a discovery and grows more skilled", "skill": 3, "reputation": 1},
+{"id": "opportunity", "good": true, "text": "New opportunity: a follow-up technology becomes 20% cheaper", "discount": 0.2},
+{"id": "failed", "good": false, "text": "A failed experiment sets the work back", "progress": -0.08},
+{"id": "delay", "good": false, "text": "Delay: the team must redo its evaluation", "delay": 10},
+{"id": "equipment", "good": false, "text": "Equipment failure", "repair": 0.05},
+{"id": "competitor", "good": false, "text": "A competitor announces similar work first", "reputation": -2}
+]}

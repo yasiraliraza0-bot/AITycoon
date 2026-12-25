@@ -47,6 +47,8 @@ func _init():
 	var sim = Simulation.new()
 	var company = sim.new_company("Model Test", "Founder", "normal")
 	company.completed.append("nn_foundations")
+	company.day = 200 # coding products need an industry date
+	company.completed += ["tf_attention", "cv_convnet", "nlp_rag", "ai_agents"] # editor components need research
 	check(Products.create(company, sim, "Code Model", "coding") == "", "model product can be created")
 	var product = company.products[0]
 	check(ModelStudio.validate(product.model), "new product receives model configuration")

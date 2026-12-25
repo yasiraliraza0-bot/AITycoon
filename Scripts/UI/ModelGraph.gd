@@ -261,3 +261,14 @@ func _update_status():
 		return
 	var report = Architecture.metrics(graph)
 	status_label.text = "Connected network" if report.connected else "Connect every block from Input through to Output."
+
+# Components the company has not researched cannot be added.
+func lock(kinds):
+	for i in type_picker.get_item_count():
+		if type_picker.get_item_metadata(i) in kinds:
+			type_picker.set_item_disabled(i, true)
+			type_picker.set_item_text(i, type_picker.get_item_text(i) + " (research)")
+	for i in type_picker.get_item_count():
+		if not type_picker.is_item_disabled(i):
+			type_picker.select(i)
+			break
