@@ -1,0 +1,227 @@
+{
+	"max_nodes": 40,
+	"max_level": 5,
+	"resale": 0.3,
+	"half_power": 5000,
+	"nodes": {
+		"source": {
+			"label": "Data source",
+			"cost": 2000,
+			"upkeep": 20,
+			"rate": 10,
+			"in": [],
+			"out": "raw",
+			"note": "Collects raw data.",
+			"role": "source"
+		},
+		"cleaner": {
+			"label": "Data cleaner",
+			"cost": 3000,
+			"upkeep": 25,
+			"rate": 8,
+			"in": [
+				"raw"
+			],
+			"out": "clean",
+			"note": "Turns raw data into training data.",
+			"role": "cleaner"
+		},
+		"gpu": {
+			"label": "Compute feed",
+			"cost": 6000,
+			"upkeep": 30,
+			"rate": 6,
+			"in": [],
+			"out": "compute",
+			"note": "Draws on your company compute.",
+			"role": "gpu"
+		},
+		"trainer": {
+			"label": "General trainer",
+			"cost": 8000,
+			"upkeep": 40,
+			"rate": 8,
+			"in": [
+				"clean",
+				"compute"
+			],
+			"out": "model",
+			"note": "Needs clean data and compute.",
+			"role": "trainer"
+		},
+		"evaluator": {
+			"label": "Evaluator",
+			"cost": 5000,
+			"upkeep": 30,
+			"rate": 10,
+			"in": [
+				"model"
+			],
+			"out": "model",
+			"boost": 1.25,
+			"note": "Makes training 25% more effective.",
+			"role": "evaluator"
+		},
+		"trainer_text": {
+			"label": "Text intelligence",
+			"cost": 8000,
+			"upkeep": 40,
+			"rate": 8,
+			"in": [
+				"clean",
+				"compute"
+			],
+			"out": "model",
+			"role": "trainer",
+			"domain": "text",
+			"requires": "nlp_text",
+			"note": "Boosts Language AI products."
+		},
+		"trainer_voice": {
+			"label": "Voice intelligence",
+			"cost": 9000,
+			"upkeep": 45,
+			"rate": 8,
+			"in": [
+				"clean",
+				"compute"
+			],
+			"out": "model",
+			"role": "trainer",
+			"domain": "voice",
+			"requires": "nn_recurrent",
+			"note": "Boosts Voice AI products."
+		},
+		"trainer_vision": {
+			"label": "Vision intelligence",
+			"cost": 9000,
+			"upkeep": 45,
+			"rate": 8,
+			"in": [
+				"clean",
+				"compute"
+			],
+			"out": "model",
+			"role": "trainer",
+			"domain": "vision",
+			"requires": "cv_convnet",
+			"note": "Boosts image and video products."
+		},
+		"trainer_robotics": {
+			"label": "Robotics intelligence",
+			"cost": 20000,
+			"upkeep": 100,
+			"rate": 8,
+			"in": [
+				"clean",
+				"compute"
+			],
+			"out": "model",
+			"role": "trainer",
+			"domain": "robotics",
+			"requires": "rob_learning",
+			"note": "Boosts Enterprise AI products."
+		},
+		"trainer_image": {
+			"label": "Image intelligence",
+			"cost": 30000,
+			"upkeep": 150,
+			"rate": 8,
+			"in": [
+				"clean",
+				"compute"
+			],
+			"out": "model",
+			"role": "trainer",
+			"domain": "image",
+			"requires": "gen_image",
+			"note": "Boosts image products."
+		},
+		"trainer_coding": {
+			"label": "Coding intelligence",
+			"cost": 40000,
+			"upkeep": 200,
+			"rate": 8,
+			"in": [
+				"clean",
+				"compute"
+			],
+			"out": "model",
+			"role": "trainer",
+			"domain": "coding",
+			"requires": "gen_code",
+			"note": "Boosts Coding AI products."
+		},
+		"trainer_video": {
+			"label": "Video intelligence",
+			"cost": 60000,
+			"upkeep": 300,
+			"rate": 8,
+			"in": [
+				"clean",
+				"compute"
+			],
+			"out": "model",
+			"role": "trainer",
+			"domain": "video",
+			"requires": "cv_multimodal",
+			"note": "Boosts video products."
+		},
+		"trainer_reasoning": {
+			"label": "Reasoning intelligence",
+			"cost": 100000,
+			"upkeep": 500,
+			"rate": 8,
+			"in": [
+				"clean",
+				"compute"
+			],
+			"out": "model",
+			"role": "trainer",
+			"domain": "reasoning",
+			"requires": "reason_models",
+			"note": "Boosts every product."
+		},
+		"trainer_agents": {
+			"label": "Agents intelligence",
+			"cost": 100000,
+			"upkeep": 500,
+			"rate": 8,
+			"in": [
+				"clean",
+				"compute"
+			],
+			"out": "model",
+			"role": "trainer",
+			"domain": "agents",
+			"requires": "ai_agents",
+			"note": "Boosts Enterprise AI products."
+		}
+	},
+	"products": {
+		"language": [
+			"text"
+		],
+		"voice": [
+			"voice"
+		],
+		"coding": [
+			"coding"
+		],
+		"image": [
+			"image",
+			"vision"
+		],
+		"video": [
+			"video",
+			"vision"
+		],
+		"enterprise": [
+			"agents",
+			"robotics"
+		]
+	},
+	"everywhere": [
+		"reasoning"
+	]
+}

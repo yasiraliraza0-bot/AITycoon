@@ -15,6 +15,8 @@ const Research = preload("res://Scripts/Research/Research.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const IconButton = preload("res://Scripts/UI/IconButton.gd")
 const OfficeView = preload("res://Scripts/UI/OfficeView.gd")
+const ProductionView = preload("res://Scripts/UI/ProductionView.gd")
+const DataCenterView = preload("res://Scripts/UI/DataCenterView.gd")
 const PAGES = ["Dashboard", "Office", "Research", "Products", "Market", "News", "Employees", "Finance", "Marketing", "Infrastructure"]
 const SPEEDS = [0, 1, 2, 5]
 const SPEED_ICONS = ["pause", "play", "fast", "faster"]
@@ -55,7 +57,6 @@ var tech_id = "ml_stats"
 var confirm_cancel = ""
 const CONFIRM_COMMANDS = ["decommission_server", "cloud_cancel_contract"]
 var slot = 1
-var tool_item = "desk"
 var profile_id = -1
 var confirm_fire = -1
 var message = ""
@@ -69,12 +70,16 @@ var content
 var panel
 var page_title
 var office_view
+var dc_view
+var production_view
+var production_button
+var dc_button
+var company_label
 var customers_label
 var research_label
 var background
 var top_bar
 var theme_popup
-var company_label
 
 func _ready():
 	company = GameManager.company
@@ -82,6 +87,7 @@ func _ready():
 	if company == null:
 		GameManager.go_to("MainMenu")
 		return
+	Office.furnish(company, sim.office)
 	theme = UI.theme()
 	add_child(clock)
 	clock.connect("day_elapsed", self, "_on_day")
@@ -110,10 +116,48 @@ func _build_background():
 func _build_office():
 	office_view = OfficeView.new()
 	_place(office_view, [0, 0, 1, 1], [SIDE_WIDTH + 8, TOP_HEIGHT + 34, -12, -12])
-	office_view.connect("clicked", self, "open_build")
+	office_view.connect("clicked", self, "show_page", ["Office"])
 	company_label = UI.label(company.name, 20, null, true)
 	company_label.clip_text = true
 	_place(company_label, [0, 0, 0, 0], [SIDE_WIDTH + 12, TOP_HEIGHT + 10, SIDE_WIDTH + 412, TOP_HEIGHT + 38])
+
+	dc_view = DataCenterView.new()
+	_place(dc_view, [0, 0, 1, 1], [SIDE_WIDTH + 8, TOP_HEIGHT + 34, -12, -12])
+	dc_view.connect("manage", self, "open_datacenters")
+	dc_view.visible = false
+
+	production_view = ProductionView.new()
+	_place(production_view, [0, 0, 1, 1], [SIDE_WIDTH + 8, TOP_HEIGHT + 8, -12, -12])
+	production_view.connect("changed", self, "refresh")
+	production_view.visible = false
+
+func toggle_production():
+	var on = not production_view.visible or panel.visible
+	close_page()
+	_show_site(false)
+	if on:
+		production_view.setup(company, sim)
+		office_view.visible = false
+		company_label.visible = false
+	production_view.visible = on
+	production_button.pressed = on
+
+func toggle_datacenters():
+	var on = not dc_view.visible or panel.visible
+	close_page()
+	_show_site(on)
+
+func _show_site(on):
+	production_view.visible = false
+	production_button.pressed = false
+	dc_view.visible = on
+	office_view.visible = not on
+	company_label.visible = not on
+	dc_button.pressed = on
+
+func open_datacenters():
+	infra_tab = "Data centers"
+	show_page("Infrastructure")
 
 func _build_panel():
 	panel = PanelContainer.new()
@@ -186,7 +230,7 @@ func _build_top_bar():
 
 func _tool(row, icon_name, tip, method, args = []):
 	var b = IconButton.new()
-	b.setup(icon_name, UI.color("ACCENT"), 44, tip)
+	b.setup(icon_name, UI.color("ACCENT"), 40, tip)
 	b.connect("pressed", self, method, args)
 	row.add_child(b)
 	return b
@@ -203,12 +247,15 @@ func _build_toolbar():
 	_place(dock, [0, 0, 0, 1], [6, TOP_HEIGHT + 8, SIDE_WIDTH - 6, -8])
 	var row = VBoxContainer.new()
 	row.alignment = BoxContainer.ALIGN_CENTER
-	row.add_constant_override("separation", 5)
+	row.add_constant_override("separation", 4)
 	_place(row, [0, 0, 0, 1], [12, TOP_HEIGHT + 10, SIDE_WIDTH - 12, -10])
-	_tool(row, "build", "Build and furnish rooms", "open_build")
 	for entry in TOOLS:
 		nav[entry[0]] = _tool(row, entry[1], entry[0], "_on_nav", [entry[0]])
 		nav[entry[0]].toggle_mode = true
+	production_button = _tool(row, "production", "Production: train your AI", "toggle_production")
+	production_button.toggle_mode = true
+	dc_button = _tool(row, "datacenter", "Data centers", "toggle_datacenters")
+	dc_button.toggle_mode = true
 	_tool(row, "save", "Save game", "_on_save")
 	_tool(row, "menu", "Save and return to the main menu", "_on_menu")
 
@@ -222,10 +269,6 @@ func close_page():
 	panel.visible = false
 	for key in nav:
 		nav[key].pressed = false
-
-func open_build():
-	office_tab = "Floor"
-	show_page("Office")
 
 func show_page(n):
 	page = n
@@ -301,6 +344,9 @@ func _update_hud():
 	nav["Marketing"].badge = _pr_waiting()
 	nav["Products"].badge = _launch_waiting()
 	office_view.setup(company, sim.office)
+	dc_view.setup(company, sim.hardware)
+	if production_view.visible:
+		production_view.update_numbers()
 
 func _pr_waiting():
 	for event in company.marketing.pr_events:
@@ -502,23 +548,6 @@ func show_product(id):
 	refresh()
 	scroll.set_deferred("scroll_vertical", 0)
 
-func set_tool(key):
-	set_view("tool_item", key)
-
-func select_room(index):
-	set_view("slot", index)
-
-func click_tile(index, tile):
-	if company.insolvent:
-		return
-	match tool_item:
-		"remove":
-			run("remove", [index, tile])
-		"upgrade":
-			run("upgrade_desk", [index, tile])
-		_:
-			run("place", [index, tile, tool_item])
-
 func show_profile(id):
 	set_view("profile_id", id)
 	scroll.set_deferred("scroll_vertical", 0)
@@ -534,6 +563,7 @@ func dismiss(id):
 func upgrade_office():
 	message = Tiers.upgrade(company, sim.office)
 	if message == "":
+		Office.furnish(company, sim.office)
 		office_tab = "My office"
 		message = "Welcome to your new office."
 	refresh()

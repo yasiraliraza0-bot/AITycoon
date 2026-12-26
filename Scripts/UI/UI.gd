@@ -118,6 +118,10 @@ static func box(color_value, border = null, padding = 14, radius = 10, shadow = 
 	if border != null:
 		s.border_color = border
 		s.set_border_width_all(1)
+	if shadow > 0:
+		s.shadow_color = Color(0.05, 0.02, 0.18, 0.35)
+		s.shadow_size = shadow
+		s.shadow_offset = Vector2(0, shadow / 2)
 	s.content_margin_left = padding
 	s.content_margin_right = padding
 	s.content_margin_top = padding * 0.5

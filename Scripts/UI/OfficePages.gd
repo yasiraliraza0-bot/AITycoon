@@ -4,10 +4,9 @@ const UI = preload("res://Scripts/UI/UI.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Tiers = preload("res://Scripts/Office/Tiers.gd")
-const FloorView = preload("res://Scripts/UI/FloorView.gd")
 
 static func build(root, game):
-	UI.tabs(root, game, "office_tab", ["My office", "Next tier", "Floor", "Overview", "Upgrades"])
+	UI.tabs(root, game, "office_tab", ["My office", "Next tier", "Overview", "Upgrades"])
 	var c = game.company
 	var cfg = game.sim.office
 	match game.office_tab:
@@ -32,8 +31,6 @@ static func build(root, game):
 			for room in c.rooms:
 				if room != null:
 					UI.line(rooms, "%s, level %d" % [cfg.rooms[room.type].label, room.level], cfg.rooms[room.type].note)
-		"Floor":
-			_floor(root, game, c, cfg)
 		"Upgrades":
 			for key in cfg.upgrades:
 				var u = cfg.upgrades[key]
@@ -41,42 +38,6 @@ static func build(root, game):
 				v.add_child(UI.note("%s Upkeep %s a day." % [u.note, UI.money(u.upkeep)]))
 				var owned = key in c.upgrades
 				v.add_child(UI.command("Installed" if owned else "Install for " + UI.money(u.cost), game, "buy_upgrade", [key], owned))
-
-static func _floor(root, game, c, cfg):
-	var view = FloorView.new()
-	root.add_child(view)
-	view.setup(c, cfg, game.slot)
-	view.connect("room_clicked", game, "select_room")
-	view.connect("tile_clicked", game, "click_tile")
-	var room = c.rooms[game.slot]
-	if room == null:
-		var v = UI.card(root, "Build a room in the selected space")
-		var tier = Tiers.current(c, cfg)
-		v.add_child(UI.note("%d of %d room spaces used in the %s." % [Tiers.rooms_built(c), tier.rooms, tier.name]))
-		var grid = UI.grid(v, 2)
-		for type in cfg.rooms:
-			var r = cfg.rooms[type]
-			var b = UI.command("%s, %s (+%s rent)" % [r.label, UI.money(r.cost), UI.money(r.rent)], game, "build", [game.slot, type])
-			b.hint_tooltip = r.note
-			if not type in tier.allows or Tiers.rooms_built(c) >= int(tier.rooms):
-				b.disabled = true
-				b.hint_tooltip = "Needs a bigger office."
-			grid.add_child(b)
-		return
-	var v = UI.card(root, cfg.rooms[room.type].label + ": choose a tool, then click a tile")
-	var grid = UI.grid(v, 3)
-	for key in cfg.items:
-		var item = cfg.items[key]
-		if room.type in item.rooms:
-			var b = UI.toggle("%s %s" % [item.label, UI.money(item.cost)], game, "set_tool", [key], game.tool_item == key)
-			b.hint_tooltip = "%s Upkeep %s a day." % [item.note, UI.money(item.upkeep)]
-			grid.add_child(b)
-	grid.add_child(UI.toggle("Upgrade a desk", game, "set_tool", ["upgrade"], game.tool_item == "upgrade"))
-	grid.add_child(UI.toggle("Remove (no refund)", game, "set_tool", ["remove"], game.tool_item == "remove"))
-	if cfg.items.has(game.tool_item):
-		v.add_child(UI.note(cfg.items[game.tool_item].note))
-	if room.level < int(Tiers.current(c, cfg).level):
-		v.add_child(UI.command("Expand to level %d for %s (more tiles, more rent)" % [room.level + 1, UI.money(Office.expand_cost(c, cfg, game.slot))], game, "expand", [game.slot]))
 
 static func _tier(root, game, c, cfg, index):
 	var t = cfg.tiers[index]
@@ -98,14 +59,14 @@ static func _tier(root, game, c, cfg, index):
 		v.add_child(UI.button("Zoom in", game, "zoom_office", [texture]))
 	var info = UI.card(root, "What this office gives")
 	UI.line(info, "Hired employees", "%d of %d" % [Tiers.hired(c), t.staff] if owned else "up to %d" % t.staff)
-	UI.line(info, "Desks placed (workspace)", str(Office.seats(c, cfg).size()) if owned else "up to %d room spaces, level %d" % [t.rooms, t.level])
+	UI.line(info, "Desks", str(Office.seats(c, cfg).size()) if owned else "up to %d room spaces, level %d" % [t.rooms, t.level])
 	UI.line(info, "Rent and upkeep, before room and difficulty changes", "+%s and +%s a day" % [UI.money(t.rent), UI.money(t.upkeep)])
 	UI.line(info, "Staff productivity", "+%d%%" % t.bonus)
 	var names = []
 	for type in t.allows:
 		names.append(cfg.rooms[type].label)
 	info.add_child(UI.note("Rooms: " + PoolStringArray(names).join(", ") + "."))
-	info.add_child(UI.note("The picture shows the tier. Your own rooms and desks are on the Floor tab."))
+	info.add_child(UI.note("Rooms and desks are included when you move in."))
 	if not owned:
 		var up = UI.card(root, "Move here for " + UI.money(t.cost))
 		var needs = Tiers.missing(c, cfg)

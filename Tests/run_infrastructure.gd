@@ -152,7 +152,7 @@ func _init():
 	# Running costs: upkeep, electricity, cooling.
 	var oc = Infrastructure.operating_costs(c, hw, 0.0)
 	var kwh = 283.0 * 24.0 / 1000.0
-	var electricity = kwh * 0.13
+	var electricity = kwh * 0.107
 	check(_near(oc.server_upkeep, 1.49, 0.0001) and _near(oc.rack_upkeep, 0.40, 0.0001), "upkeep from server, parts and rack")
 	check(_near(oc.electricity, electricity, 0.0001) and _near(oc.cooling, electricity * 0.1, 0.0001), "electricity and cooling from PUE")
 	check(_near(oc.maintenance, 1.89, 0.0001) and _near(oc.utilities, electricity * 1.1, 0.0001) and _near(oc.cloud, 0.0, 0.0001), "operating cost groups")
@@ -163,7 +163,7 @@ func _init():
 	var cash = c.finance.cash
 	var maintenance_ledger = c.finance.total.maintenance
 	sim.advance_day(c)
-	check(cash - c.finance.cash == 100 + 60 + 25 + 2 + 1, "daily payment covers infrastructure costs")
+	check(cash - c.finance.cash == 140 + 60 + 25 + 2 + 1, "daily payment covers infrastructure costs")
 	check(c.finance.total.maintenance == maintenance_ledger + 2 and c.finance.total.utilities == 1, "infrastructure costs recorded in ledger")
 	check(_near(c.servers[0].condition, 99.97, 0.0001), "hosted server wears with use")
 	check(Infrastructure.repair_cost(c, hw, 1) == 1, "repair cost scales with damage")
@@ -223,23 +223,23 @@ func _init():
 	cloud.extra_compute_demand = 20.0
 	s = Infrastructure.summary(cloud, hw, sim.compute_demand(cloud))
 	check(_near(s.total_capacity, 49.8, 0.001) and _near(s.served, 20.0) and _near(s.coverage, 1.0), "on-demand adds capacity")
-	check(_near(s.payg_used_units, 10.0 / 0.995, 0.001) and int(s.payg_cost) == 9, "on-demand billed only for shortfall")
-	check(sim.daily_costs(cloud).cloud == 9, "on-demand cost reaches daily costs")
+	check(_near(s.payg_used_units, 10.0 / 0.995, 0.001) and int(s.payg_cost) == 18, "on-demand billed only for shortfall")
+	check(sim.daily_costs(cloud).cloud == 18, "on-demand cost reaches daily costs")
 	cash = cloud.finance.cash
 	sim.advance_day(cloud)
-	check(cash - cloud.finance.cash == 185 + 9 and cloud.finance.total.cloud == 9, "on-demand charged daily to cloud ledger")
+	check(cash - cloud.finance.cash == 225 + 18 and cloud.finance.total.cloud == 18, "on-demand charged daily to cloud ledger")
 	check(Infrastructure.cloud_buy_contract(cloud, hw, "contract_20_2014") == "" and cloud.cloud_contracts == ["contract_20_2014"], "subscribe to contract")
 	check(Infrastructure.cloud_buy_contract(cloud, hw, "contract_20_2014") != "", "cannot duplicate contract")
 	check(Infrastructure.cloud_buy_contract(cloud, hw, "contract_150_2017") != "" and cloud.cloud_contracts.size() == 1, "future contract locked")
 	cloud.extra_compute_demand = 50.0
 	s = Infrastructure.summary(cloud, hw, 50.0)
-	check(_near(s.contract_capacity, 19.9, 0.001) and _near(s.payg_used_units, 20.1 / 0.995, 0.001) and int(s.payg_cost) == 18, "hybrid cloud uses contract before on-demand")
-	check(sim.daily_costs(cloud).cloud == 15 + 18, "hybrid cloud daily cost")
+	check(_near(s.contract_capacity, 19.9, 0.001) and _near(s.payg_used_units, 20.1 / 0.995, 0.001) and int(s.payg_cost) == 36, "hybrid cloud uses contract before on-demand")
+	check(sim.daily_costs(cloud).cloud == 30 + 36, "hybrid cloud daily cost")
 	check(Infrastructure.cloud_cancel_contract(cloud, hw, "contract_20_2014") == "" and cloud.cloud_contracts.empty(), "cancel contract")
 	check(Infrastructure.cloud_cancel_contract(cloud, hw, "contract_20_2014") != "", "cannot cancel missing contract")
 	s = Infrastructure.summary(cloud, hw, 50.0)
-	check(_near(s.coverage, 49.8 / 50.0, 0.001) and _near(s.payg_used_units, 40.0, 0.001) and int(s.payg_cost) == 36, "capacity shortfall visible in coverage")
-	check(sim.daily_costs(cloud).cloud == 36, "on-demand cost caps at limit")
+	check(_near(s.coverage, 49.8 / 50.0, 0.001) and _near(s.payg_used_units, 40.0, 0.001) and int(s.payg_cost) == 72, "capacity shortfall visible in coverage")
+	check(sim.daily_costs(cloud).cloud == 72, "on-demand cost caps at limit")
 	check(Infrastructure.set_cloud_payg(cloud, hw, 0) == "" and sim.daily_costs(cloud).cloud == 0 and _near(Infrastructure.summary(cloud, hw, 50.0).coverage, 0.2, 0.001), "clearing on-demand limit")
 
 	var max_contracts = _company(sim, "Contracts")
@@ -248,34 +248,35 @@ func _init():
 	for id in contract_ids:
 		check(Infrastructure.cloud_buy_contract(max_contracts, hw, id) == "", "unlocked contract " + id)
 	check(Infrastructure.cloud_buy_contract(max_contracts, hw, "contract_2000_2023") != "" and max_contracts.cloud_contracts.size() == 4, "contract limit enforced")
-	check(sim.daily_costs(max_contracts).cloud == 15 + 40 + 75 + 200, "contract daily costs sum")
-	check(Infrastructure.cloud_cancel_contract(max_contracts, hw, "contract_60_2014") == "" and sim.daily_costs(max_contracts).cloud == 15 + 75 + 200, "cancelled contract removed from costs")
+	check(sim.daily_costs(max_contracts).cloud == 30 + 80 + 75 + 200, "contract daily costs sum")
+	check(Infrastructure.cloud_cancel_contract(max_contracts, hw, "contract_60_2014") == "" and sim.daily_costs(max_contracts).cloud == 30 + 75 + 200, "cancelled contract removed from costs")
 
 	# ------------------------------------------------------------ data centers
 	var dc_company = _company(sim, "DC")
 	check(Infrastructure.construct_datacenter(dc_company, hw, "nope") != "", "unknown data center rejected")
+	check(Infrastructure.construct_datacenter(dc_company, hw, "warehouse_dc") != "" and dc_company.data_centers.empty(), "small sites come first")
 	check(Infrastructure.construct_datacenter(dc_company, hw, "colocation_cage") == "", "construct colocation cage")
 	check(dc_company.data_centers.size() == 1 and int(dc_company.data_centers[0].id) == 1 and int(dc_company.data_centers[0].level) == 0, "data center state")
-	check(dc_company.finance.cash == 75000 and dc_company.finance.total.infrastructure == 25000, "construction cost recorded")
+	check(dc_company.finance.cash == 85000 and dc_company.finance.total.infrastructure == 15000, "construction cost recorded")
 	var site = Infrastructure.site_info(dc_company, hw, 1)
 	check(site != null and int(site.racks) == 4 and _near(site.power_w, 5000.0) and _near(site.electricity_rate, 0.11) and _near(site.pue, 1.4), "level 0 site stats")
 	for i in 5:
 		check(Infrastructure.buy_rack(dc_company, hw, "rack_24u_2014") == "", "buy data-center rack %d" % (i + 1))
-	check(dc_company.finance.cash == 71500, "racks paid")
+	check(dc_company.finance.cash == 81500, "racks paid")
 	for id in [2, 3, 4, 5]:
 		check(Infrastructure.move_rack(dc_company, hw, id, 1) == "", "rack %d placed in cage" % id)
 	check(Infrastructure.move_rack(dc_company, hw, 6, 1) != "" and int(Infrastructure.find_rack(dc_company, 6).location) == 0, "rack limit enforced at level 0")
-	check(sim.daily_costs(dc_company).maintenance == 20 and sim.daily_costs(dc_company).utilities == 1, "data-center upkeep and utilities billed")
-	check(Infrastructure.expand_cost(hw, dc_company.data_centers[0]) == 18000, "expansion price")
+	check(sim.daily_costs(dc_company).maintenance == 152 and sim.daily_costs(dc_company).utilities == 1, "data-center upkeep and utilities billed")
+	check(Infrastructure.expand_cost(hw, dc_company.data_centers[0]) == 15000, "expansion price")
 	check(Infrastructure.expand_datacenter(dc_company, hw, 1) == "", "expand data center")
-	check(dc_company.finance.cash == 53500 and int(dc_company.data_centers[0].level) == 1, "expansion cost recorded")
+	check(dc_company.finance.cash == 66500 and int(dc_company.data_centers[0].level) == 1, "expansion cost recorded")
 	site = Infrastructure.site_info(dc_company, hw, 1)
 	check(int(site.racks) == 8 and _near(site.power_w, 10000.0), "expanded site stats")
 	check(Infrastructure.move_rack(dc_company, hw, 6, 1) == "", "expanded rack limit")
-	check(sim.daily_costs(dc_company).maintenance == 32, "expanded upkeep billed")
+	check(sim.daily_costs(dc_company).maintenance == 302, "expanded upkeep billed")
 	check(Infrastructure.expand_datacenter(dc_company, hw, 1) == "" and int(dc_company.data_centers[0].level) == 2, "second expansion")
-	check(dc_company.finance.cash == 18500 and int(Infrastructure.site_info(dc_company, hw, 1).racks) == 14, "second expansion stats")
-	check(Infrastructure.expand_datacenter(dc_company, hw, 1) != "" and int(dc_company.data_centers[0].level) == 2 and dc_company.finance.cash == 18500, "maximum data-center level enforced")
+	check(dc_company.finance.cash == 41500 and int(Infrastructure.site_info(dc_company, hw, 1).racks) == 14, "second expansion stats")
+	check(Infrastructure.expand_datacenter(dc_company, hw, 1) != "" and int(dc_company.data_centers[0].level) == 2 and dc_company.finance.cash == 41500, "maximum data-center level enforced")
 	check(Infrastructure.expand_datacenter(dc_company, hw, 99) != "", "unknown data center expansion rejected")
 
 	# ------------------------------------------------------------ decommissioning returns parts

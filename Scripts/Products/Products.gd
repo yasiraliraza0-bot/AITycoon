@@ -6,6 +6,7 @@ const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
+const Pipeline = preload("res://Scripts/Production/Pipeline.gd")
 const TechEffects = preload("res://Scripts/Research/TechEffects.gd")
 const ModelStudio = preload("res://Scripts/Products/ModelStudio.gd")
 const ModelArchitecture = preload("res://Scripts/Products/ModelArchitecture.gd")
@@ -366,7 +367,8 @@ static func _complete_cycle(c, sim, p, fx):
 	if p.status == "development":
 		var language_bonus = research_fx.language_quality if p.category == "language" else 0.0
 		var model_bonus = ModelStudio.quality_bonus(p.get("model", ModelStudio.defaults(p.category)), p.category, research_fx.capability)
-		p.quality = clamp(float(cat.quality_base) + 55.0 * craft_ratio + 20.0 * language_bonus + model_bonus, 5.0, 98.0)
+		p.quality = clamp(float(cat.quality_base) + 55.0 * craft_ratio + 20.0 * language_bonus + model_bonus
+				+ 20.0 * Pipeline.bonus(c, p.category), 5.0, 98.0)
 		p.reliability = clamp(float(cat.reliability_base) + 0.55 * p.quality
 				+ 20.0 * min(1.0, fx.infrastructure), 5.0, 95.0)
 		p.status = "testing"
@@ -442,6 +444,7 @@ static func monthly(c, sim):
 		growth *= (c.marketing.reputation.customer_trust + c.marketing.reputation.public_perception) / 100.0
 		growth *= clamp(1.6 - price_rel, 0.2, 1.6)
 		growth *= p.satisfaction / 75.0
+		growth *= 1.0 + 2.0 * Pipeline.bonus(c, p.category) # a stronger model wins more users
 		var churn = p.customers * clamp(float(cat.churn_base)
 				+ max(0.0, 75.0 - p.satisfaction) * 0.004, 0.02, 0.5)
 		p.customers = int(max(0, p.customers + int(round(growth)) - int(round(churn))))

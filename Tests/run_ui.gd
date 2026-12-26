@@ -5,7 +5,7 @@ const UI = preload("res://Scripts/UI/UI.gd")
 # Run with a temporary HOME: godot --no-window -s Tests/run_ui.gd
 
 const VIEWS = [["Dashboard", "", ""], ["Office", "office_tab", "My office"], ["Office", "office_tab", "Next tier"],
-	["Office", "office_tab", "Floor"], ["Office", "office_tab", "Overview"], ["Office", "office_tab", "Upgrades"],
+	["Office", "office_tab", "Overview"], ["Office", "office_tab", "Upgrades"],
 	["Research", "", ""], ["Products", "product_tab", "Portfolio"], ["Products", "product_tab", "Develop"],
 	["Market", "", ""], ["News", "", ""], ["Employees", "staff_tab", "Directory"], ["Employees", "staff_tab", "Recruit"],
 	["Employees", "staff_tab", "Departments"], ["Finance", "", ""], ["Marketing", "", ""],

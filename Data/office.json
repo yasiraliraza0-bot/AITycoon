@@ -53,7 +53,7 @@
 	"items": {
 		"desk": {
 			"label": "Desk and laptop",
-			"cost": 900,
+			"cost": 1500,
 			"upkeep": 0,
 			"seat": true,
 			"rooms": [
@@ -68,7 +68,7 @@
 		},
 		"workstation": {
 			"label": "Desk and workstation",
-			"cost": 2600,
+			"cost": 3500,
 			"upkeep": 3,
 			"seat": true,
 			"rooms": [
@@ -177,7 +177,7 @@
 		"ai_researcher": {
 			"label": "AI researcher",
 			"department": "research",
-			"salary": 140,
+			"salary": 270,
 			"skill": "Research",
 			"effects": {
 				"research": 0.35
@@ -186,7 +186,7 @@
 		"ml_engineer": {
 			"label": "ML engineer",
 			"department": "engineering",
-			"salary": 135,
+			"salary": 330,
 			"skill": "Model engineering",
 			"effects": {
 				"research": 0.15,
@@ -196,7 +196,7 @@
 		"developer": {
 			"label": "Software developer",
 			"department": "engineering",
-			"salary": 115,
+			"salary": 265,
 			"skill": "Programming",
 			"effects": {
 				"development": 0.35
@@ -205,7 +205,7 @@
 		"data_scientist": {
 			"label": "Data scientist",
 			"department": "research",
-			"salary": 125,
+			"salary": 290,
 			"skill": "Data analysis",
 			"effects": {
 				"research": 0.25
@@ -223,7 +223,7 @@
 		"marketing": {
 			"label": "Marketing specialist",
 			"department": "business",
-			"salary": 90,
+			"salary": 180,
 			"skill": "Marketing",
 			"effects": {
 				"awareness": 1.0
@@ -232,7 +232,7 @@
 		"sales": {
 			"label": "Sales specialist",
 			"department": "business",
-			"salary": 95,
+			"salary": 190,
 			"skill": "Sales",
 			"effects": {
 				"sales": 0.35
@@ -241,7 +241,7 @@
 		"finance": {
 			"label": "Finance specialist",
 			"department": "operations",
-			"salary": 100,
+			"salary": 200,
 			"skill": "Accounting",
 			"effects": {
 				"savings": 0.1
@@ -250,7 +250,7 @@
 		"admin": {
 			"label": "Administrator",
 			"department": "operations",
-			"salary": 75,
+			"salary": 100,
 			"skill": "Organisation",
 			"effects": {
 				"support": 6.0
@@ -259,7 +259,7 @@
 		"research_scientist": {
 			"label": "Research scientist",
 			"department": "research",
-			"salary": 165,
+			"salary": 360,
 			"skill": "Research",
 			"effects": {
 				"research": 0.3
@@ -268,7 +268,7 @@
 		"nlp_researcher": {
 			"label": "NLP researcher",
 			"department": "research",
-			"salary": 150,
+			"salary": 330,
 			"skill": "Language models",
 			"effects": {
 				"research": 0.3
@@ -277,7 +277,7 @@
 		"cv_engineer": {
 			"label": "Computer vision engineer",
 			"department": "research",
-			"salary": 145,
+			"salary": 320,
 			"skill": "Vision systems",
 			"effects": {
 				"research": 0.3

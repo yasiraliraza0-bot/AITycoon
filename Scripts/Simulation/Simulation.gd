@@ -5,6 +5,7 @@ const Company = preload("res://Scripts/Companies/Company.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
+const Pipeline = preload("res://Scripts/Production/Pipeline.gd")
 const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const News = preload("res://Scripts/Simulation/News.gd")
@@ -91,6 +92,7 @@ func compute_demand(c):
 	if c.research_active and c.projects.empty() and not ("nn_foundations" in c.completed):
 		demand += 10.0 # legacy founder-only starter research compute
 	demand += float(Products.compute_demand(c, self))
+	demand += Pipeline.flow(c).compute
 	return max(0.0, demand)
 
 # Developers and sales staff raise what consulting earns, and the market
@@ -168,7 +170,8 @@ func advance_day(c):
 			c.cloud = 0
 		var research_used = Research.advance_day(c, office, self)
 		var products_used = Products.advance_day(c, self)
-		var actual_demand = max(0.0, float(c.extra_compute_demand) + float(research_used) + float(products_used))
+		var pipeline_used = Pipeline.advance_day(c, compute_capacity_ratio(c))
+		var actual_demand = max(0.0, float(c.extra_compute_demand) + float(research_used) + float(products_used) + pipeline_used)
 		if payg_reserved:
 			var actual_cloud = int(round(float(Infrastructure.summary(c, hardware, actual_demand).payg_cost) * (1.0 - cloud_discount)))
 			if reserved_cloud > actual_cloud:

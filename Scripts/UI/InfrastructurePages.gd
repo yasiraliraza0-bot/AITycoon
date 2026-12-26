@@ -301,7 +301,10 @@ static func _datacenters(root, game, c, hw):
 			var cost = "build %s" % UI.money(int(lvl.cost)) if i == 0 else "expand %s" % UI.money(int(lvl.cost))
 			card.add_child(UI.label("Level %d: %d racks, %d W, %s, upkeep %s a day" % [i + 1, int(lvl.racks), int(lvl.power_w), cost, UI.money(int(round(float(lvl.upkeep))))], 0, UI.color("MUTED")))
 		UI.line(card, "Electricity", "$%.2f per kWh, PUE %.2f" % [float(def.electricity_rate), float(def.pue)])
-		card.add_child(UI.command("Construct for %s" % UI.money(int(def.levels[0].cost)), game, "construct_datacenter", [model_id]))
+		var locked = Infrastructure.locked_reason(c, hw, model_id)
+		if locked != "":
+			card.add_child(UI.note(locked))
+		card.add_child(UI.command("Construct for %s" % UI.money(int(def.levels[0].cost)), game, "construct_datacenter", [model_id], locked != ""))
 
 static func _picture(card, game, def, level):
 	var path = "res://Assets/DataCenters/%s.webp" % def.images[level]

@@ -48,14 +48,14 @@ func _init():
 	Staff.hire(c, cfg, c.candidates[0].id)
 	c.completed = ["nn_foundations"]
 	var cash = c.finance.cash
-	c.finance.cash = 7999
-	check(Tiers.upgrade(c, cfg) != "" and c.finance.cash == 7999, "cannot afford")
+	c.finance.cash = 29999
+	check(Tiers.upgrade(c, cfg) != "" and c.finance.cash == 29999, "cannot afford")
 	c.finance.cash = cash
 	var rent = sim.daily_costs(c).rent
 	var p = Staff.productivity(c, cfg, Staff.staff(c)[0], Staff.seating(c, cfg))
 	check(Tiers.upgrade(c, cfg) == "" and c.tier == 2, "upgrade")
-	check(c.finance.cash == cash - 8000, "cost deducted")
-	check(sim.daily_costs(c).rent == rent + 20 and sim.daily_costs(c).maintenance == 3, "running costs rise")
+	check(c.finance.cash == cash - 30000, "cost deducted")
+	check(sim.daily_costs(c).rent == rent + 130 and sim.daily_costs(c).maintenance == 18, "running costs rise")
 	check(Staff.productivity(c, cfg, Staff.staff(c)[0], Staff.seating(c, cfg)) > p, "productivity bonus")
 	check(Tiers.hired(c) == 2 and c.completed == ["nn_foundations"] and Office.seats(c, cfg).size() == 2, "nothing lost")
 	check(Office.build(c, cfg, 2, "meeting") == "" and Office.build(c, cfg, 3, "meeting") != "", "room limit")
