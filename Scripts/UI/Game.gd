@@ -421,6 +421,9 @@ func research(command, args):
 	confirm_cancel = ""
 	refresh()
 
+func rename_research(id, input):
+	research("rename", [id, input.text])
+
 func select_tech(id):
 	set_view("tech_id", id)
 

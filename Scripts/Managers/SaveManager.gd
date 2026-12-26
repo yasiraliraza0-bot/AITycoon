@@ -490,6 +490,8 @@ func _read_research(c, d, cfg):
 		if not _is_count(funding) or not Research.FUNDING.has(int(funding)) \
 				or not _is_count(p.get("days", 0)) or not _is_count(p.get("delay", 0)):
 			return "invalid research funding or timing"
+		if typeof(p.get("name", "")) != TYPE_STRING or p.get("name", "").length() > 40:
+			return "invalid research project name"
 		var team = []
 		for member in p.team:
 			if not _is_count(member) or Staff.find(c.employees, int(member)) == null:
@@ -502,7 +504,7 @@ func _read_research(c, d, cfg):
 			assigned[int(member)] = true
 			team.append(int(member))
 		c.projects[id] = {"progress": float(p.progress), "paid": int(p.paid),
-			"active": p.active, "funding": int(funding), "days": int(p.get("days", 0)), "delay": int(p.get("delay", 0)), "rolled": p.rolled, "team": team}
+			"active": p.active, "funding": int(funding), "days": int(p.get("days", 0)), "delay": int(p.get("delay", 0)), "name": p.get("name", ""), "rolled": p.rolled, "team": team}
 	if d.breakthroughs.size() > 1000 or d.research_log.size() > 100:
 		return "research history exceeds safe limits"
 	for b in d.breakthroughs:
@@ -542,7 +544,7 @@ func _migrate_research(c, d, cfg):
 		c.completed.append("nn_foundations")
 	elif progress > 0.0 or active:
 		c.projects["nn_foundations"] = {"progress": min(progress, float(technology.research_duration)),
-			"paid": int(progress * 150.0), "active": active, "funding": 100, "days": 0, "delay": 0,
+			"paid": int(progress * 150.0), "active": active, "funding": 100, "days": 0, "delay": 0, "name": "",
 			"rolled": false, "team": [0] if active else []}
 	return ""
 

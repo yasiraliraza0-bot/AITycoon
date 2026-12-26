@@ -199,8 +199,21 @@ static func start(c, cfg, id):
 	for e in ordered:
 		if team.size() < cfg.tech.techs[id].required_researchers and project_of(c, e.id) == "" and power(c, cfg, e, seats) > 0:
 			team.append(e.id)
-	c.projects[id] = {"progress": 0.0, "paid": 0, "active": true, "funding": 100, "days": 0, "delay": 0, "rolled": false, "team": team}
+	c.projects[id] = {"progress": 0.0, "paid": 0, "active": true, "funding": 100, "days": 0, "delay": 0, "name": "", "rolled": false, "team": team}
 	_log(c, "Started " + cfg.tech.techs[id].name)
+	return ""
+
+static func project_name(c, cfg, id):
+	var custom = str(c.projects[id].get("name", "")) if c.projects.has(id) else ""
+	return custom if custom != "" else cfg.tech.techs[id].name
+
+static func rename(c, _cfg, id, text):
+	if not c.projects.has(id):
+		return "No such project."
+	var clean = str(text).strip_edges()
+	if clean.length() > 40:
+		return "Use at most 40 characters."
+	c.projects[id]["name"] = clean # empty restores the technology's name
 	return ""
 
 static func pause(c, _cfg, id):
