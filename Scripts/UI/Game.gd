@@ -14,18 +14,24 @@ const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
 const Research = preload("res://Scripts/Research/Research.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const IconButton = preload("res://Scripts/UI/IconButton.gd")
+const DockButton = preload("res://Scripts/UI/DockButton.gd")
+const TabButton = preload("res://Scripts/UI/TabButton.gd")
+const Vignette = preload("res://Scripts/UI/Vignette.gd")
 const OfficeView = preload("res://Scripts/UI/OfficeView.gd")
 const ProductionView = preload("res://Scripts/UI/ProductionView.gd")
 const DataCenterView = preload("res://Scripts/UI/DataCenterView.gd")
 const PAGES = ["Dashboard", "Office", "Research", "Products", "Market", "News", "Employees", "Finance", "Marketing", "Infrastructure"]
 const SPEEDS = [0, 1, 2, 5]
 const SPEED_ICONS = ["pause", "play", "fast", "faster"]
-const TOOLS = [["Research", "flask"], ["News", "news"], ["Products", "product"],
-	["Office", "office"], ["Employees", "people"], ["Finance", "finance"],
-	["Dashboard", "dashboard"], ["Marketing", "marketing"], ["Market", "market"],
-	["Infrastructure", "servers"]]
-const TOP_HEIGHT = 54
-const SIDE_WIDTH = 68 # left toolbar
+# Dock groups: id, icon, caption, pages shown as tabs, tooltip.
+const GROUPS = [
+	["office", "office", "Office", ["Office", "Employees", "Dashboard"], "Office, staff and overview"],
+	["research", "flask", "Research", ["Research", "News"], "Research and industry news"],
+	["studio", "production", "Studio", ["Products"], "Model studio: train your AI and build products"],
+	["infra", "servers", "Servers", ["Infrastructure"], "Data centers and hardware"],
+	["business", "finance", "Business", ["Finance", "Marketing", "Market"], "Money, marketing and market"]]
+const TOP_HEIGHT = 68
+const SIDE_WIDTH = 96
 const PRODUCT_COMMANDS = ["create", "set_budget", "start_development", "launch",
 	"start_update", "fix_reliability", "assign_dev", "unassign_dev", "set_model_capability", "set_model_size", "set_model_graph",
 	"set_model_quantization", "set_model_context", "set_model_training", "buy_data"]
@@ -80,6 +86,11 @@ var research_label
 var background
 var top_bar
 var theme_popup
+var group_buttons = []
+var view_tabs = {}
+var tier_label
+var tree_view = {} # research tree pan and zoom, kept across page rebuilds
+var inspector_scroll = 0
 
 func _ready():
 	company = GameManager.company
@@ -114,21 +125,22 @@ func _build_background():
 	background = UI.add_background(self)
 
 func _build_office():
+	_place(Vignette.new(), [0, 0, 1, 1], [0, 0, 0, 0])
 	office_view = OfficeView.new()
-	_place(office_view, [0, 0, 1, 1], [SIDE_WIDTH + 8, TOP_HEIGHT + 34, -12, -12])
+	_place(office_view, [0, 0, 1, 1], [SIDE_WIDTH + 8, TOP_HEIGHT + 10, -8, -8])
 	office_view.connect("clicked", self, "show_page", ["Office"])
-	company_label = UI.label(company.name, 20, null, true)
-	company_label.clip_text = true
-	_place(company_label, [0, 0, 0, 0], [SIDE_WIDTH + 12, TOP_HEIGHT + 10, SIDE_WIDTH + 412, TOP_HEIGHT + 38])
 
 	dc_view = DataCenterView.new()
-	_place(dc_view, [0, 0, 1, 1], [SIDE_WIDTH + 8, TOP_HEIGHT + 34, -12, -12])
+	_place(dc_view, [0, 0, 1, 1], [SIDE_WIDTH + 8, TOP_HEIGHT + 10, -8, -8])
 	dc_view.connect("manage", self, "open_datacenters")
+	dc_view.connect("build", self, "build_first_site")
 	dc_view.visible = false
 
 	production_view = ProductionView.new()
-	_place(production_view, [0, 0, 1, 1], [SIDE_WIDTH + 8, TOP_HEIGHT + 8, -12, -12])
+	production_view.rect_clip_content = true
+	_place(production_view, [0, 0, 1, 1], [SIDE_WIDTH + 8, TOP_HEIGHT + 10, -10, -10])
 	production_view.connect("changed", self, "refresh")
+	production_view.connect("products", self, "show_page", ["Products"])
 	production_view.visible = false
 
 func toggle_production():
@@ -138,9 +150,8 @@ func toggle_production():
 	if on:
 		production_view.setup(company, sim)
 		office_view.visible = false
-		company_label.visible = false
 	production_view.visible = on
-	production_button.pressed = on
+	_sync_dock()
 
 func toggle_datacenters():
 	var on = not dc_view.visible or panel.visible
@@ -149,11 +160,51 @@ func toggle_datacenters():
 
 func _show_site(on):
 	production_view.visible = false
-	production_button.pressed = false
 	dc_view.visible = on
 	office_view.visible = not on
-	company_label.visible = not on
-	dc_button.pressed = on
+	_sync_dock()
+
+func build_first_site(model_id):
+	run("construct_datacenter", [model_id])
+	_show_status(message, UI.color("TEXT"))
+
+func _group_of(page_name):
+	for i in GROUPS.size():
+		if page_name in GROUPS[i][3]:
+			return i
+	return 0
+
+func _sync_dock():
+	var active = 0
+	if panel.visible:
+		active = _group_of(page)
+	elif production_view.visible:
+		active = 2
+	elif dc_view.visible:
+		active = 3
+	for i in group_buttons.size():
+		group_buttons[i].pressed = i == active
+		group_buttons[i].apply_theme()
+
+func _on_group(index):
+	match GROUPS[index][0]:
+		"studio":
+			toggle_production()
+		"infra":
+			toggle_datacenters()
+		"office":
+			# First click goes home; a click while home opens the office page.
+			if not panel.visible and office_view.visible:
+				show_page("Office")
+			else:
+				close_page()
+				_show_site(false)
+		_:
+			if panel.visible and _group_of(page) == index:
+				close_page()
+			else:
+				show_page(GROUPS[index][3][0])
+	_sync_dock()
 
 func open_datacenters():
 	infra_tab = "Data centers"
@@ -161,14 +212,31 @@ func open_datacenters():
 
 func _build_panel():
 	panel = PanelContainer.new()
-	_place(panel, [0, 0, 1, 1], [SIDE_WIDTH + 8, TOP_HEIGHT + 8, -12, -12])
-	var box = UI.vbox(panel, 8)
-	var head = UI.hbox(box, 8)
-	page_title = UI.label("", 22, null, true)
-	page_title.size_flags_horizontal = SIZE_EXPAND_FILL
+	UI.skin(panel, "panel")
+	_place(panel, [0, 0, 1, 1], [SIDE_WIDTH + 8, TOP_HEIGHT + 10, -10, -10])
+	var box = UI.vbox(panel, 10)
+	var head = UI.hbox(box, 4)
+	page_title = UI.ink(UI.label("", 22, null, true), "HEADING")
+	page_title.rect_min_size.x = 130
 	head.add_child(page_title)
+	for group in GROUPS:
+		for n in group[3]:
+			var tab = TabButton.new()
+			tab.setup(n)
+			tab.connect("pressed", self, "show_page", [n])
+			head.add_child(tab)
+			nav[n] = tab
+		if group[0] in ["studio", "infra"]:
+			var view = TabButton.new()
+			view.setup("Production board" if group[0] == "studio" else "Data center view")
+			view.connect("pressed", self, "toggle_production" if group[0] == "studio" else "toggle_datacenters")
+			head.add_child(view)
+			view_tabs[group[0]] = view
+	var spacer = Control.new()
+	spacer.size_flags_horizontal = SIZE_EXPAND_FILL
+	head.add_child(spacer)
 	var close = IconButton.new()
-	close.setup("close", UI.color("ACCENT"), 32, "Back to the office (Esc)")
+	close.setup("close", null, 34, "Back to the office (Esc)")
 	close.connect("pressed", self, "close_page")
 	head.add_child(close)
 	scroll = ScrollContainer.new()
@@ -176,50 +244,77 @@ func _build_panel():
 	scroll.scroll_horizontal_enabled = false
 	box.add_child(scroll)
 
-func _stat(row, icon_name, caption, target):
-	var chip = PanelContainer.new()
-	chip.size_flags_horizontal = SIZE_EXPAND_FILL
-	chip.add_stylebox_override("panel", UI.box(UI.color("PANEL_LIGHT"), null, 12, 12, 3))
-	row.add_child(chip)
-	var holder = UI.hbox(chip, 10)
+# A borderless counter: icon, number and what it counts.
+func _counter(row, icon_name, caption, target):
+	var holder = UI.hbox(row, 6)
 	var icon = IconButton.new()
-	icon.setup(icon_name, null, 34, "Open " + target)
+	icon.setup(icon_name, null, 30, "Open " + target)
+	icon.plain_key = "ACCENT"
 	icon.connect("pressed", self, "show_page", [target])
 	holder.add_child(icon)
-	var text = UI.vbox(holder, -4)
+	var text = UI.vbox(holder, -5)
 	text.alignment = BoxContainer.ALIGN_CENTER
-	text.add_child(UI.label(caption, 11, UI.color("MUTED")))
-	var label = UI.label("", 18, null, true)
-	text.add_child(label)
-	return label
+	var value = UI.ink(UI.label("", 16, null, true), "HEADING")
+	value.rect_min_size.x = 44
+	text.add_child(value)
+	text.add_child(UI.ink(UI.label(caption, 11), "MUTED"))
+	return value
+
+func _gap(row):
+	var spacer = Control.new()
+	spacer.size_flags_horizontal = SIZE_EXPAND_FILL
+	row.add_child(spacer)
 
 func _build_top_bar():
 	top_bar = PanelContainer.new()
-	var bar = top_bar
-	var style = UI.box(UI.color("TOPBAR"), UI.color("LINE"), 10)
-	style.set_corner_radius_all(0)
-	bar.add_stylebox_override("panel", style)
-	_place(bar, [0, 0, 1, 0], [0, 0, 0, TOP_HEIGHT])
-	var row = UI.hbox(bar, 10)
-	customers_label = _stat(row, "people", "Customers", "Products")
-	cash_label = _stat(row, "finance", "Cash", "Finance")
-	research_label = _stat(row, "flask", "Researched", "Research")
-	date_label = UI.label("", 17, null, true)
-	date_label.align = Label.ALIGN_CENTER
+	UI.skin(top_bar, "panel")
+	_place(top_bar, [0, 0, 1, 0], [10, 8, -10, TOP_HEIGHT])
+	var row = UI.hbox(top_bar, 16)
+	var who = UI.vbox(row, -4)
+	who.alignment = BoxContainer.ALIGN_CENTER
+	who.size_flags_horizontal = 0
+	who.rect_min_size.x = 200
+	company_label = UI.ink(UI.label(company.name, 17, null, true), "HEADING")
+	company_label.clip_text = true
+	who.add_child(company_label)
+	tier_label = UI.ink(UI.label("", 12), "MUTED")
+	tier_label.clip_text = true
+	who.add_child(tier_label)
+	customers_label = _counter(row, "people", "customers", "Products")
+	research_label = _counter(row, "flask", "technologies", "Research")
+	_gap(row)
+	var money = UI.vbox(row, -7)
+	money.alignment = BoxContainer.ALIGN_CENTER
+	money.size_flags_horizontal = 0
+	money.rect_min_size.x = 210
+	var cash_caption = UI.ink(UI.label("Cash", 11), "MUTED")
+	cash_caption.align = Label.ALIGN_CENTER
+	money.add_child(cash_caption)
+	cash_label = UI.ink(UI.label("", 26, null, true), "GOOD")
+	cash_label.align = Label.ALIGN_CENTER
+	money.add_child(cash_label)
+	_gap(row)
+	date_label = UI.ink(UI.label("", 15, null, true), "HEADING")
+	date_label.align = Label.ALIGN_RIGHT
 	date_label.valign = Label.VALIGN_CENTER
-	date_label.rect_min_size.x = 190
-	date_label.add_stylebox_override("normal", UI.box(Color(0, 0, 0, 0), UI.color("LINE"), 6))
+	date_label.rect_min_size.x = 150
 	row.add_child(date_label)
+	var well = PanelContainer.new()
+	UI.skin(well, "well")
+	well.size_flags_vertical = SIZE_SHRINK_CENTER
+	row.add_child(well)
+	var speeds = UI.hbox(well, 2)
 	for i in SPEEDS.size():
 		var s = SPEEDS[i]
 		var b = IconButton.new()
-		b.setup(SPEED_ICONS[i], null, 34, "Pause (Space)" if s == 0 else "%dx speed" % s)
+		b.setup(SPEED_ICONS[i], null, 32, "Pause (Space)" if s == 0 else "%dx speed" % s)
 		b.toggle_mode = true
 		b.connect("pressed", clock, "set_speed", [s])
 		speed_buttons[s] = b
-		row.add_child(b)
+		speeds.add_child(b)
 	var appearance = IconButton.new()
 	appearance.setup("palette", null, 34, "Change appearance theme")
+	appearance.size_flags_vertical = SIZE_SHRINK_CENTER
 	appearance.connect("pressed", self, "_open_theme_picker")
 	row.add_child(appearance)
 	theme_popup = PopupMenu.new()
@@ -228,61 +323,65 @@ func _build_top_bar():
 	theme_popup.connect("id_pressed", self, "_on_theme_selected")
 	add_child(theme_popup)
 
-func _tool(row, icon_name, tip, method, args = []):
-	var b = IconButton.new()
-	b.setup(icon_name, UI.color("ACCENT"), 40, tip)
-	b.connect("pressed", self, method, args)
-	row.add_child(b)
-	return b
+func _style_status():
+	status.add_stylebox_override("normal", UI.named("toast"))
 
 func _build_toolbar():
 	status = UI.label("")
 	status.align = Label.ALIGN_CENTER
 	status.clip_text = true
-	status.add_stylebox_override("normal", UI.box(UI.color("PANEL"), UI.color("LINE"), 10))
-	_place(status, [0, 1, 1, 1], [SIDE_WIDTH + 180, -52, -180, -18])
+	_style_status()
+	_place(status, [0, 1, 1, 1], [SIDE_WIDTH + 180, -56, -180, -18])
 	var dock = Panel.new()
-	dock.add_stylebox_override("panel", UI.box(UI.color("PANEL"), UI.color("LINE"), 0, 16, 4))
-	dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(dock, [0, 0, 0, 1], [6, TOP_HEIGHT + 8, SIDE_WIDTH - 6, -8])
+	UI.skin(dock, "panel")
+	_place(dock, [0, 0, 0, 1], [10, TOP_HEIGHT + 10, SIDE_WIDTH - 2, -10])
 	var row = VBoxContainer.new()
-	row.alignment = BoxContainer.ALIGN_CENTER
 	row.add_constant_override("separation", 4)
-	_place(row, [0, 0, 0, 1], [12, TOP_HEIGHT + 10, SIDE_WIDTH - 12, -10])
-	for entry in TOOLS:
-		nav[entry[0]] = _tool(row, entry[1], entry[0], "_on_nav", [entry[0]])
-		nav[entry[0]].toggle_mode = true
-	production_button = _tool(row, "production", "Production: train your AI", "toggle_production")
-	production_button.toggle_mode = true
-	dc_button = _tool(row, "datacenter", "Data centers", "toggle_datacenters")
-	dc_button.toggle_mode = true
-	_tool(row, "save", "Save game", "_on_save")
-	_tool(row, "menu", "Save and return to the main menu", "_on_menu")
-
-func _on_nav(n):
-	if panel.visible and page == n:
-		close_page()
-	else:
-		show_page(n)
+	_place(row, [0, 0, 0, 1], [16, TOP_HEIGHT + 18, SIDE_WIDTH - 8, -18])
+	for i in GROUPS.size():
+		var b = DockButton.new()
+		b.setup(GROUPS[i][1], GROUPS[i][2], GROUPS[i][4])
+		b.connect("pressed", self, "_on_group", [i])
+		row.add_child(b)
+		group_buttons.append(b)
+	production_button = group_buttons[2]
+	dc_button = group_buttons[3]
+	var spacer = Control.new()
+	spacer.size_flags_vertical = SIZE_EXPAND_FILL
+	row.add_child(spacer)
+	for entry in [["save", "Save game", "_on_save"], ["menu", "Save and return to the main menu", "_on_menu"]]:
+		var b = IconButton.new()
+		b.setup(entry[0], null, 40, entry[1])
+		b.size_flags_horizontal = SIZE_SHRINK_CENTER
+		b.connect("pressed", self, entry[2])
+		row.add_child(b)
 
 func close_page():
 	panel.visible = false
 	for key in nav:
 		nav[key].pressed = false
+	_sync_dock()
 
 func show_page(n):
 	page = n
 	panel.visible = true
-	page_title.text = n
+	var group = _group_of(n)
+	page_title.text = GROUPS[group][2]
 	product_id = -1
 	confirm_discontinue = -1
+	for i in GROUPS.size():
+		for other in GROUPS[i][3]:
+			nav[other].visible = i == group
+	for key in view_tabs:
+		view_tabs[key].visible = key == GROUPS[group][0]
+		view_tabs[key].pressed = false
 	for key in nav:
 		nav[key].pressed = key == n
 	message = ""
 	confirm_action = ""
+	_sync_dock()
 	refresh()
 	scroll.set_deferred("scroll_vertical", 0)
-
 
 func _open_theme_picker():
 	for i in UI.THEME_IDS.size():
@@ -297,30 +396,13 @@ func _on_theme_selected(index):
 
 func _apply_theme():
 	UI.apply_theme(self)
-	if page_title != null:
-		page_title.add_color_override("font_color", UI.color("HEADING"))
-	if top_bar != null:
-		var style = UI.box(UI.color("TOPBAR"), UI.color("LINE"), 10)
-		style.set_corner_radius_all(0)
-		top_bar.add_stylebox_override("panel", style)
-	if date_label != null:
-		date_label.add_color_override("font_color", Color.white)
-		date_label.add_stylebox_override("normal", UI.box(Color(0, 0, 0, 0), UI.color("LINE"), 6))
-	for hud_label in [customers_label, cash_label, research_label]:
-		if hud_label != null:
-			hud_label.add_color_override("font_color", Color.white)
-	if company_label != null:
-		company_label.add_color_override("font_color", UI.color("HEADING"))
-	if status != null:
-		status.add_stylebox_override("normal", UI.box(UI.color("PANEL"), UI.color("LINE"), 10))
+	_style_status()
 	_refresh_theme_nodes(self)
 	refresh()
 
 func _refresh_theme_nodes(node):
-	if node is IconButton:
+	if node != self and node.has_method("apply_theme"):
 		node.apply_theme()
-	elif node is CanvasItem:
-		node.update()
 	for child in node.get_children():
 		_refresh_theme_nodes(child)
 
@@ -343,6 +425,10 @@ func _update_hud():
 	research_label.text = str(company.completed.size())
 	nav["Marketing"].badge = _pr_waiting()
 	nav["Products"].badge = _launch_waiting()
+	group_buttons[4].badge = _pr_waiting()
+	group_buttons[2].badge = _launch_waiting()
+	UI.ink(cash_label, "BAD" if company.insolvent else "GOOD")
+	tier_label.text = Tiers.current(company, sim.office).name
 	office_view.setup(company, sim.office)
 	dc_view.setup(company, sim.hardware)
 	if production_view.visible:
@@ -470,7 +556,12 @@ func research(command, args):
 func rename_research(id, input):
 	research("rename", [id, input.text])
 
+func _on_inspector_scroll(value):
+	if value > 0 or scroll.visible:
+		inspector_scroll = int(value)
+
 func select_tech(id):
+	inspector_scroll = 0
 	set_view("tech_id", id)
 
 func select_branch(key):

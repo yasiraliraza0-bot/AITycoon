@@ -10,16 +10,16 @@ var simulation = Simulation.new()
 var saves = SaveManager.new()
 var company = null
 var autosave = true
-var ui_theme = "midnight"
+var ui_theme = "light"
 
 func _ready():
 	var config = ConfigFile.new()
 	if config.load(SETTINGS_PATH) == OK:
 		autosave = bool(config.get_value("game", "autosave", true))
 		OS.window_fullscreen = bool(config.get_value("game", "fullscreen", false))
-		ui_theme = str(config.get_value("appearance", "theme", "midnight"))
+		ui_theme = str(config.get_value("appearance", "theme", "light"))
 	if not ui_theme in UI_THEMES:
-		ui_theme = "midnight"
+		ui_theme = "light"
 
 func set_ui_theme(theme_id):
 	if not theme_id in UI_THEMES:

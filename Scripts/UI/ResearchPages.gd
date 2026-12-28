@@ -9,7 +9,7 @@ const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 
 const EFFECT_TEXT = {"consulting": "Consulting income +%d%%", "research_speed": "Research speed +%d%%",
 	"compute_efficiency": "Compute needed -%d%%", "cloud_discount": "Cloud price -%d%%",
-	"ops_saving": "Operations and upkeep -%d%%", "language_quality": "Language product quality +%d%% (Phase 4)"}
+	"ops_saving": "Operations and upkeep -%d%%", "language_quality": "Language product quality +%d%% at release"}
 
 static func summary(root, game):
 	var c = game.company
@@ -26,18 +26,7 @@ static func build(root, game):
 	var cfg = game.sim.office
 	match game.research_tab:
 		"Tree":
-			var grid = UI.grid(root, 5)
-			for key in cfg.tech.branches:
-				grid.add_child(UI.toggle(cfg.tech.branches[key], game, "select_branch", [key], game.branch == key))
-			var area = ScrollContainer.new()
-			area.scroll_vertical_enabled = false
-			root.add_child(area)
-			var tree = TechTree.new()
-			tree.setup(c, cfg, game.branch, game.tech_id)
-			area.rect_min_size.y = tree.rect_min_size.y + 16
-			area.add_child(tree)
-			tree.connect("picked", game, "select_tech")
-			_detail(root, game, game.tech_id)
+			_tree_screen(root, game)
 		"Projects":
 			if c.projects.empty():
 				UI.card(root, "Projects").add_child(UI.note("No projects. Pick an available technology on the Tree tab."))
@@ -71,6 +60,42 @@ static func build(root, game):
 			for i in range(c.research_log.size() - 1, -1, -1):
 				v.add_child(UI.note("%s: %s" % [Calendar.text(c.research_log[i].day), c.research_log[i].text]))
 
+# Branch list, the tree itself, and the selected technology pinned beside it.
+static func _tree_screen(root, game):
+	var c = game.company
+	var cfg = game.sim.office
+	var row = UI.hbox(root, 10)
+	var rail = UI.vbox(row, 2)
+	rail.size_flags_horizontal = 0
+	rail.rect_min_size.x = 184
+	for key in cfg.tech.branches:
+		var total = 0
+		var done = 0
+		for id in cfg.tech.order:
+			if cfg.tech.techs[id].category == key:
+				total += 1
+				if id in c.completed:
+					done += 1
+		var b = UI.skin(UI.toggle("%s  %d/%d" % [cfg.tech.branches[key], done, total], game, "select_branch", [key], game.branch == key), "tab")
+		b.align = Button.ALIGN_LEFT
+		b.rect_min_size.y = 36
+		b.add_font_override("font", UI.font(13, true))
+		rail.add_child(b)
+	var tree = TechTree.new()
+	tree.setup(c, cfg, game.branch, game.tech_id, game.tree_view)
+	row.add_child(tree)
+	tree.connect("picked", game, "select_tech")
+	var card = PanelContainer.new()
+	card.rect_min_size = Vector2(326, 496)
+	row.add_child(card)
+	var scroller = ScrollContainer.new()
+	scroller.scroll_horizontal_enabled = false
+	card.add_child(scroller)
+	var inspector = UI.vbox(scroller, 8)
+	_fill(inspector, game, game.tech_id, 2)
+	scroller.set_deferred("scroll_vertical", game.inspector_scroll)
+	scroller.get_v_scrollbar().connect("value_changed", game, "_on_inspector_scroll")
+
 static func _command(text, game, name, args, disabled = false):
 	var b = UI.button(text, game, "research", [name, args])
 	b.disabled = disabled or game.company.insolvent
@@ -83,7 +108,7 @@ static func _effects(t):
 		match key:
 			"unlock":
 				for u in value:
-					list.append("Unlocks %s (Phase 4)" % u.replace("_", " "))
+					list.append("Capability: %s" % u.replace("_", " "))
 			"reputation":
 				list.append("Reputation +%d" % value)
 			"trust":
@@ -109,24 +134,58 @@ static func _effects(t):
 				list.append("Serving compute and running cost -%d%%" % int(round(value * 100)))
 			_:
 				list.append(EFFECT_TEXT[key] % int(round(value * 100)))
-	return PoolStringArray(list).join(". ") + "."
+	return list
 
 static func _detail(root, game, id):
+	var t = game.sim.office.tech.techs[id]
+	_fill(UI.card(root, Research.project_name(game.company, game.sim.office, id)), game, id, 5, false)
+
+# Everything about one technology: state, cost tiles, effects, requirements and project controls.
+static func _fill(v, game, id, columns, with_title = true):
 	var c = game.company
 	var cfg = game.sim.office
 	var t = cfg.tech.techs[id]
 	var state = Research.status(c, cfg, id)
-	var v = UI.card(root, "%s · %s · from %d" % [cfg.tech.branches[t.category], TechTree.state_style(state)[2], t.release_year])
-	v.add_child(UI.label(t.name, 20, TechTree.state_style(state)[1], true))
-	v.add_child(UI.note(t.description + " " + _effects(t)))
-	v.add_child(UI.note("Cost %s · %d days with a minimum team · researchers needed: %d · compute %d · difficulty %d of 5" % [UI.money(t.research_cost), t.research_duration, t.required_researchers, t.compute_requirement, t.difficulty]))
+	var style = TechTree.state_style(state)
+	var keys = {"completed": "GOOD", "active": "WARN", "paused": "MUTED", "available": "ACCENT", "waiting": "MUTED", "locked": "MUTED"}
+	UI.badge(v, "%s · %s" % [style[2], cfg.tech.branches[t.category]], keys[state])
+	if with_title:
+		var title = UI.label(t.name, 18, UI.color("HEADING"), true)
+		title.autowrap = true
+		title.rect_min_size.x = 260
+		v.add_child(title)
+	var about = UI.note(t.description)
+	about.rect_min_size.x = 260
+	v.add_child(about)
+	var tiles = UI.grid(v, columns)
+	for entry in [["Cost", UI.money(t.research_cost)], ["Time", "%d days" % t.research_duration],
+			["Team", "%d researcher%s" % [t.required_researchers, "" if t.required_researchers == 1 else "s"]],
+			["Compute", "%d units" % t.compute_requirement], ["Difficulty", "%d of 5" % t.difficulty], ["From", str(t.release_year)]]:
+		var tile = PanelContainer.new()
+		UI.skin(tile, "well")
+		tile.rect_min_size.x = 132 if columns == 2 else 150
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tiles.add_child(tile)
+		var cell = UI.vbox(tile, -2)
+		cell.add_child(UI.label(entry[0], 11, UI.color("MUTED")))
+		cell.add_child(UI.label(entry[1], 14, UI.color("HEADING"), true))
+	v.add_child(UI.label("Effects", 13, UI.color("MUTED"), true))
+	for effect in _effects(t):
+		UI.badge(v, effect, "GOOD" if state == "completed" else "ACCENT", true)
 	if not t.prerequisites.empty():
-		var names = []
+		v.add_child(UI.label("Requires", 13, UI.color("MUTED"), true))
 		for need in t.prerequisites:
-			names.append(("✓ " if need in c.completed else "✗ ") + cfg.tech.techs[need].name)
-		v.add_child(UI.note("Requires: " + PoolStringArray(names).join(", ")))
+			var met = need in c.completed
+			var other = cfg.tech.techs[need].category
+			var text = ("✓  " if met else "✗  ") + cfg.tech.techs[need].name
+			if other != t.category:
+				text += "  (%s)" % cfg.tech.branches[other]
+			var line = UI.label(text, 13, UI.color("GOOD" if met else "MUTED"))
+			line.autowrap = true
+			line.rect_min_size.x = 260
+			v.add_child(line)
 	if state == "available":
-		v.add_child(_command("Start research", game, "start", [id]))
+		v.add_child(UI.primary(_command("Start research", game, "start", [id])))
 		return
 	if not c.projects.has(id):
 		return
@@ -138,12 +197,13 @@ static func _detail(root, game, id):
 	input.text = Research.project_name(c, cfg, id)
 	input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	naming.add_child(input)
-	naming.add_child(UI.button("Rename project", game, "rename_research", [id, input]))
+	naming.add_child(UI.button("Rename", game, "rename_research", [id, input]))
 	var bar = ProgressBar.new()
 	bar.max_value = t.research_duration
 	bar.value = p.progress
 	bar.percent_visible = false
 	bar.rect_min_size.y = 14
+	bar.add_stylebox_override("fg", UI.named("progress_warn"))
 	v.add_child(bar)
 	var speed = Research.speed(c, cfg, id, true, game.sim)
 	var text = "%d%% done, %s spent. " % [int(100 * p.progress / t.research_duration), UI.money(p.paid)]
@@ -162,16 +222,24 @@ static func _detail(root, game, id):
 	if p.delay > 0:
 		text += " Delayed for %d more days." % p.delay
 	v.add_child(UI.note(text))
-	var h = UI.hbox(v)
-	h.add_child(_command("Pause", game, "pause", [id]) if p.active else _command("Resume", game, "resume", [id]))
+	v.add_child(UI.label("Funding", 13, UI.color("MUTED"), true))
+	var funding = UI.hbox(v, 4)
 	for level in [50, 100, 150]:
-		var b = _command("Budget %d%%" % level, game, "fund", [id, level])
+		var b = UI.skin(_command("%d%%" % level, game, "fund", [id, level]), "tab")
 		b.toggle_mode = true
 		b.pressed = int(p.funding) == level
-		h.add_child(b)
-	h.add_child(UI.button("Confirm cancel" if game.confirm_cancel == id else "Cancel project", game, "cancel_research", [id]))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		funding.add_child(b)
+	var h = UI.hbox(v)
+	var pause = _command("Pause", game, "pause", [id]) if p.active else UI.primary(_command("Resume", game, "resume", [id]))
+	pause.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(pause)
+	var cancel = UI.danger(UI.button("Confirm cancel" if game.confirm_cancel == id else "Cancel project", game, "cancel_research", [id]))
+	cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(cancel)
 	if p.active:
-		var grid = UI.grid(v, 3)
+		v.add_child(UI.label("Team", 13, UI.color("MUTED"), true))
+		var grid = UI.grid(v, 1 if columns == 2 else 3)
 		var seats = Staff.seating(c, cfg)
 		for e in Research.researchers(c):
 			var on = e.id in p.team
@@ -179,4 +247,6 @@ static func _detail(root, game, id):
 			var b = _command(label, game, "unassign" if on else "assign", [id, e.id])
 			b.toggle_mode = true
 			b.pressed = on
+			b.clip_text = true
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			grid.add_child(b)
