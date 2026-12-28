@@ -9,6 +9,7 @@ const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const Pipeline = preload("res://Scripts/Production/Pipeline.gd")
 const TechEffects = preload("res://Scripts/Research/TechEffects.gd")
 const ModelStudio = preload("res://Scripts/Products/ModelStudio.gd")
+const Training = preload("res://Scripts/Products/Training.gd")
 const ModelArchitecture = preload("res://Scripts/Products/ModelArchitecture.gd")
 
 const STATUS = ["draft", "development", "testing", "ready", "released", "discontinued"]
@@ -38,7 +39,7 @@ static func compute_capacity(c, sim):
 
 # A cycle only occupies computers while someone is paid to work on it.
 static func _working(p):
-	return not p.assigned.empty() and p.budget_per_day > 0
+	return not p.assigned.empty() and p.budget_per_day > 0 and not Training.blocked(p)
 
 # What every product asks for today: development needs plus live serving load.
 static func estimated_daily_cost(c, sim):
@@ -104,7 +105,7 @@ static func create(c, sim, name, category):
 			"spent": 0, "total_spent": 0, "days_left": 0, "update": "",
 			"quality": 0.0, "reliability": 0.0, "price": 0, "launched_day": -1,
 			"customers": 0, "enterprise": 0, "satisfaction": 60.0, "op_unpaid": 0,
-			"revenue_last": 0, "opex_last": 0, "opex_month": 0, "history": [], "model": ModelStudio.defaults(category)})
+			"revenue_last": 0, "opex_last": 0, "opex_month": 0, "history": [], "model": ModelStudio.defaults(category), "run": Training.defaults()})
 	c.next_id += 1
 	return ""
 
@@ -264,6 +265,15 @@ static func start_development(c, sim, id):
 	var cat = sim.products.categories[p.category]
 	if sim.compute_demand(c) + int(ceil(float(cat.compute) * ModelStudio.compute_factor(p.get("model", ModelStudio.defaults(p.category))))) > compute_capacity(c, sim):
 		return "Not enough computing capacity. Add servers or cloud capacity in Infrastructure."
+	var upfront = Training.upfront_cost(p)
+	if upfront > 0 and not c.finance.spend("development", upfront):
+		return "This training run needs $%d up front." % upfront
+	p.total_spent += upfront
+	var run = Training.of(p)
+	run.days = 0
+	run.incident = ""
+	run.setback = 0
+	run.red_team = false
 	p.dev_needed = int(cat.dev_points)
 	p.progress = 0.0
 	p.craft = 0.0
@@ -322,6 +332,7 @@ static func launch(c, sim, id, price):
 	p.status = "released"
 	p.launched_day = c.day
 	p.satisfaction = 60.0
+	Training.on_launch(c, p)
 	_history(c, p, "Initial release")
 	return ""
 
@@ -345,6 +356,8 @@ static func _dev_day(c, sim, p, fx, ratio):
 		return false # nobody assigned: development pauses and costs nothing
 	if p.budget_per_day <= 0:
 		return false
+	if Training.blocked(p):
+		return false # waiting for the player's decision
 	if not c.finance.spend("development", p.budget_per_day):
 		return false # waiting for cash, never debt
 	p.spent += p.budget_per_day
@@ -356,6 +369,8 @@ static func _dev_day(c, sim, p, fx, ratio):
 	p.progress += points
 	p.craft += points * _avg_skill(c, p) / 100.0 * (0.5 + 0.5 * research_edge) \
 			* (0.6 + 0.4 * clamp(budget_factor, 0.5, 1.5))
+	if p.status == "development" and p.progress < p.dev_needed:
+		Training.training_day(c, sim, p)
 	if p.progress >= p.dev_needed:
 		_complete_cycle(c, sim, p, fx)
 	return true
@@ -368,7 +383,7 @@ static func _complete_cycle(c, sim, p, fx):
 		var language_bonus = research_fx.language_quality if p.category == "language" else 0.0
 		var model_bonus = ModelStudio.quality_bonus(p.get("model", ModelStudio.defaults(p.category)), p.category, research_fx.capability)
 		p.quality = clamp(float(cat.quality_base) + 55.0 * craft_ratio + 20.0 * language_bonus + model_bonus
-				+ 20.0 * Pipeline.bonus(c, p.category), 5.0, 98.0)
+				+ 20.0 * Pipeline.bonus(c, p.category) + Training.quality_modifier(Training.of(p)), 5.0, 98.0)
 		p.reliability = clamp(float(cat.reliability_base) + 0.55 * p.quality
 				+ 20.0 * min(1.0, fx.infrastructure), 5.0, 95.0)
 		p.status = "testing"
@@ -377,7 +392,12 @@ static func _complete_cycle(c, sim, p, fx):
 		p.version[1] += 1
 		p.version[2] = 0
 		var language_bonus = research_fx.language_quality if p.category == "language" else 0.0
-		p.quality = clamp(p.quality + 25.0 * craft_ratio + 10.0 * language_bonus, 5.0, 98.0)
+		var run = Training.of(p)
+		# Real prompts help; a model fed mostly on its own output slowly gets worse.
+		var data_change = (4.0 if run.telemetry else 0.0) - max(0.0, run.mix.synthetic - 40.0) * 0.2 * (run.generations + 1)
+		if run.mix.synthetic > 40:
+			run.generations += 1
+		p.quality = clamp(p.quality + 25.0 * craft_ratio + 10.0 * language_bonus + data_change, 5.0, 98.0)
 		p.update = ""
 		_history(c, p, "Improved capabilities")
 	elif p.update == "fix":
@@ -435,6 +455,7 @@ static func monthly(c, sim):
 		target += min(12.0, fx.support) * 0.8
 		target -= (1.0 - ratio) * 30.0
 		target -= p.op_unpaid * 20.0
+		target -= Training.satisfaction_penalty(p)
 		target = clamp(target, 0.0, 100.0)
 		p.satisfaction += clamp(target - p.satisfaction, -8.0, 8.0)
 		p.satisfaction = clamp(p.satisfaction, 0.0, 100.0)
@@ -463,6 +484,7 @@ static func monthly(c, sim):
 			revenue += p.enterprise * p.price * 3
 		if revenue > 0:
 			c.finance.earn(revenue)
+		Training.monthly(c, p)
 		p.revenue_last = revenue
 		p.opex_last = p.opex_month
 		p.opex_month = 0
@@ -479,7 +501,8 @@ static func _points(c, sim, p, fx, ratio):
 	var budget_factor = p.budget_per_day / float(cat.dev_cost_per_day)
 	var research_edge = min(1.0, fx.research)
 	var model_factor = ModelStudio.compute_factor(p.get("model", ModelStudio.defaults(p.category)))
-	return _team_power(c, sim, p) * budget_factor * ratio * (1.0 + 0.25 * research_edge) / model_factor
+	var checkpoint_speed = Training.CHECKPOINTS[Training.of(p).checkpoints].speed
+	return _team_power(c, sim, p) * budget_factor * ratio * (1.0 + 0.25 * research_edge) * checkpoint_speed / model_factor
 
 # Called when someone leaves the company.
 static func release_employee(c, employee_id):

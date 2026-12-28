@@ -2,6 +2,7 @@ extends Reference
 # Versioned JSON saves with validation and one backup.
 
 const Company = preload("res://Scripts/Companies/Company.gd")
+const Training = preload("res://Scripts/Products/Training.gd")
 const Products = preload("res://Scripts/Products/Products.gd")
 const ModelStudio = preload("res://Scripts/Products/ModelStudio.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
@@ -207,6 +208,9 @@ func _products(list, pcfg, employees):
 		var model_config = _read_model(p.get("model"), p.category)
 		if model_config == null:
 			return null
+		var run = _read_run(p.get("run"))
+		if run == null:
+			return null
 		for h in p.history:
 			if typeof(h) != TYPE_DICTIONARY or not _is_count(h.get("day")) \
 						or typeof(h.get("version")) != TYPE_STRING or not _is_count(h.get("quality")) \
@@ -227,8 +231,45 @@ func _products(list, pcfg, employees):
 				"satisfaction": clamp(float(p.satisfaction), 0.0, 100.0),
 				"op_unpaid": int(p.op_unpaid), "revenue_last": int(p.revenue_last),
 				"opex_last": int(p.opex_last), "opex_month": int(p.opex_month),
-				"history": history, "model": model_config})
+				"history": history, "model": model_config, "run": run})
 	return result
+
+# Training-run state. Saves from before it existed get the neutral defaults.
+func _read_run(value):
+	var run = Training.defaults()
+	if value == null:
+		return run
+	if typeof(value) != TYPE_DICTIONARY or typeof(value.get("mix")) != TYPE_DICTIONARY:
+		return null
+	var used = 0
+	for source in Training.SOURCES:
+		if not _is_count(value.mix.get(source)):
+			return null
+		run.mix[source] = int(value.mix[source])
+		used += run.mix[source]
+	if used > 100:
+		return null
+	for key in ["cleaning", "safety", "setback", "generations", "days"]:
+		if not _is_count(value.get(key)):
+			return null
+		run[key] = int(value[key])
+	if run.cleaning > 2 or run.safety > 2 or run.setback > 40:
+		return null
+	if not value.get("checkpoints") in Training.CHECKPOINTS or not value.get("incident") in ["", "loss_spike"]:
+		return null
+	for key in ["red_team", "telemetry"]:
+		if typeof(value.get(key)) != TYPE_BOOL:
+			return null
+		run[key] = value[key]
+	run.checkpoints = value.checkpoints
+	run.incident = value.incident
+	if typeof(value.get("log")) != TYPE_ARRAY:
+		return null
+	for entry in value.log:
+		if typeof(entry) != TYPE_DICTIONARY or not _is_count(entry.get("day")) or typeof(entry.get("text")) != TYPE_STRING:
+			return null
+		run.log.append({"day": int(entry.day), "text": entry.text})
+	return run
 
 func _whole(value):
 	if typeof(value) == TYPE_REAL and value == floor(value):

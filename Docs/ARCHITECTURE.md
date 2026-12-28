@@ -112,3 +112,6 @@ The UI issues commands and renders results; it is not the authority for game rul
 - Persistent controls use `UI.skin(node, role)` and `UI.ink(label, key)`, so a theme change re-applies them. Page content is rebuilt on a theme change.
 - The dock has five groups (`Game.GROUPS`); every page is a tab inside one group.
 - `TechTree` keeps pan and zoom in `Game.tree_view`. New installs start on the Light theme; a saved choice is kept.
+
+## Training runs
+`Scripts/Products/Training.gd` owns `product.run`: data mix, cleaning, safety, checkpoints, incidents, red team and telemetry. Defaults are neutral, so a small model on public data behaves as before and costs nothing extra. Medium and larger runs pay up front and can hit seeded loss spikes (player decides) or hardware failures (rolled back by checkpoint level). Saves without `run` load the defaults.
