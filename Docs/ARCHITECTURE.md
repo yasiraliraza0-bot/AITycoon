@@ -106,3 +106,9 @@ The UI issues commands and renders results; it is not the authority for game rul
 - Every 45 worked days a seeded roll may trigger an event from `Data/research_events.json`.
 - Research effects `components`, `sizes`, `quantization`, `context` and `training` unlock model editor options. Existing models keep what they already use. `serving_efficiency` and quantization lower serving compute and running cost.
 - Saves add project `funding`, `days`, `delay` and company `discounts` as optional fields; an older `boost` flag loads as 150% funding.
+
+## Interface style
+- `Scripts/UI/UI.gd` builds one `Theme` per appearance. Named variants (surfaces, tactile buttons, tabs, studio board) live under its `Tycoon` type.
+- Persistent controls use `UI.skin(node, role)` and `UI.ink(label, key)`, so a theme change re-applies them. Page content is rebuilt on a theme change.
+- The dock has five groups (`Game.GROUPS`); every page is a tab inside one group.
+- `TechTree` keeps pan and zoom in `Game.tree_view`. New installs start on the Light theme; a saved choice is kept.

@@ -6,6 +6,8 @@ const UI = preload("res://Scripts/UI/UI.gd")
 var icon_name = ""
 var tint = null # null draws a flat button (speed controls)
 var badge = false setget _set_badge
+var glyph = Color.white
+var plain_key = "" # draw only the glyph in this palette colour
 
 func setup(name_of_icon, color, side, tip):
 	icon_name = name_of_icon
@@ -37,19 +39,25 @@ func _p(x, y):
 	var unit = min(rect_size.x, rect_size.y) * (0.62 if tint != null else 0.7) / 24.0
 	return rect_size / 2 + Vector2(x - 12, y - 12) * unit
 
-func _line(points, width = 2.2, color = Color.white):
+func _line(points, width = 2.2, color = null):
+	if color == null:
+		color = glyph
 	var list = PoolVector2Array()
 	for i in range(0, points.size(), 2):
 		list.append(_p(points[i], points[i + 1]))
 	draw_polyline(list, color, width * min(rect_size.x, rect_size.y) / 48.0, true)
 
-func _fill(points, color = Color.white):
+func _fill(points, color = null):
+	if color == null:
+		color = glyph
 	var list = PoolVector2Array()
 	for i in range(0, points.size(), 2):
 		list.append(_p(points[i], points[i + 1]))
 	draw_colored_polygon(list, color, PoolVector2Array(), null, null, true)
 
-func _dot(x, y, r, color = Color.white):
+func _dot(x, y, r, color = null):
+	if color == null:
+		color = glyph
 	draw_circle(_p(x, y), _p(x + r, y).x - _p(x, y).x, color)
 
 func _ring(x, y, r):
@@ -62,15 +70,19 @@ func _ring(x, y, r):
 
 func _draw():
 	var on = pressed or is_hovered()
-	if tint != null:
-		var style = UI.box(tint.lightened(0.18) if on else tint, Color.white if pressed else null, 0)
-		style.set_corner_radius_all(int(rect_size.x * 0.24))
-		style.set_border_width_all(2 if pressed else 0)
-		style.shadow_color = Color(0, 0, 0, 0.25)
-		style.shadow_size = 3
+	if plain_key != "":
+		glyph = UI.color(plain_key)
+	elif tint != null:
+		glyph = UI.color("ON_ACCENT")
+		var style = UI.tactile(tint.lightened(0.14) if on else tint, 3, 0, int(rect_size.x * 0.28), pressed and toggle_mode)
 		draw_style_box(style, Rect2(Vector2(), rect_size))
-	elif on:
-		draw_rect(Rect2(Vector2(4, rect_size.y - 4), Vector2(rect_size.x - 8, 3)), Color.white)
+	else:
+		# Flat control: the active one gets an accent pill.
+		glyph = UI.color("ON_ACCENT") if pressed else UI.color("TEXT")
+		if pressed:
+			draw_style_box(UI.box(UI.color("ACCENT"), null, 0, 10), Rect2(Vector2(), rect_size))
+		elif is_hovered():
+			draw_style_box(UI.box(UI.alpha(UI.color("ACCENT"), 0.16), null, 0, 10), Rect2(Vector2(), rect_size))
 	match icon_name:
 		"palette":
 			_ring(12, 12, 9)
@@ -199,4 +211,4 @@ func _draw():
 			for x in [1, 8, 15]:
 				_fill([x, 6, x + 8, 12, x, 18])
 	if badge:
-		draw_circle(Vector2(rect_size.x - 5, 5), 7, Color("#ff4d5e"))
+		draw_circle(Vector2(rect_size.x - 5, 5), 5, UI.color("WARN"))

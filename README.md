@@ -55,6 +55,7 @@ godot --no-window -s Tests/run_tiers.gd
 godot --no-window -s Tests/run_research.gd
 godot --no-window -s Tests/run_research_depth.gd
 godot --no-window -s Tests/run_longplay.gd
+godot --no-window -s Tests/run_theme.gd
 godot --no-window -s Tests/run_research_integration.gd
 godot --no-window -s Tests/run_news.gd
 godot --no-window -s Tests/run_marketing.gd

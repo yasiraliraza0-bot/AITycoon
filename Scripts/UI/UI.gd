@@ -7,14 +7,25 @@ const THEME_NAMES = ["Midnight", "Graphite", "Forest", "Ocean", "Ember", "Light"
 static func palette():
 	var themes = {
 		"midnight": {
-			"BG": Color("#111a22"), "BG_TOP": Color("#101923"), "BG_BOTTOM": Color("#1c2a35"),
-			"PANEL": Color("#202d37"), "PANEL_LIGHT": Color("#2a3b47"), "CARD_BG": Color("#263641"),
-			"LINE": Color("#415866"), "TEXT": Color("#e8f0f3"), "MUTED": Color("#9fb2bc"),
-			"ACCENT": Color("#58d5c2"), "GOOD": Color("#71d6a1"), "BAD": Color("#ff7885"),
-			"HEADING": Color("#f7fbfc"), "SUBTLE": Color("#b7c8cf"),
-			"BUTTON": Color("#2a424d"), "BUTTON_HOVER": Color("#385b65"),
-			"BUTTON_PRESSED": Color("#1b6e6b"), "BUTTON_DISABLED": Color("#29343b"),
-			"TOPBAR": Color("#172833")
+			"BG": Color("#131925"),
+			"BG_TOP": Color("#182133"),
+			"BG_BOTTOM": Color("#10151f"),
+			"PANEL": Color("#1c2535"),
+			"PANEL_LIGHT": Color("#141c29"),
+			"CARD_BG": Color("#263147"),
+			"LINE": Color("#3a4a69"),
+			"TEXT": Color("#e9eefb"),
+			"MUTED": Color("#93a3c0"),
+			"ACCENT": Color("#4d8dff"),
+			"GOOD": Color("#3ecf8e"),
+			"BAD": Color("#ff6b72"),
+			"HEADING": Color("#ffffff"),
+			"SUBTLE": Color("#bac6de"),
+			"BUTTON": Color("#34425f"),
+			"BUTTON_HOVER": Color("#405276"),
+			"BUTTON_PRESSED": Color("#2f5fb8"),
+			"BUTTON_DISABLED": Color("#212a3b"),
+			"TOPBAR": Color("#1c2535")
 		},
 		"graphite": {
 			"BG": Color("#171b21"), "BG_TOP": Color("#171b21"), "BG_BOTTOM": Color("#252d36"),
@@ -57,14 +68,25 @@ static func palette():
 			"TOPBAR": Color("#30211c")
 		},
 		"light": {
-			"BG": Color("#dce5e9"), "BG_TOP": Color("#eaf0f2"), "BG_BOTTOM": Color("#cedbe0"),
-			"PANEL": Color("#ffffff"), "PANEL_LIGHT": Color("#f1f5f6"), "CARD_BG": Color("#f8fbfc"),
-			"LINE": Color("#b9c8ce"), "TEXT": Color("#263943"), "MUTED": Color("#617985"),
-			"ACCENT": Color("#197c9e"), "GOOD": Color("#238454"), "BAD": Color("#c34e58"),
-			"HEADING": Color("#1d303a"), "SUBTLE": Color("#536c77"),
-			"BUTTON": Color("#e6eef1"), "BUTTON_HOVER": Color("#d5e5ea"),
-			"BUTTON_PRESSED": Color("#c4e1e8"), "BUTTON_DISABLED": Color("#e5e9eb"),
-			"TOPBAR": Color("#203d4b")
+			"BG": Color("#dbe4f2"),
+			"BG_TOP": Color("#e8effa"),
+			"BG_BOTTOM": Color("#cfdaec"),
+			"PANEL": Color("#f3f6fc"),
+			"PANEL_LIGHT": Color("#e4ebf7"),
+			"CARD_BG": Color("#ffffff"),
+			"LINE": Color("#c3d0e5"),
+			"TEXT": Color("#22304a"),
+			"MUTED": Color("#64748f"),
+			"ACCENT": Color("#2f6bff"),
+			"GOOD": Color("#12885a"),
+			"BAD": Color("#d63b48"),
+			"HEADING": Color("#16223a"),
+			"SUBTLE": Color("#4b5a76"),
+			"BUTTON": Color("#e9eefa"),
+			"BUTTON_HOVER": Color("#dce6fb"),
+			"BUTTON_PRESSED": Color("#cbdbff"),
+			"BUTTON_DISABLED": Color("#e7ebf2"),
+			"TOPBAR": Color("#ffffff")
 		},
 		"violet": {
 			"BG": Color("#2a2052"), "BG_TOP": Color("#57469c"), "BG_BOTTOM": Color("#8b6cb8"),
@@ -83,18 +105,39 @@ static func palette():
 		var manager = main_loop.root.get_node_or_null("GameManager")
 		if manager != null and manager.ui_theme in THEME_IDS:
 			selected = manager.ui_theme
-	return themes[selected]
+	var colors = themes[selected]
+	# Shared semantic colours derived for every theme.
+	var light = selected == "light"
+	colors["WARN"] = Color("#b97400") if light else Color("#f5b942")
+	var accent = colors["ACCENT"]
+	var bright = accent.r * 0.3 + accent.g * 0.59 + accent.b * 0.11 > 0.62
+	colors["ON_ACCENT"] = Color("#14181f") if bright else Color.white
+	colors["SHADOW"] = Color(0.10, 0.16, 0.30, 0.16) if light else Color(0, 0, 0, 0.34)
+	return colors
 
 static func color(key):
 	var colors = palette()
 	return colors.get(key, colors["TEXT"])
 
+# Fonts and the theme are built once and reused.
+static func _cache():
+	# Held by the GameManager node, so resources are freed before the engine shuts down.
+	var main_loop = Engine.get_main_loop()
+	var manager = main_loop.root.get_node_or_null("GameManager") if main_loop is SceneTree else null
+	if manager == null:
+		return {"fonts": {}, "themes": {}}
+	if not manager.has_meta("ui_cache"):
+		manager.set_meta("ui_cache", {"fonts": {}, "themes": {}})
+	return manager.get_meta("ui_cache")
+
 static func font(size, bold = false):
+	var cache = _cache()
+	var key = "%d%s" % [size, "b" if bold else ""]
+	if cache.fonts.has(key):
+		return cache.fonts[key]
 	var f = DynamicFont.new()
-	var poppins_path = "res://Assets/Fonts/Poppins-%s.ttf" % ("SemiBold" if bold else "Regular")
-	var poppins = load(poppins_path)
-	var fallback_path = "res://Assets/Fonts/DejaVuSans%s.ttf" % ("-Bold" if bold else "")
-	var fallback = load(fallback_path)
+	var poppins = load("res://Assets/Fonts/Poppins-%s.ttf" % ("SemiBold" if bold else "Regular"))
+	var fallback = load("res://Assets/Fonts/DejaVuSans%s.ttf" % ("-Bold" if bold else ""))
 	if poppins != null:
 		f.font_data = poppins
 		if fallback != null:
@@ -104,7 +147,11 @@ static func font(size, bold = false):
 	f.size = size
 	f.use_filter = true
 	f.use_mipmaps = true
+	cache.fonts[key] = f
 	return f
+
+static func alpha(c, a):
+	return Color(c.r, c.g, c.b, a)
 
 static func box(color_value, border = null, padding = 14, radius = 10, shadow = 0):
 	var s = StyleBoxFlat.new()
@@ -112,63 +159,181 @@ static func box(color_value, border = null, padding = 14, radius = 10, shadow = 
 	s.set_corner_radius_all(radius)
 	s.anti_aliasing = true
 	if shadow > 0:
-		s.shadow_color = Color(0.05, 0.02, 0.18, 0.28)
+		s.shadow_color = color("SHADOW")
 		s.shadow_size = shadow
-		s.shadow_offset = Vector2(0, shadow / 2)
+		s.shadow_offset = Vector2(0, shadow / 3)
 	if border != null:
 		s.border_color = border
 		s.set_border_width_all(1)
-	if shadow > 0:
-		s.shadow_color = Color(0.05, 0.02, 0.18, 0.35)
-		s.shadow_size = shadow
-		s.shadow_offset = Vector2(0, shadow / 2)
 	s.content_margin_left = padding
 	s.content_margin_right = padding
-	s.content_margin_top = padding * 0.5
-	s.content_margin_bottom = padding * 0.5
+	s.content_margin_top = padding * 0.6
+	s.content_margin_bottom = padding * 0.6
 	return s
 
+# A key-like button face with a darker lip underneath. Pressing sinks it.
+static func tactile(face, lip_height = 3, pad = 14, radius = 11, down = false):
+	var s = StyleBoxFlat.new()
+	s.bg_color = face
+	s.set_corner_radius_all(radius)
+	s.anti_aliasing = true
+	var lip = 1 if down and lip_height > 0 else lip_height
+	s.border_width_bottom = lip
+	s.border_color = face.darkened(0.22)
+	s.content_margin_left = pad
+	s.content_margin_right = pad
+	s.content_margin_top = 7 + (lip_height - lip)
+	s.content_margin_bottom = 7 + lip
+	return s
+
+static func _ring(colour, radius = 11, width = 2):
+	var s = box(Color(0, 0, 0, 0), null, 0, radius)
+	s.draw_center = false
+	s.border_color = colour
+	s.set_border_width_all(width)
+	return s
+
+static func _button_set(t, kind, styles):
+	for state in styles:
+		t.set_stylebox(state, kind, styles[state])
+
+# The single Theme resource. Named variants live under the "Tycoon" type.
 static func theme():
 	var p = palette()
+	var key = str(p.hash())
+	var cache = _cache()
+	if cache.themes.has(key):
+		return cache.themes[key]
 	var t = Theme.new()
-	t.default_font = font(16)
-	for kind in ["Label", "Button", "OptionButton", "CheckBox", "LineEdit", "SpinBox", "PopupMenu", "TextEdit"]:
-		t.set_font("font", kind, font(16, kind == "Button" or kind == "OptionButton"))
-	for kind in ["Label", "RichTextLabel"]:
-		t.set_color("font_color", kind, p["TEXT"])
-		t.set_color("font_color_disabled", kind, p["MUTED"])
-	for kind in ["Button", "OptionButton", "CheckBox"]:
-		t.set_color("font_color", kind, p["TEXT"])
-		t.set_color("font_color_hover", kind, p["HEADING"])
-		t.set_color("font_color_pressed", kind, p["HEADING"])
-		t.set_color("font_color_disabled", kind, p["MUTED"])
+	cache.themes[key] = t
+	t.default_font = font(15)
+	for kind in ["Label", "CheckBox", "LineEdit", "SpinBox", "PopupMenu", "TextEdit"]:
+		t.set_font("font", kind, font(15))
 	for kind in ["Button", "OptionButton"]:
-		t.set_stylebox("normal", kind, box(p["BUTTON"], p["LINE"], 12))
-		t.set_stylebox("hover", kind, box(p["BUTTON_HOVER"], p["ACCENT"], 12))
-		t.set_stylebox("pressed", kind, box(p["BUTTON_PRESSED"], p["ACCENT"], 12))
-		t.set_stylebox("disabled", kind, box(p["BUTTON_DISABLED"], p["LINE"], 12))
-		t.set_stylebox("focus", kind, box(Color(0, 0, 0, 0), p["ACCENT"], 12))
-	t.set_stylebox("normal", "LineEdit", box(p["PANEL_LIGHT"], p["LINE"], 10))
-	t.set_stylebox("focus", "LineEdit", box(p["PANEL_LIGHT"], p["ACCENT"], 10))
-	t.set_color("font_color", "LineEdit", p["TEXT"])
-	t.set_color("font_color", "SpinBox", p["TEXT"])
-	t.set_color("caret_color", "LineEdit", p["ACCENT"])
-	t.set_color("selection_color", "LineEdit", p["ACCENT"])
-	t.set_color("font_color", "PopupMenu", p["TEXT"])
-	t.set_color("font_color_hover", "PopupMenu", p["HEADING"])
-	t.set_stylebox("panel", "PopupMenu", box(p["PANEL"], p["LINE"], 8))
-	t.set_stylebox("hover", "PopupMenu", box(p["BUTTON_HOVER"], p["ACCENT"], 6))
-	t.set_stylebox("panel", "PanelContainer", box(p["CARD_BG"], p["LINE"], 16))
-	t.set_stylebox("panel", "Panel", box(p["PANEL"], p["LINE"], 12))
-	t.set_color("font_color", "CheckBox", p["TEXT"])
-	t.set_color("font_color", "ProgressBar", p["TEXT"])
-	t.set_stylebox("bg", "ProgressBar", box(p["PANEL_LIGHT"], p["LINE"], 0))
-	t.set_stylebox("fg", "ProgressBar", box(p["ACCENT"], null, 0))
+		t.set_font("font", kind, font(14, true))
+	for kind in ["Label", "RichTextLabel"]:
+		t.set_color("font_color", kind, p.TEXT)
+		t.set_color("font_color_disabled", kind, p.MUTED)
+	for kind in ["Button", "OptionButton", "CheckBox"]:
+		t.set_color("font_color", kind, p.TEXT)
+		t.set_color("font_color_hover", kind, p.HEADING)
+		t.set_color("font_color_pressed", kind, p.HEADING)
+		t.set_color("font_color_disabled", kind, alpha(p.MUTED, 0.75))
+	var secondary = {"normal": tactile(p.BUTTON), "hover": tactile(p.BUTTON_HOVER),
+		"pressed": tactile(p.BUTTON_PRESSED, 3, 14, 11, true), "disabled": tactile(p.BUTTON_DISABLED, 0),
+		"focus": _ring(p.ACCENT)}
+	_button_set(t, "Button", secondary)
+	_button_set(t, "OptionButton", secondary)
+	var variants = {
+		"primary": [tactile(p.ACCENT), tactile(p.ACCENT.lightened(0.12)), tactile(p.ACCENT.darkened(0.08), 3, 14, 11, true), tactile(p.BUTTON_DISABLED, 0)],
+		"danger": [tactile(p.BAD), tactile(p.BAD.lightened(0.1)), tactile(p.BAD.darkened(0.08), 3, 14, 11, true), tactile(p.BUTTON_DISABLED, 0)],
+		"tab": [box(Color(0, 0, 0, 0), null, 14, 18), box(alpha(p.ACCENT, 0.14), null, 14, 18), box(p.ACCENT, null, 14, 18), box(Color(0, 0, 0, 0), null, 14, 18)],
+		"dock": [box(Color(0, 0, 0, 0), null, 4, 14), box(alpha(p.ACCENT, 0.12), null, 4, 14), box(alpha(p.ACCENT, 0.2), null, 4, 14), box(Color(0, 0, 0, 0), null, 4, 14)]}
+	for name in variants:
+		var states = ["normal", "hover", "pressed", "disabled"]
+		for i in 4:
+			t.set_stylebox(name + "_" + states[i], "Tycoon", variants[name][i])
+		t.set_stylebox(name + "_focus", "Tycoon", _ring(alpha(p.ACCENT, 0.6), 18 if name == "tab" else 11))
+	# Elevation: canvas (background), soft panel, raised card, and a sunken well.
+	t.set_stylebox("panel", "Tycoon", box(p.PANEL, null, 16, 18, 12))
+	t.set_stylebox("card", "Tycoon", box(p.CARD_BG, null, 16, 14, 7))
+	t.set_stylebox("well", "Tycoon", box(p.PANEL_LIGHT, null, 6, 16))
+	t.set_stylebox("float", "Tycoon", box(alpha(p.CARD_BG, 0.94), alpha(p.ACCENT, 0.45), 22, 18, 18))
+	var toast = box(p.CARD_BG, null, 16, 16, 8)
+	t.set_stylebox("toast", "Tycoon", toast)
+	t.set_stylebox("canvas_board", "Tycoon", box(p.PANEL_LIGHT, null, 0, 14))
+	t.set_stylebox("progress_warn", "Tycoon", box(p.WARN, null, 0, 7))
+	t.set_stylebox("panel", "PanelContainer", t.get_stylebox("card", "Tycoon"))
+	t.set_stylebox("panel", "Panel", t.get_stylebox("panel", "Tycoon"))
+	t.set_stylebox("normal", "LineEdit", box(p.PANEL_LIGHT, p.LINE, 12, 10))
+	t.set_stylebox("focus", "LineEdit", _ring(p.ACCENT, 10))
+	t.set_color("font_color", "LineEdit", p.TEXT)
+	t.set_color("font_color", "SpinBox", p.TEXT)
+	t.set_color("caret_color", "LineEdit", p.ACCENT)
+	t.set_color("selection_color", "LineEdit", alpha(p.ACCENT, 0.5))
+	t.set_color("font_color", "PopupMenu", p.TEXT)
+	t.set_color("font_color_hover", "PopupMenu", p.HEADING)
+	t.set_stylebox("panel", "PopupMenu", box(p.CARD_BG, p.LINE, 8, 12, 10))
+	t.set_stylebox("hover", "PopupMenu", box(alpha(p.ACCENT, 0.18), null, 6, 8))
+	t.set_stylebox("panel", "TooltipPanel", box(p.HEADING, null, 10, 8, 6))
+	t.set_color("font_color", "TooltipLabel", p.CARD_BG)
+	t.set_font("font", "TooltipLabel", font(13))
+	t.set_color("font_color", "ProgressBar", p.TEXT)
+	t.set_stylebox("bg", "ProgressBar", box(p.PANEL_LIGHT, null, 0, 7))
+	t.set_stylebox("fg", "ProgressBar", box(p.ACCENT, null, 0, 7))
+	for kind in ["VScrollBar", "HScrollBar"]:
+		var track = box(Color(0, 0, 0, 0), null, 4, 4)
+		t.set_stylebox("scroll", kind, track)
+		t.set_stylebox("grabber", kind, box(alpha(p.MUTED, 0.35), null, 4, 4))
+		t.set_stylebox("grabber_highlight", kind, box(alpha(p.MUTED, 0.6), null, 4, 4))
+		t.set_stylebox("grabber_pressed", kind, box(p.ACCENT, null, 4, 4))
 	for kind in ["HSlider", "VSlider"]:
-		t.set_stylebox("slider", kind, box(p["LINE"], null, 4))
-		t.set_stylebox("grabber_area", kind, box(p["ACCENT"], null, 4))
-		t.set_stylebox("grabber_area_highlight", kind, box(p["ACCENT"].lightened(0.14), null, 4))
+		t.set_stylebox("slider", kind, box(p.LINE, null, 4, 4))
+		t.set_stylebox("grabber_area", kind, box(p.ACCENT, null, 4, 4))
+		t.set_stylebox("grabber_area_highlight", kind, box(p.ACCENT.lightened(0.14), null, 4, 4))
 	return t
+
+# A plain rounded rectangle for custom drawing.
+static func rounded(colour, radius, border = null, width = 0):
+	var s = StyleBoxFlat.new()
+	s.bg_color = colour
+	s.set_corner_radius_all(radius)
+	if border != null:
+		s.border_color = border
+		s.set_border_width_all(width)
+	return s
+
+# A node card with a coloured header band.
+static func node_frame(header, selected):
+	var s = box(color("CARD_BG"), null, 12, 12, 10 if selected else 6)
+	s.border_color = header
+	s.border_width_top = 30
+	for side in ["left", "right", "bottom"]:
+		s.set("border_width_" + side, 2 if selected else 0)
+	s.content_margin_top = 36
+	s.content_margin_bottom = 10
+	return s
+
+static func named(style_name):
+	return theme().get_stylebox(style_name, "Tycoon")
+
+# Gives a control a named variant that is re-applied whenever the theme changes.
+static func skin(node, role):
+	node.set_meta("skin", role)
+	_apply_skin(node)
+	return node
+
+# Same for a label colour, by palette key.
+static func ink(node, key):
+	node.set_meta("ink", key)
+	node.add_color_override("font_color", color(key))
+	return node
+
+static func _apply_skin(node):
+	var t = theme()
+	var role = node.get_meta("skin")
+	if role in ["panel", "card", "well", "float"]:
+		node.add_stylebox_override("panel", t.get_stylebox(role, "Tycoon"))
+		return
+	var p = palette()
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		node.add_stylebox_override(state, t.get_stylebox(role + "_" + state, "Tycoon"))
+	var on = p.ON_ACCENT if role in ["primary", "tab"] else (Color.white if role == "danger" else p.HEADING)
+	var off = p.ON_ACCENT if role == "primary" else (Color.white if role == "danger" else p.SUBTLE)
+	node.add_color_override("font_color", off)
+	node.add_color_override("font_color_hover", off if role in ["primary", "danger"] else p.HEADING)
+	node.add_color_override("font_color_pressed", on)
+	node.add_color_override("font_color_disabled", alpha(p.MUTED, 0.75))
+
+static func restyle(node):
+	if node.has_meta("skin"):
+		_apply_skin(node)
+	if node.has_meta("ink"):
+		node.add_color_override("font_color", color(node.get_meta("ink")))
+	if node is CanvasItem:
+		node.update()
+	for child in node.get_children():
+		restyle(child)
 
 static func background_texture():
 	var gradient = Gradient.new()
@@ -195,6 +360,7 @@ static func update_background(background):
 
 static func apply_theme(root):
 	root.theme = theme()
+	restyle(root)
 	var background = root.get_node_or_null("ThemeBackground")
 	update_background(background)
 
@@ -205,6 +371,7 @@ static func screen(root, title, subtitle):
 	center.set_anchors_and_margins_preset(Control.PRESET_WIDE)
 	root.add_child(center)
 	var panel = PanelContainer.new()
+	skin(panel, "panel")
 	panel.rect_min_size = Vector2(460, 0)
 	center.add_child(panel)
 	var v = vbox(panel, 14)
@@ -232,8 +399,8 @@ static func note(text_value):
 static func button(text_value, target, method, args = []):
 	var b = Button.new()
 	b.text = text_value
-	b.rect_min_size = Vector2(0, 42)
-	b.add_font_override("font", font(15, true))
+	b.rect_min_size = Vector2(0, 40)
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.connect("pressed", target, method, args)
 	return b
 
@@ -254,9 +421,33 @@ static func card(parent, title):
 	var panel = PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(panel)
-	var v = vbox(panel)
-	v.add_child(label(title.to_upper(), 13, color("SUBTLE"), true))
+	var v = vbox(panel, 8)
+	var heading = label(title, 15, color("HEADING"), true)
+	heading.clip_text = true
+	v.add_child(heading)
 	return v
+
+# A small coloured pill for status, cost or effect.
+static func badge(parent, text_value, key = "ACCENT", wrap = false):
+	var l = label(text_value, 13, color(key), true)
+	var s = box(alpha(color(key), 0.15), null, 10, 9)
+	s.content_margin_top = 3
+	s.content_margin_bottom = 3
+	l.add_stylebox_override("normal", s)
+	if wrap:
+		l.autowrap = true
+		l.rect_min_size.x = 120
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	else:
+		l.size_flags_horizontal = 0
+	parent.add_child(l)
+	return l
+
+static func primary(b):
+	return skin(b, "primary")
+
+static func danger(b):
+	return skin(b, "danger")
 
 static func money(value):
 	var digits = str(int(abs(value)))
@@ -288,7 +479,7 @@ static func command(text_value, game, name, args, disabled = false):
 static func tabs(parent, game, property, names):
 	var h = hbox(parent, 8)
 	for n in names:
-		h.add_child(toggle(n, game, "set_view", [property, n], game.get(property) == n))
+		h.add_child(skin(toggle(n, game, "set_view", [property, n], game.get(property) == n), "tab"))
 
 static func stat(row, title, value):
 	card(row, title).add_child(label(value, 24, null, true))
