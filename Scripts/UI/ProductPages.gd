@@ -3,6 +3,7 @@ extends Reference
 
 const UI = preload("res://Scripts/UI/UI.gd")
 const Products = preload("res://Scripts/Products/Products.gd")
+const Training = preload("res://Scripts/Products/Training.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const ModelStudio = preload("res://Scripts/Products/ModelStudio.gd")
@@ -122,10 +123,13 @@ static func _cost_note(cat):
 static func _draft(root, game, p):
 	var v = UI.card(root, "%s — model configuration" % p.name)
 	_model_configuration(v, game, p)
+	_training_setup(root, game, p)
 	_team(root, game, p, v)
 	_budget(v, game, p)
 	var graph_ready = ModelStudio.architecture_report(p.model).connected
-	v.add_child(UI.command("Begin development", game, "start_development", [p.id],
+	var upfront = Training.upfront_cost(p)
+	var begin = "Begin development" if upfront == 0 else "Begin training run (%s up front)" % UI.money(upfront)
+	v.add_child(UI.command(begin, game, "start_development", [p.id],
 			p.assigned.empty() or p.budget_per_day <= 0 or not graph_ready))
 	v.add_child(UI.note("Budget pays for speed; a reference budget is %s a day." % UI.money(int(game.sim.products.categories[p.category].dev_cost_per_day))))
 
@@ -195,6 +199,8 @@ static func _progress(root, game, p):
 	var days = int(ceil((p.dev_needed - p.progress) / max(0.01, Products.daily_points(c, game.sim, p))))
 	UI.line(v, "Progress", "%d%%, about %d days left" % [int(100.0 * p.progress / max(1, p.dev_needed)), days])
 	UI.line(v, "Team", "%d people, %s a day" % [p.assigned.size(), UI.money(p.budget_per_day)])
+	if p.status == "development":
+		_training_live(v, game, p)
 	if p.update == "":
 		_budget(v, game, p)
 	_team(root, game, p, v)
@@ -208,6 +214,11 @@ static func _ready(root, game, p):
 	var v = UI.card(root, "%s — ready to launch" % p.name)
 	UI.line(v, "Quality", str(int(round(p.quality))))
 	UI.line(v, "Reliability", str(int(round(p.reliability))))
+	_hallucination_line(v, p)
+	var run = Training.of(p)
+	if not run.red_team:
+		var cost = Training.RED_TEAM_COST * Training.SIZE_SCALE[p.model.model_size]
+		v.add_child(UI.command("Red team it first (%s, %d days, fewer made-up answers)" % [UI.money(cost), Training.RED_TEAM_DAYS], game, "red_team", [p.id]))
 	var h = UI.hbox(v)
 	var spin = _spin(game, "product_price", int(game.sim.products.max_price))
 	spin.min_value = 1
@@ -246,6 +257,10 @@ static func _profile(root, game, p):
 		UI.line(v, "Price", UI.money(p.price) + " a month")
 		UI.line(v, "Revenue last month", UI.money(p.revenue_last), UI.color("GOOD") if p.revenue_last >= p.opex_last else UI.color("BAD"))
 		UI.line(v, "Operating cost", "%s a day" % UI.money(int(cat.op_cost_per_day)))
+		_hallucination_line(v, p)
+		var run = Training.of(p)
+		v.add_child(UI.command("Stop training on user prompts" if run.telemetry else "Train on user prompts (better updates, privacy complaints)", game, "set_telemetry", [p.id, not run.telemetry]))
+		_training_log(v, run)
 		var actions = UI.card(root, "Actions")
 		var busy = p.update != ""
 		actions.add_child(UI.command("Improve capabilities (new version)", game, "start_update", [p.id], busy or p.assigned.empty() or p.budget_per_day <= 0))
@@ -336,3 +351,61 @@ static func _options(parent, game, p, title, command, values, current, allowed, 
 		var open = value == current or value in allowed or (typeof(value) == TYPE_INT and float(value) in allowed)
 		b.disabled = not open or game.company.insolvent
 		row.add_child(b)
+
+# --- training run -------------------------------------------------------------
+
+static func _hallucination_line(v, p):
+	var rate = Training.hallucination(Training.of(p))
+	UI.line(v, "Made-up answers", "%d%%" % int(round(rate)), UI.color("GOOD" if rate <= 12 else ("WARN" if rate <= 18 else "BAD")))
+
+static func _choice(parent, game, p, title, key, values, labels):
+	var row = UI.hbox(parent, 6)
+	row.add_child(UI.clipped(title))
+	for i in values.size():
+		var on = str(Training.of(p)[key]) == str(values[i])
+		var b = UI.skin(UI.toggle(labels[i], game, "run", ["set_training_option", [p.id, key, values[i]]], on), "tab")
+		b.disabled = game.company.insolvent
+		row.add_child(b)
+
+# Data mix and protections, with what they will cost and do.
+static func _training_setup(root, game, p):
+	var run = Training.of(p)
+	var v = UI.card(root, "Training data and run")
+	for source in Training.SOURCES:
+		var row = UI.hbox(v, 6)
+		var name = UI.clipped(Training.SOURCE_LABELS[source])
+		name.hint_tooltip = Training.SOURCE_HELP[source]
+		name.mouse_filter = Control.MOUSE_FILTER_STOP
+		row.add_child(name)
+		var less = UI.command("-10", game, "set_training_mix", [p.id, source, -10], run.mix[source] <= 0)
+		row.add_child(less)
+		var share = UI.label("%d%%" % run.mix[source], 15, UI.color("HEADING"), true)
+		share.rect_min_size.x = 48
+		share.align = Label.ALIGN_CENTER
+		row.add_child(share)
+		row.add_child(UI.command("+10", game, "set_training_mix", [p.id, source, 10], Training.public_share(run) < 10))
+	v.add_child(UI.note("The other %d%% is free public datasets. Licensed, human and synthetic data cost more for bigger models. Hover a source to see what it does." % Training.public_share(run)))
+	_choice(v, game, p, "Data cleaning (stops poisoned data)", "cleaning", [0, 1, 2], Training.CLEANING)
+	_choice(v, game, p, "Safety training (safer, slightly weaker)", "safety", [0, 1, 2], Training.SAFETY)
+	_choice(v, game, p, "Checkpoints (safer, slower)", "checkpoints", ["off", "regular", "frequent"], ["Off", "Regular", "Frequent"])
+	UI.line(v, "Paid up front", UI.money(Training.upfront_cost(p)))
+	UI.line(v, "Quality from data and safety", "%+d" % int(round(Training.quality_modifier(run))))
+	_hallucination_line(v, p)
+	var risk = 100.0 * (1.0 - pow(1.0 - Training.daily_risk(game.company, game.sim, p), 30))
+	UI.line(v, "Chance of trouble each month", "%d%%" % int(round(risk)) if risk > 0 else "None for small models")
+
+static func _training_live(v, game, p):
+	var run = Training.of(p)
+	if Training.blocked(p):
+		UI.badge(v, "Loss spike: training is paused until you decide", "BAD", true)
+		var h = UI.hbox(v)
+		h.add_child(UI.primary(UI.command("Lower the learning rate (redo 5%)", game, "resolve_incident", [p.id, "lower"])))
+		h.add_child(UI.danger(UI.command("Push through (half the time lose 25%)", game, "resolve_incident", [p.id, "push"])))
+	if Training.daily_risk(game.company, game.sim, p) > 0:
+		_choice(v, game, p, "Checkpoints", "checkpoints", ["off", "regular", "frequent"], ["Off", "Regular", "Frequent"])
+	_training_log(v, run)
+
+static func _training_log(v, run):
+	for i in range(run.log.size() - 1, -1, -1):
+		var line = UI.note("%s: %s" % [Calendar.text(run.log[i].day), run.log[i].text])
+		v.add_child(line)

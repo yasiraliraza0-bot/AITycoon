@@ -8,6 +8,7 @@ const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const ImageViewer = preload("res://Scripts/UI/ImageViewer.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
+const Training = preload("res://Scripts/Products/Training.gd")
 const Products = preload("res://Scripts/Products/Products.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
@@ -32,6 +33,7 @@ const GROUPS = [
 	["business", "finance", "Business", ["Finance", "Marketing", "Market"], "Money, marketing and market"]]
 const TOP_HEIGHT = 68
 const SIDE_WIDTH = 96
+const TRAINING_COMMANDS = ["set_training_mix", "set_training_option", "resolve_incident", "red_team", "set_telemetry"]
 const PRODUCT_COMMANDS = ["create", "set_budget", "start_development", "launch",
 	"start_update", "fix_reliability", "assign_dev", "unassign_dev", "set_model_capability", "set_model_size", "set_model_graph",
 	"set_model_quantization", "set_model_context", "set_model_training", "buy_data"]
@@ -442,7 +444,7 @@ func _pr_waiting():
 
 func _launch_waiting():
 	for p in company.products:
-		if p.status == "ready":
+		if p.status == "ready" or Training.blocked(p):
 			return true
 	return false
 
@@ -452,6 +454,10 @@ func refresh():
 	_show_status(message, UI.color("TEXT"))
 	if company.insolvent:
 		_show_status("Out of cash. Your company cannot pay its bills. Start a new game from the main menu.", UI.color("BAD"))
+	elif not (panel.visible and page == "Products"):
+		for p in company.products:
+			if Training.blocked(p):
+				_show_status("%s: training loss spike. Open Studio, then Products, to decide." % p.name, UI.color("BAD"))
 	_update_hud()
 	if content != null:
 		scroll.remove_child(content)
@@ -531,6 +537,9 @@ func run(command, args):
 		target = Staff
 	elif command in PRODUCT_COMMANDS:
 		target = Products
+		prefix = [company, sim]
+	elif command in TRAINING_COMMANDS:
+		target = Training
 		prefix = [company, sim]
 	elif command in INFRA_COMMANDS:
 		target = Infrastructure
