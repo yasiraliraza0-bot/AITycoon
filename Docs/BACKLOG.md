@@ -7,8 +7,10 @@ The 100 wanted features, by number, grouped into build steps. Some later items a
 
 These are simple first versions: data choices are percentage shares, poisoning raises the chance of a loss spike, and the alignment tax lowers quality only.
 
-## Step 2 - Rival companies
+## Step 2 - Rival companies (built)
 61 poaching wars, 68 acqui-hires, 76 benchmark leaderboards, 77 benchmark gaming, 78 shadow drops, 79 price wars, 80 GPU exclusivity, 84 distillation by rivals.
+
+Simple first versions: rivals are scores per market, not full companies with their own cash and products; the chip deal only slows rivals.
 
 ## Step 3 - Investors and board
 66 boardroom coups, 67 non-profit or for-profit, 70 equity and options, 81 cloud partnerships, 82 venture rounds and IPO, 83 hype cycles and AI winters.

@@ -115,3 +115,6 @@ The UI issues commands and renders results; it is not the authority for game rul
 
 ## Training runs
 `Scripts/Products/Training.gd` owns `product.run`: data mix, cleaning, safety, checkpoints, incidents, red team and telemetry. Defaults are neutral, so a small model on public data behaves as before and costs nothing extra. Medium and larger runs pay up front and can hit seeded loss spikes (player decides) or hardware failures (rolled back by checkpoint level). Saves without `run` load the defaults.
+
+## Rival companies
+`Data/rivals.json` defines the companies; `Scripts/Rivals/Rivals.gd` owns `company.rivals` (scores per market, health, price wars, recruiting offers, news). Rivals advance once a month; offers expire daily. All chance is seeded from company and day. `market_factor()` scales product customer growth and is neutral while rivals are weak. Older saves have no rival state and get it on the next day.

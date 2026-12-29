@@ -1,0 +1,12 @@
+{"rivals": [
+{"id": "northlight", "name": "Northlight Labs", "style": "Careful, safety-first research lab", "from_year": 2014, "aggression": 0.3,
+ "categories": {"language": [30, 4.8], "coding": [20, 4.8], "enterprise": [25, 4.2]}},
+{"id": "meridian", "name": "Meridian Dynamics", "style": "Sells to large companies", "from_year": 2014, "aggression": 0.4,
+ "categories": {"enterprise": [34, 4.4], "voice": [28, 4.2], "coding": [24, 4.2]}},
+{"id": "vantage", "name": "Vantage AI", "style": "Spends heavily and moves fast", "from_year": 2015, "aggression": 0.9,
+ "categories": {"language": [36, 5.4], "image": [26, 6.0], "video": [12, 6.2]}},
+{"id": "opencircuit", "name": "Open Circuit", "style": "Gives models away cheaply", "from_year": 2016, "aggression": 0.6,
+ "categories": {"language": [34, 4.8], "coding": [32, 5.0], "voice": [30, 4.6]}},
+{"id": "kestrel", "name": "Kestrel Vision", "style": "Pictures and video specialist", "from_year": 2017, "aggression": 0.55,
+ "categories": {"image": [46, 5.2], "video": [32, 5.8]}}
+]}

@@ -9,6 +9,7 @@ const Pipeline = preload("res://Scripts/Production/Pipeline.gd")
 const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const News = preload("res://Scripts/Simulation/News.gd")
+const Rivals = preload("res://Scripts/Rivals/Rivals.gd")
 const Products = preload("res://Scripts/Products/Products.gd")
 const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
 const TechData = preload("res://Scripts/Research/TechData.gd")
@@ -25,7 +26,10 @@ var news = News.new() # deterministic industry events (GDD section 14)
 
 var products = {} # product category definitions (Phase 4)
 
+var rivals = []
+
 func _init():
+	rivals = _load_json("res://Data/rivals.json").rivals
 	data = _load_json(DATA_PATH)
 	office = _load_json("res://Data/office.json")
 	office.tiers = _load_json("res://Data/office_tiers.json").tiers
@@ -57,6 +61,7 @@ func new_company(company_name, founder, difficulty):
 	c.employees = [Staff.founder(c.founder, int(data.founder_salary_per_day))]
 	c.rooms = Office.starting_rooms(office)
 	Staff.refresh_candidates(c, office)
+	Rivals.ensure(c, self)
 	c.cash_history = [c.finance.cash]
 	return c
 
@@ -137,6 +142,7 @@ func advance_day(c):
 	if new_month:
 		c.finance.start_month()
 	Marketing.advance_day(c)
+	Rivals.daily(c, self)
 	if c.day % 180 == 0:
 		Marketing.add_pr_event(c, "Industry conference invitation", "Your team has been invited to present its work at an industry conference. Decide how to respond.", [
 			{"label": "Attend and present", "cost": 2500, "reputation": {"technical_credibility": 2.0, "public_perception": 1.0}},
@@ -196,6 +202,7 @@ func advance_day(c):
 			c.marketing.reputation.customer_trust = clamp(float(c.marketing.reputation.customer_trust) + TechEffects.totals(c, office).trust, 0.0, 100.0)
 			Staff.refresh_candidates(c, office)
 		if new_month:
+			Rivals.monthly(c, self)
 			Products.monthly(c, self)
 	c.cash_history.append(c.finance.cash)
 	if c.cash_history.size() > Company.HISTORY_LIMIT:

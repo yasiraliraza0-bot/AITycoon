@@ -7,6 +7,7 @@ const OfficePages = preload("res://Scripts/UI/OfficePages.gd")
 const StaffPages = preload("res://Scripts/UI/StaffPages.gd")
 const InfrastructurePages = preload("res://Scripts/UI/InfrastructurePages.gd")
 const ProductPages = preload("res://Scripts/UI/ProductPages.gd")
+const RivalPages = preload("res://Scripts/UI/RivalPages.gd")
 const Finance = preload("res://Scripts/Finance/Finance.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
@@ -35,8 +36,7 @@ static func build(page, root, game):
 		"Office":
 			OfficePages.build(root, game)
 		"Market":
-			var v = UI.card(root, "Market")
-			v.add_child(UI.note("Competitors are not simulated yet. Product demand depends on category, quality, price, reputation and marketing. Industry events are on the News page."))
+			RivalPages.build(root, game)
 		"News":
 			_news(root, game)
 		"Employees":
