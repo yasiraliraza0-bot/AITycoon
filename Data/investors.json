@@ -1,0 +1,12 @@
+{"rounds": [
+{"name": "Seed round", "base": 150000, "equity": 12, "need_reputation": 10, "need_released": 0, "need_revenue": 0},
+{"name": "Series A", "base": 600000, "equity": 18, "need_reputation": 0, "need_released": 1, "need_revenue": 0},
+{"name": "Series B", "base": 2000000, "equity": 15, "need_reputation": 0, "need_released": 1, "need_revenue": 8000},
+{"name": "Series C", "base": 6000000, "equity": 12, "need_reputation": 0, "need_released": 1, "need_revenue": 25000},
+{"name": "Series D", "base": 15000000, "equity": 10, "need_reputation": 0, "need_released": 1, "need_revenue": 60000},
+{"name": "Series E", "base": 30000000, "equity": 8, "need_reputation": 0, "need_released": 1, "need_revenue": 150000},
+{"name": "Series F", "base": 60000000, "equity": 7, "need_reputation": 0, "need_released": 1, "need_revenue": 300000},
+{"name": "Stock market listing", "base": 150000000, "equity": 15, "need_reputation": 0, "need_released": 1, "need_revenue": 500000}
+],
+"mood": {"2014": 45, "2015": 52, "2016": 65, "2017": 72, "2018": 56, "2019": 52, "2020": 62, "2021": 78, "2022": 84, "2023": 88, "2024": 70, "2025": 58, "2026": 46}
+}

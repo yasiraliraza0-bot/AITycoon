@@ -12,8 +12,10 @@ These are simple first versions: data choices are percentage shares, poisoning r
 
 Simple first versions: rivals are scores per market, not full companies with their own cash and products; the chip deal only slows rivals.
 
-## Step 3 - Investors and board
+## Step 3 - Investors and board (built)
 66 boardroom coups, 67 non-profit or for-profit, 70 equity and options, 81 cloud partnerships, 82 venture rounds and IPO, 83 hype cycles and AI winters.
+
+Simple first versions: investors are not separate people, the listing has no share price, and hype cycles change investor mood and company value only, not chip prices.
 
 ## Step 4 - Law, safety and public opinion
 71 whistleblowers, 74 security clearances, 87 jailbreaks, 89 copyright lawsuits, 90 government hearings, 91 lobbying, 92 watermarking, 93 deepfake scandals, 95 interpretability, 96 compute caps, 97 bias and censorship backlash, 98 cyber breaches, 99 job protests.

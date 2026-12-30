@@ -581,6 +581,8 @@ static func summary(c, hw, demand):
 		var entry = {"server": server, "metrics": m}
 		s.breakdown.append(entry)
 	s.owned_capacity = s.baseline + s.server_capacity
+	if not c.board.empty() and c.board.partner_until > c.day:
+		s.owned_capacity += c.board.partner_units # lent by a cloud partner
 	s.rack_power_w = 0.0
 	for rack in c.racks:
 		if int(rack.location) != LOCATION_UNPLACED:
