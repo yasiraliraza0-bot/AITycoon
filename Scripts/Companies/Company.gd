@@ -51,3 +51,4 @@ var pipeline = {"nodes": [], "links": [], "next_id": 1, "power": 0.0, "skills": 
 # Phase 4
 var products = []
 var rivals = {} # competing companies, offers and news (see Rivals.gd)
+var board = {} # charter, shares, investors and board goals (see Board.gd)

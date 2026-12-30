@@ -9,6 +9,7 @@ const Pipeline = preload("res://Scripts/Production/Pipeline.gd")
 const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const News = preload("res://Scripts/Simulation/News.gd")
+const Board = preload("res://Scripts/Board/Board.gd")
 const Rivals = preload("res://Scripts/Rivals/Rivals.gd")
 const Products = preload("res://Scripts/Products/Products.gd")
 const Marketing = preload("res://Scripts/Marketing/Marketing.gd")
@@ -27,9 +28,11 @@ var news = News.new() # deterministic industry events (GDD section 14)
 var products = {} # product category definitions (Phase 4)
 
 var rivals = []
+var investors = {}
 
 func _init():
 	rivals = _load_json("res://Data/rivals.json").rivals
+	investors = _load_json("res://Data/investors.json")
 	data = _load_json(DATA_PATH)
 	office = _load_json("res://Data/office.json")
 	office.tiers = _load_json("res://Data/office_tiers.json").tiers
@@ -204,6 +207,7 @@ func advance_day(c):
 		if new_month:
 			Rivals.monthly(c, self)
 			Products.monthly(c, self)
+			Board.monthly(c, self)
 	c.cash_history.append(c.finance.cash)
 	if c.cash_history.size() > Company.HISTORY_LIMIT:
 		c.cash_history.pop_front()

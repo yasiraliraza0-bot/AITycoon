@@ -26,6 +26,7 @@ static func _offers(root, game):
 		v.add_child(UI.note("Skill %d, morale %d. Matching costs %s now and raises pay by 25%%." % [e.skill, int(e.morale), UI.money(offer.bonus)]))
 		var h = UI.hbox(v)
 		h.add_child(UI.primary(UI.command("Match the offer", game, "counter_offer", [offer.id])))
+		h.add_child(UI.command("Offer 1% in shares", game, "counter_with_options", [offer.id]))
 		h.add_child(UI.command("Let them go", game, "let_go", [offer.id]))
 
 # One small table per market that has a competitor or one of your products.

@@ -8,6 +8,7 @@ const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const ImageViewer = preload("res://Scripts/UI/ImageViewer.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
+const Board = preload("res://Scripts/Board/Board.gd")
 const Rivals = preload("res://Scripts/Rivals/Rivals.gd")
 const Training = preload("res://Scripts/Products/Training.gd")
 const Products = preload("res://Scripts/Products/Products.gd")
@@ -22,7 +23,7 @@ const Vignette = preload("res://Scripts/UI/Vignette.gd")
 const OfficeView = preload("res://Scripts/UI/OfficeView.gd")
 const ProductionView = preload("res://Scripts/UI/ProductionView.gd")
 const DataCenterView = preload("res://Scripts/UI/DataCenterView.gd")
-const PAGES = ["Dashboard", "Office", "Research", "Products", "Market", "News", "Employees", "Finance", "Marketing", "Infrastructure"]
+const PAGES = ["Dashboard", "Office", "Research", "Products", "Market", "Investors", "News", "Employees", "Finance", "Marketing", "Infrastructure"]
 const SPEEDS = [0, 1, 2, 5]
 const SPEED_ICONS = ["pause", "play", "fast", "faster"]
 # Dock groups: id, icon, caption, pages shown as tabs, tooltip.
@@ -31,9 +32,11 @@ const GROUPS = [
 	["research", "flask", "Research", ["Research", "News"], "Research and industry news"],
 	["studio", "production", "Studio", ["Products"], "Model studio: train your AI and build products"],
 	["infra", "servers", "Servers", ["Infrastructure"], "Data centers and hardware"],
-	["business", "finance", "Business", ["Finance", "Marketing", "Market"], "Money, marketing and market"]]
+	["business", "finance", "Business", ["Finance", "Marketing", "Market", "Investors"], "Money, marketing, market and investors"]]
 const TOP_HEIGHT = 68
 const SIDE_WIDTH = 96
+const BOARD_COMMANDS = ["choose_charter", "raise_round", "sign_partnership", "grant_options",
+	"counter_with_options", "buy_back"]
 const RIVAL_COMMANDS = ["counter_offer", "let_go", "poach_researcher", "acquire", "chip_deal",
 	"cheat_benchmarks", "shadow_drop", "set_rate_limit"]
 const TRAINING_COMMANDS = ["set_training_mix", "set_training_option", "resolve_incident", "red_team", "set_telemetry"]
@@ -66,7 +69,8 @@ var research_tab = "Tree"
 var branch = "ml"
 var tech_id = "ml_stats"
 var confirm_cancel = ""
-const CONFIRM_COMMANDS = ["decommission_server", "cloud_cancel_contract", "acquire", "let_go", "cheat_benchmarks"]
+const CONFIRM_COMMANDS = ["decommission_server", "cloud_cancel_contract", "acquire", "let_go", "cheat_benchmarks", "raise_round", "sign_partnership",
+	"buy_back", "choose_charter"]
 var slot = 1
 var profile_id = -1
 var confirm_fire = -1
@@ -431,7 +435,9 @@ func _update_hud():
 	nav["Marketing"].badge = _pr_waiting()
 	nav["Products"].badge = _launch_waiting()
 	nav["Market"].badge = not Rivals.state(company).offers.empty()
-	group_buttons[4].badge = _pr_waiting() or not Rivals.state(company).offers.empty()
+	var board_warning = Board.state(company).warning_until > 0
+	nav["Investors"].badge = board_warning
+	group_buttons[4].badge = _pr_waiting() or not Rivals.state(company).offers.empty() or board_warning
 	group_buttons[2].badge = _launch_waiting()
 	UI.ink(cash_label, "BAD" if company.insolvent else "GOOD")
 	tier_label.text = Tiers.current(company, sim.office).name
@@ -457,7 +463,7 @@ func refresh():
 	var offset = scroll.scroll_vertical
 	_show_status(message, UI.color("TEXT"))
 	if company.insolvent:
-		_show_status("Out of cash. Your company cannot pay its bills. Start a new game from the main menu.", UI.color("BAD"))
+		_show_status("The board removed you from your company. Start a new game from the main menu." if Board.state(company).ousted else "Out of cash. Your company cannot pay its bills. Start a new game from the main menu.", UI.color("BAD"))
 	elif not (panel.visible and page in ["Products", "Market"]):
 		for offer in Rivals.state(company).offers:
 			var person = Staff.find(company.employees, offer.employee)
@@ -551,6 +557,9 @@ func run(command, args):
 		prefix = [company, sim]
 	elif command in RIVAL_COMMANDS:
 		target = Rivals
+		prefix = [company, sim]
+	elif command in BOARD_COMMANDS:
+		target = Board
 		prefix = [company, sim]
 	elif command in INFRA_COMMANDS:
 		target = Infrastructure

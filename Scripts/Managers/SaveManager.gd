@@ -2,6 +2,7 @@ extends Reference
 # Versioned JSON saves with validation and one backup.
 
 const Company = preload("res://Scripts/Companies/Company.gd")
+const Board = preload("res://Scripts/Board/Board.gd")
 const Rivals = preload("res://Scripts/Rivals/Rivals.gd")
 const Training = preload("res://Scripts/Products/Training.gd")
 const Products = preload("res://Scripts/Products/Products.gd")
@@ -35,7 +36,7 @@ func save(c):
 		"products": c.products, "marketing": c.marketing,
 		"completed": c.completed, "projects": c.projects, "breakthroughs": c.breakthroughs,
 		"research_log": c.research_log, "discounts": c.discounts, "cloud": c.cloud,
-		"pipeline": c.pipeline, "rivals": c.rivals}
+		"pipeline": c.pipeline, "rivals": c.rivals, "board": c.board}
 	data.merge(Infrastructure.save_data(c), true)
 	var file = File.new()
 	var error = file.open(path + ".tmp", File.WRITE)
@@ -249,6 +250,43 @@ func _read_bench(value):
 		mark[key] = value[key]
 	return mark
 
+# Shares and board; an older save has none and starts with the founder owning everything.
+func _read_board(value):
+	if value == null or (typeof(value) == TYPE_DICTIONARY and value.empty()):
+		return {}
+	if typeof(value) != TYPE_DICTIONARY or not value.get("charter") in ["profit", "nonprofit"] \
+			or typeof(value.get("ousted")) != TYPE_BOOL or typeof(value.get("goal")) != TYPE_DICTIONARY \
+			or typeof(value.get("granted")) != TYPE_DICTIONARY or typeof(value.get("log")) != TYPE_ARRAY:
+		return null
+	var result = Board.empty_state()
+	for key in ["ownership", "confidence", "mood"]:
+		if not _is_number(value.get(key)) or value[key] > 100:
+			return null
+		result[key] = float(value[key])
+	for key in ["round", "post_money", "partner_units", "partner_until", "warning_until"]:
+		if not _is_count(value.get(key)):
+			return null
+		result[key] = int(value[key])
+	if result.round > 8 or result.partner_units > Board.PARTNER_UNITS:
+		return null
+	result.charter = value.charter
+	result.ousted = value.ousted
+	var goal = value.goal
+	if not goal.empty():
+		if not goal.get("kind") in ["release", "revenue"] or not _is_count(goal.get("target")) \
+				or not _is_count(goal.get("deadline")) or typeof(goal.get("hype")) != TYPE_BOOL:
+			return null
+		result.goal = {"kind": goal.kind, "target": int(goal.target), "deadline": int(goal.deadline), "hype": goal.hype}
+	for key in value.granted:
+		if not _is_count(value.granted[key]):
+			return null
+		result.granted[str(key)] = int(value.granted[key])
+	for entry in value.log:
+		if typeof(entry) != TYPE_DICTIONARY or not _is_count(entry.get("day")) or typeof(entry.get("text")) != TYPE_STRING:
+			return null
+		result.log.append({"day": int(entry.day), "text": entry.text})
+	return result
+
 # Rival companies; an older save has none and they are created on the next day.
 func _read_rivals(value):
 	if value == null or (typeof(value) == TYPE_DICTIONARY and value.empty()):
@@ -415,6 +453,11 @@ func _read(file_path):
 		push_warning("Rejected save: invalid rival state")
 		return null
 	c.rivals = rivals
+	var board = _read_board(d.get("board"))
+	if board == null:
+		push_warning("Rejected save: invalid board state")
+		return null
+	c.board = board
 	for value in d.cash_history:
 		if not _is_count(value):
 			return null
@@ -428,7 +471,7 @@ func _read(file_path):
 			# saves omit them; v3 infrastructure saves include them). Development
 			# was added with products, so pre-products saves of any version default it.
 			var fallback = null
-			if version == 1 or category in ["compute", "development", "product_ops", "asset_sales"]:
+			if version == 1 or category in ["compute", "development", "product_ops", "asset_sales", "investment", "buyback"]:
 				fallback = 0
 			elif version < 4 and category in c.finance.INFRASTRUCTURE_CATEGORIES:
 				fallback = 0

@@ -7,7 +7,7 @@ const UI = preload("res://Scripts/UI/UI.gd")
 const VIEWS = [["Dashboard", "", ""], ["Office", "office_tab", "My office"], ["Office", "office_tab", "Next tier"],
 	["Office", "office_tab", "Overview"], ["Office", "office_tab", "Upgrades"],
 	["Research", "", ""], ["Products", "product_tab", "Portfolio"], ["Products", "product_tab", "Develop"],
-	["Market", "", ""], ["News", "", ""], ["Employees", "staff_tab", "Directory"], ["Employees", "staff_tab", "Recruit"],
+	["Market", "", ""], ["Investors", "", ""], ["News", "", ""], ["Employees", "staff_tab", "Directory"], ["Employees", "staff_tab", "Recruit"],
 	["Employees", "staff_tab", "Departments"], ["Finance", "", ""], ["Marketing", "", ""],
 	["Infrastructure", "infra_tab", "Overview"], ["Infrastructure", "infra_tab", "Hardware"],
 	["Infrastructure", "infra_tab", "Servers"], ["Infrastructure", "infra_tab", "Data centers"],

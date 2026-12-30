@@ -118,3 +118,6 @@ The UI issues commands and renders results; it is not the authority for game rul
 
 ## Rival companies
 `Data/rivals.json` defines the companies; `Scripts/Rivals/Rivals.gd` owns `company.rivals` (scores per market, health, price wars, recruiting offers, news). Rivals advance once a month; offers expire daily. All chance is seeded from company and day. `market_factor()` scales product customer growth and is neutral while rivals are weak. Older saves have no rival state and get it on the next day.
+
+## Investors and board
+`Scripts/Board/Board.gd` owns `company.board` (charter, shares, rounds, board goal and confidence, investor mood, cloud partnership). Rounds and yearly mood are in `Data/investors.json`. Funding is booked as `investment` income, buybacks as `buyback`. Below half the shares, low confidence starts a 90-day warning and then ends the game. Buybacks cost at least what investors paid, so a round cannot be undone at a profit.

@@ -7,6 +7,7 @@ const OfficePages = preload("res://Scripts/UI/OfficePages.gd")
 const StaffPages = preload("res://Scripts/UI/StaffPages.gd")
 const InfrastructurePages = preload("res://Scripts/UI/InfrastructurePages.gd")
 const ProductPages = preload("res://Scripts/UI/ProductPages.gd")
+const BoardPages = preload("res://Scripts/UI/BoardPages.gd")
 const RivalPages = preload("res://Scripts/UI/RivalPages.gd")
 const Finance = preload("res://Scripts/Finance/Finance.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
@@ -37,6 +38,8 @@ static func build(page, root, game):
 			OfficePages.build(root, game)
 		"Market":
 			RivalPages.build(root, game)
+		"Investors":
+			BoardPages.build(root, game)
 		"News":
 			_news(root, game)
 		"Employees":
@@ -81,8 +84,9 @@ static func _ledger(row, title, ledger):
 	var v = UI.card(row, title)
 	UI.line(v, "Revenue", UI.money(ledger.revenue), UI.color("GOOD"))
 	UI.line(v, "Asset sales", UI.money(ledger.asset_sales), UI.color("GOOD"))
+	UI.line(v, "Funding and grants", UI.money(ledger.investment), UI.color("GOOD"))
 	for key in Finance.CATEGORIES:
-		if key in ["revenue", "asset_sales"]:
+		if key in ["revenue", "asset_sales", "investment"]:
 			continue
 		UI.line(v, Finance.label(key), UI.money(ledger[key]))
 	var net = ledger.revenue + ledger.asset_sales - Finance.expenses_of(ledger)
