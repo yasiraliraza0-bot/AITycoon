@@ -2,6 +2,7 @@ extends Reference
 # Versioned JSON saves with validation and one backup.
 
 const Company = preload("res://Scripts/Companies/Company.gd")
+const Rivals = preload("res://Scripts/Rivals/Rivals.gd")
 const Training = preload("res://Scripts/Products/Training.gd")
 const Products = preload("res://Scripts/Products/Products.gd")
 const ModelStudio = preload("res://Scripts/Products/ModelStudio.gd")
@@ -34,7 +35,7 @@ func save(c):
 		"products": c.products, "marketing": c.marketing,
 		"completed": c.completed, "projects": c.projects, "breakthroughs": c.breakthroughs,
 		"research_log": c.research_log, "discounts": c.discounts, "cloud": c.cloud,
-		"pipeline": c.pipeline}
+		"pipeline": c.pipeline, "rivals": c.rivals}
 	data.merge(Infrastructure.save_data(c), true)
 	var file = File.new()
 	var error = file.open(path + ".tmp", File.WRITE)
@@ -209,7 +210,8 @@ func _products(list, pcfg, employees):
 		if model_config == null:
 			return null
 		var run = _read_run(p.get("run"))
-		if run == null:
+		var bench = _read_bench(p.get("bench"))
+		if run == null or bench == null:
 			return null
 		for h in p.history:
 			if typeof(h) != TYPE_DICTIONARY or not _is_count(h.get("day")) \
@@ -231,7 +233,65 @@ func _products(list, pcfg, employees):
 				"satisfaction": clamp(float(p.satisfaction), 0.0, 100.0),
 				"op_unpaid": int(p.op_unpaid), "revenue_last": int(p.revenue_last),
 				"opex_last": int(p.opex_last), "opex_month": int(p.opex_month),
-				"history": history, "model": model_config, "run": run})
+				"history": history, "model": model_config, "run": run, "bench": bench})
+	return result
+
+# Benchmark flags on a product; absent in older saves.
+func _read_bench(value):
+	var mark = {"gamed": false, "caught": false, "shadow": false, "hit": false, "limited": false}
+	if value == null:
+		return mark
+	if typeof(value) != TYPE_DICTIONARY:
+		return null
+	for key in mark:
+		if typeof(value.get(key)) != TYPE_BOOL:
+			return null
+		mark[key] = value[key]
+	return mark
+
+# Rival companies; an older save has none and they are created on the next day.
+func _read_rivals(value):
+	if value == null or (typeof(value) == TYPE_DICTIONARY and value.empty()):
+		return {}
+	if typeof(value) != TYPE_DICTIONARY or typeof(value.get("companies")) != TYPE_DICTIONARY \
+			or typeof(value.get("offers")) != TYPE_ARRAY or typeof(value.get("log")) != TYPE_ARRAY \
+			or not _is_count(value.get("chips_until")) or not _is_count(value.get("next_offer")):
+		return null
+	var file = File.new()
+	file.open("res://Data/rivals.json", File.READ)
+	var known = {}
+	for r in parse_json(file.get_as_text()).rivals:
+		known[r.id] = r.categories
+	file.close()
+	var result = Rivals.empty_state()
+	result.chips_until = int(value.chips_until)
+	result.next_offer = int(value.next_offer)
+	for id in value.companies:
+		var company = value.companies[id]
+		if not known.has(id) or typeof(company) != TYPE_DICTIONARY or typeof(company.get("scores")) != TYPE_DICTIONARY \
+				or not _is_number(company.get("health")) or company.health > 100 or not _is_count(company.get("war_until")) \
+				or not company.get("status") in ["active", "closed", "acquired"] \
+				or typeof(company.get("war_in")) != TYPE_STRING or (company.war_in != "" and not known[id].has(company.war_in)):
+			return null
+		var scores = {}
+		for category in company.scores:
+			if not known[id].has(category) or not _is_number(company.scores[category]) or company.scores[category] > 100:
+				return null
+			scores[category] = float(company.scores[category])
+		result.companies[id] = {"scores": scores, "health": float(company.health),
+				"status": company.status, "war_until": int(company.war_until), "war_in": company.war_in}
+	for offer in value.offers:
+		if typeof(offer) != TYPE_DICTIONARY or not offer.get("rival") in known:
+			return null
+		for key in ["id", "employee", "bonus", "until"]:
+			if not _is_count(offer.get(key)):
+				return null
+		result.offers.append({"id": int(offer.id), "rival": offer.rival, "employee": int(offer.employee),
+				"bonus": int(offer.bonus), "until": int(offer.until)})
+	for entry in value.log:
+		if typeof(entry) != TYPE_DICTIONARY or not _is_count(entry.get("day")) or typeof(entry.get("text")) != TYPE_STRING:
+			return null
+		result.log.append({"day": int(entry.day), "text": entry.text})
 	return result
 
 # Training-run state. Saves from before it existed get the neutral defaults.
@@ -350,6 +410,11 @@ func _read(file_path):
 	if version > 1 and not _ids_consistent(c):
 		push_warning("Rejected save: employee IDs contradict each other")
 		return null
+	var rivals = _read_rivals(d.get("rivals"))
+	if rivals == null:
+		push_warning("Rejected save: invalid rival state")
+		return null
+	c.rivals = rivals
 	for value in d.cash_history:
 		if not _is_count(value):
 			return null

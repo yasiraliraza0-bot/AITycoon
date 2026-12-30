@@ -8,6 +8,7 @@ const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const ImageViewer = preload("res://Scripts/UI/ImageViewer.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
+const Rivals = preload("res://Scripts/Rivals/Rivals.gd")
 const Training = preload("res://Scripts/Products/Training.gd")
 const Products = preload("res://Scripts/Products/Products.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
@@ -33,10 +34,12 @@ const GROUPS = [
 	["business", "finance", "Business", ["Finance", "Marketing", "Market"], "Money, marketing and market"]]
 const TOP_HEIGHT = 68
 const SIDE_WIDTH = 96
+const RIVAL_COMMANDS = ["counter_offer", "let_go", "poach_researcher", "acquire", "chip_deal",
+	"cheat_benchmarks", "shadow_drop", "set_rate_limit"]
 const TRAINING_COMMANDS = ["set_training_mix", "set_training_option", "resolve_incident", "red_team", "set_telemetry"]
 const PRODUCT_COMMANDS = ["create", "set_budget", "start_development", "launch",
 	"start_update", "fix_reliability", "assign_dev", "unassign_dev", "set_model_capability", "set_model_size", "set_model_graph",
-	"set_model_quantization", "set_model_context", "set_model_training", "buy_data"]
+	"set_model_quantization", "set_model_context", "set_model_training", "buy_data", "set_price"]
 const INFRA_COMMANDS = ["buy_component", "sell_component", "buy_server", "decommission_server",
 	"buy_rack", "move_rack", "place_server", "install_component", "remove_component",
 	"repair_server", "construct_datacenter", "expand_datacenter",
@@ -63,7 +66,7 @@ var research_tab = "Tree"
 var branch = "ml"
 var tech_id = "ml_stats"
 var confirm_cancel = ""
-const CONFIRM_COMMANDS = ["decommission_server", "cloud_cancel_contract"]
+const CONFIRM_COMMANDS = ["decommission_server", "cloud_cancel_contract", "acquire", "let_go", "cheat_benchmarks"]
 var slot = 1
 var profile_id = -1
 var confirm_fire = -1
@@ -427,7 +430,8 @@ func _update_hud():
 	research_label.text = str(company.completed.size())
 	nav["Marketing"].badge = _pr_waiting()
 	nav["Products"].badge = _launch_waiting()
-	group_buttons[4].badge = _pr_waiting()
+	nav["Market"].badge = not Rivals.state(company).offers.empty()
+	group_buttons[4].badge = _pr_waiting() or not Rivals.state(company).offers.empty()
 	group_buttons[2].badge = _launch_waiting()
 	UI.ink(cash_label, "BAD" if company.insolvent else "GOOD")
 	tier_label.text = Tiers.current(company, sim.office).name
@@ -454,7 +458,11 @@ func refresh():
 	_show_status(message, UI.color("TEXT"))
 	if company.insolvent:
 		_show_status("Out of cash. Your company cannot pay its bills. Start a new game from the main menu.", UI.color("BAD"))
-	elif not (panel.visible and page == "Products"):
+	elif not (panel.visible and page in ["Products", "Market"]):
+		for offer in Rivals.state(company).offers:
+			var person = Staff.find(company.employees, offer.employee)
+			if person != null:
+				_show_status("%s wants to hire %s. Open Business, then Market." % [Rivals.definition(sim, offer.rival).name, person.name], UI.color("BAD"))
 		for p in company.products:
 			if Training.blocked(p):
 				_show_status("%s: training loss spike. Open Studio, then Products, to decide." % p.name, UI.color("BAD"))
@@ -541,6 +549,9 @@ func run(command, args):
 	elif command in TRAINING_COMMANDS:
 		target = Training
 		prefix = [company, sim]
+	elif command in RIVAL_COMMANDS:
+		target = Rivals
+		prefix = [company, sim]
 	elif command in INFRA_COMMANDS:
 		target = Infrastructure
 		prefix = [company, sim.hardware]
@@ -601,6 +612,10 @@ func apply_model_capability(id, key, spin):
 
 func apply_model_graph(graph, id):
 	run("set_model_graph", [id, graph])
+
+func apply_price(id, spin):
+	spin.apply()
+	run("set_price", [id, spin.value])
 
 func apply_budget(id, spin):
 	spin.apply()

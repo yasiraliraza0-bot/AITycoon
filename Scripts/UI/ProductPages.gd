@@ -4,6 +4,7 @@ extends Reference
 const UI = preload("res://Scripts/UI/UI.gd")
 const Products = preload("res://Scripts/Products/Products.gd")
 const Training = preload("res://Scripts/Products/Training.gd")
+const Rivals = preload("res://Scripts/Rivals/Rivals.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const ModelStudio = preload("res://Scripts/Products/ModelStudio.gd")
@@ -219,6 +220,7 @@ static func _ready(root, game, p):
 	if not run.red_team:
 		var cost = Training.RED_TEAM_COST * Training.SIZE_SCALE[p.model.model_size]
 		v.add_child(UI.command("Red team it first (%s, %d days, fewer made-up answers)" % [UI.money(cost), Training.RED_TEAM_DAYS], game, "red_team", [p.id]))
+	_shadow_and_cheat(v, game, p)
 	var h = UI.hbox(v)
 	var spin = _spin(game, "product_price", int(game.sim.products.max_price))
 	spin.min_value = 1
@@ -258,6 +260,7 @@ static func _profile(root, game, p):
 		UI.line(v, "Revenue last month", UI.money(p.revenue_last), UI.color("GOOD") if p.revenue_last >= p.opex_last else UI.color("BAD"))
 		UI.line(v, "Operating cost", "%s a day" % UI.money(int(cat.op_cost_per_day)))
 		_hallucination_line(v, p)
+		_market_controls(v, game, p)
 		var run = Training.of(p)
 		v.add_child(UI.command("Stop training on user prompts" if run.telemetry else "Train on user prompts (better updates, privacy complaints)", game, "set_telemetry", [p.id, not run.telemetry]))
 		_training_log(v, run)
@@ -409,3 +412,41 @@ static func _training_log(v, run):
 	for i in range(run.log.size() - 1, -1, -1):
 		var line = UI.note("%s: %s" % [Calendar.text(run.log[i].day), run.log[i].text])
 		v.add_child(line)
+
+# --- competition --------------------------------------------------------------
+
+static func _rank_line(v, game, p):
+	var entries = Rivals.leaderboard(game.company, game.sim, p.category)
+	for i in entries.size():
+		if entries[i].mine and entries[i].name == p.name:
+			UI.line(v, "Benchmark score", "%d, rank %d of %d" % [int(round(entries[i].score)), i + 1, entries.size()])
+
+static func _cheat_button(v, game, p):
+	if Rivals.bench(p).gamed:
+		v.add_child(UI.note("Trained on test questions: the score is inflated. Auditors may find out."))
+	else:
+		v.add_child(UI.danger(UI.command("Train on test questions (%s, risky)" % UI.money(Rivals.CHEAT_COST), game, "cheat_benchmarks", [p.id])))
+
+static func _shadow_and_cheat(v, game, p):
+	if not Rivals.bench(p).shadow:
+		v.add_child(UI.command("Shadow drop on leaderboards first (%s)" % UI.money(Rivals.SHADOW_COST), game, "shadow_drop", [p.id]))
+	elif Rivals.bench(p).hit:
+		UI.badge(v, "Shadow drop topped the board: extra users at launch", "GOOD")
+	else:
+		UI.badge(v, "Shadow drop did not stand out", "MUTED")
+	_cheat_button(v, game, p)
+
+static func _market_controls(v, game, p):
+	_rank_line(v, game, p)
+	var h = UI.hbox(v)
+	var spin = SpinBox.new()
+	spin.min_value = 1
+	spin.max_value = int(game.sim.products.max_price)
+	spin.value = p.price
+	h.add_child(spin)
+	var apply = UI.button("Change price", game, "apply_price", [p.id, spin])
+	apply.disabled = game.company.insolvent
+	h.add_child(apply)
+	var limited = Rivals.bench(p).limited
+	v.add_child(UI.command("Stop rate limiting" if limited else "Rate limit outputs (harder to copy, slightly slower growth)", game, "set_rate_limit", [p.id, not limited]))
+	_cheat_button(v, game, p)

@@ -9,6 +9,7 @@ const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const Pipeline = preload("res://Scripts/Production/Pipeline.gd")
 const TechEffects = preload("res://Scripts/Research/TechEffects.gd")
 const ModelStudio = preload("res://Scripts/Products/ModelStudio.gd")
+const Rivals = preload("res://Scripts/Rivals/Rivals.gd")
 const Training = preload("res://Scripts/Products/Training.gd")
 const ModelArchitecture = preload("res://Scripts/Products/ModelArchitecture.gd")
 
@@ -333,7 +334,19 @@ static func launch(c, sim, id, price):
 	p.launched_day = c.day
 	p.satisfaction = 60.0
 	Training.on_launch(c, p)
+	Rivals.on_launch(sim, p)
 	_history(c, p, "Initial release")
+	return ""
+
+# Cutting a price can start a price war that squeezes rivals.
+static func set_price(c, sim, id, price):
+	var p = find(c, id)
+	if p == null or p.status != "released":
+		return "Only a released product has a price to change."
+	var value = int(round(price))
+	if value < 1 or value > int(sim.products.max_price):
+		return "Choose a monthly price between $1 and $%d." % int(sim.products.max_price)
+	p.price = value
 	return ""
 
 static func discontinue(c, _sim, id):
@@ -466,6 +479,7 @@ static func monthly(c, sim):
 		growth *= clamp(1.6 - price_rel, 0.2, 1.6)
 		growth *= p.satisfaction / 75.0
 		growth *= 1.0 + 2.0 * Pipeline.bonus(c, p.category) # a stronger model wins more users
+		growth *= Rivals.market_factor(c, sim, p)
 		var churn = p.customers * clamp(float(cat.churn_base)
 				+ max(0.0, 75.0 - p.satisfaction) * 0.004, 0.02, 0.5)
 		p.customers = int(max(0, p.customers + int(round(growth)) - int(round(churn))))
@@ -485,6 +499,7 @@ static func monthly(c, sim):
 		if revenue > 0:
 			c.finance.earn(revenue)
 		Training.monthly(c, p)
+		Rivals.product_month(c, p)
 		p.revenue_last = revenue
 		p.opex_last = p.opex_month
 		p.opex_month = 0
