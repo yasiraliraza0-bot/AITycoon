@@ -17,8 +17,10 @@ Simple first versions: rivals are scores per market, not full companies with the
 
 Simple first versions: investors are not separate people, the listing has no share price, and hype cycles change investor mood and company value only, not chip prices.
 
-## Step 4 - Law, safety and public opinion
+## Step 4 - Law, safety and public opinion (built)
 71 whistleblowers, 74 security clearances, 87 jailbreaks, 89 copyright lawsuits, 90 government hearings, 91 lobbying, 92 watermarking, 93 deepfake scandals, 95 interpretability, 96 compute caps, 97 bias and censorship backlash, 98 cyber breaches, 99 job protests.
+
+Simple first versions: cases are decision cards rather than full trials or hearings, watermarking and vetting are bought protections, and interpretability does not yet affect an endgame.
 
 ## Step 5 - Products and business
 14 renting out GPUs, 46 chatbot app, 47 subscription tiers, 48 token API, 49 enterprise contracts, 50 coding assistant, 51 search, 52 creative suite, 53 government contracts, 54 plugin store, 55 ads, 56 white label, 57 hardware device, 58 open weights, 59 dynamic pricing, 60 support bots, 85 viral traffic.

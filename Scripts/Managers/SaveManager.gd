@@ -2,6 +2,7 @@ extends Reference
 # Versioned JSON saves with validation and one backup.
 
 const Company = preload("res://Scripts/Companies/Company.gd")
+const Law = preload("res://Scripts/Law/Law.gd")
 const Board = preload("res://Scripts/Board/Board.gd")
 const Rivals = preload("res://Scripts/Rivals/Rivals.gd")
 const Training = preload("res://Scripts/Products/Training.gd")
@@ -36,7 +37,7 @@ func save(c):
 		"products": c.products, "marketing": c.marketing,
 		"completed": c.completed, "projects": c.projects, "breakthroughs": c.breakthroughs,
 		"research_log": c.research_log, "discounts": c.discounts, "cloud": c.cloud,
-		"pipeline": c.pipeline, "rivals": c.rivals, "board": c.board}
+		"pipeline": c.pipeline, "rivals": c.rivals, "board": c.board, "law": c.law}
 	data.merge(Infrastructure.save_data(c), true)
 	var file = File.new()
 	var error = file.open(path + ".tmp", File.WRITE)
@@ -250,6 +251,49 @@ func _read_bench(value):
 		mark[key] = value[key]
 	return mark
 
+# Cases and protections; an older save has none.
+func _read_law(value):
+	if value == null or (typeof(value) == TYPE_DICTIONARY and value.empty()):
+		return {}
+	if typeof(value) != TYPE_DICTIONARY or typeof(value.get("protections")) != TYPE_DICTIONARY \
+			or typeof(value.get("cases")) != TYPE_ARRAY or typeof(value.get("licensed")) != TYPE_ARRAY \
+			or typeof(value.get("log")) != TYPE_ARRAY or not value.get("moderation") in Law.MODERATION \
+			or typeof(value.get("permit")) != TYPE_BOOL:
+		return null
+	var file = File.new()
+	file.open("res://Data/law.json", File.READ)
+	var known = parse_json(file.get_as_text())
+	file.close()
+	var result = Law.empty_state()
+	for key in ["next", "lobbied", "rules_until"]:
+		if not _is_count(value.get(key)):
+			return null
+		result[key] = int(value[key])
+	for key in value.protections:
+		if not known.protections.has(key) or not _is_count(value.protections[key]) \
+				or value.protections[key] > known.protections[key].costs.size():
+			return null
+		result.protections[key] = int(value.protections[key])
+	for case in value.cases:
+		if typeof(case) != TYPE_DICTIONARY or not case.get("kind") in known.cases or typeof(case.get("name")) != TYPE_STRING:
+			return null
+		for key in ["id", "product", "until", "revenue"]:
+			if not _is_count(case.get(key)):
+				return null
+		result.cases.append({"id": int(case.id), "kind": case.kind, "product": int(case.product), "name": case.name,
+				"until": int(case.until), "revenue": int(case.revenue)})
+	for id in value.licensed:
+		if not _is_count(id):
+			return null
+		result.licensed.append(int(id))
+	for entry in value.log:
+		if typeof(entry) != TYPE_DICTIONARY or not _is_count(entry.get("day")) or typeof(entry.get("text")) != TYPE_STRING:
+			return null
+		result.log.append({"day": int(entry.day), "text": entry.text})
+	result.moderation = value.moderation
+	result.permit = value.permit
+	return result
+
 # Shares and board; an older save has none and starts with the founder owning everything.
 func _read_board(value):
 	if value == null or (typeof(value) == TYPE_DICTIONARY and value.empty()):
@@ -458,6 +502,11 @@ func _read(file_path):
 		push_warning("Rejected save: invalid board state")
 		return null
 	c.board = board
+	var law = _read_law(d.get("law"))
+	if law == null:
+		push_warning("Rejected save: invalid legal state")
+		return null
+	c.law = law
 	for value in d.cash_history:
 		if not _is_count(value):
 			return null

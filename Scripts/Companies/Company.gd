@@ -52,3 +52,4 @@ var pipeline = {"nodes": [], "links": [], "next_id": 1, "power": 0.0, "skills": 
 var products = []
 var rivals = {} # competing companies, offers and news (see Rivals.gd)
 var board = {} # charter, shares, investors and board goals (see Board.gd)
+var law = {} # legal cases, protections and policy (see Law.gd)
