@@ -140,7 +140,7 @@ static func monthly(c, sim):
 		var r = definition(sim, id)
 		var company = s.companies[id]
 		var rng = _rng(c, id)
-		var slow = (0.5 if s.chips_until > c.day else 1.0) * (0.5 if company.health <= 30.0 else 1.0)
+		var slow = (0.75 if c.law.get("rules_until", 0) > c.day else 1.0) * (0.5 if s.chips_until > c.day else 1.0) * (0.5 if company.health <= 30.0 else 1.0)
 		var leads = false
 		var pressure = 0.0
 		for category in company.scores:

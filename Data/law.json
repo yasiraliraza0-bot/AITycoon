@@ -1,0 +1,35 @@
+{"cases": {
+"lawsuit": {"title": "Copyright lawsuit", "text": "Authors and publishers say %s was trained on their work.", "from_year": 2015, "choices": [
+ {"id": "settle", "label": "Settle", "rate": 3, "min": 10000},
+ {"id": "license", "label": "Sign a licensing deal (no more suits for this product)", "rate": 5, "min": 40000, "effects": {"license": 1, "perception": 3}},
+ {"id": "fight", "label": "Fight in court (may lose)", "rate": 1, "min": 5000, "risk": {"chance": 0.5, "rate": 8, "min": 40000, "effects": {"perception": -8}}}]},
+"hearing": {"title": "Government hearing", "text": "Lawmakers want you to testify about AI and %s.", "from_year": 2019, "choices": [
+ {"id": "cooperate", "label": "Cooperate fully", "rate": 0.5, "min": 5000, "effects": {"trust": 4, "credibility": 3}},
+ {"id": "stonewall", "label": "Give vague answers", "rate": 0, "min": 0, "effects": {"perception": -6}, "risk": {"chance": 0.3, "rate": 3, "min": 30000, "effects": {}}}]},
+"jailbreak": {"title": "Jailbreak spreading", "text": "People found a trick that makes %s give dangerous instructions.", "from_year": 2016, "choices": [
+ {"id": "patch", "label": "Patch it now", "rate": 0.4, "min": 3000},
+ {"id": "ignore", "label": "Wait for it to blow over", "rate": 0, "min": 0, "effects": {"trust": -6}, "risk": {"chance": 0.35, "rate": 0, "min": 0, "effects": {"perception": -8, "customers": 0.1}}}]},
+"deepfake": {"title": "Deepfake scandal", "text": "Fake media made with %s is being used to deceive voters.", "from_year": 2019, "choices": [
+ {"id": "respond", "label": "Apologise and add safeguards", "rate": 1, "min": 8000, "effects": {"perception": -2}},
+ {"id": "deny", "label": "Say it is not your problem", "rate": 0, "min": 0, "effects": {"perception": -10, "trust": -5}}]},
+"bias": {"title": "Bias complaint", "text": "Journalists show that %s treats groups of people unequally.", "from_year": 2016, "choices": [
+ {"id": "fix", "label": "Audit and retune", "rate": 0.5, "min": 4000, "effects": {"perception": 1}},
+ {"id": "defend", "label": "Defend the model", "rate": 0, "min": 0, "effects": {"perception": -7, "enterprise": 0.1}}]},
+"whistleblower": {"title": "Whistleblower", "text": "A member of staff says safety problems with %s are being hidden.", "from_year": 2017, "choices": [
+ {"id": "investigate", "label": "Investigate openly", "rate": 0.5, "min": 5000, "effects": {"trust": -2, "confidence": -5}},
+ {"id": "silence", "label": "Try to keep it quiet", "rate": 0, "min": 0, "effects": {"confidence": -3}, "risk": {"chance": 0.5, "rate": 0, "min": 0, "effects": {"perception": -15, "confidence": -20}}}]},
+"breach": {"title": "Cyber attack", "text": "Hackers backed by a state tried to copy the weights of %s.", "from_year": 2015, "choices": [
+ {"id": "disclose", "label": "Disclose and repair", "rate": 1, "min": 8000, "effects": {"trust": -4, "rivals": 2}},
+ {"id": "cover", "label": "Cover it up", "rate": 0, "min": 0, "effects": {"rivals": 5}, "risk": {"chance": 0.4, "rate": 4, "min": 20000, "effects": {"trust": -15, "perception": -10}}}]},
+"protest": {"title": "Job protests", "text": "Workers replaced by automation are calling for a boycott of %s.", "from_year": 2022, "choices": [
+ {"id": "fund", "label": "Pay for retraining programmes", "rate": 2, "min": 50000, "effects": {"perception": 8}},
+ {"id": "ignore", "label": "Ignore the protests", "rate": 0, "min": 0, "effects": {"perception": -8}, "risk": {"chance": 0.3, "rate": 0, "min": 0, "effects": {"customers": 0.08}}}]}
+},
+"protections": {
+"security": {"label": "Cyber security", "note": "Fewer successful attacks on your model weights.", "costs": [20000, 60000, 150000], "upkeep": [40, 120, 300], "from_year": 2014},
+"clearances": {"label": "Staff vetting", "note": "Fewer attacks from inside and fewer leaks.", "costs": [10000], "upkeep": [30], "from_year": 2014},
+"patch_team": {"label": "Jailbreak response team", "note": "Fewer jailbreaks.", "costs": [20000], "upkeep": [80], "from_year": 2016},
+"watermark": {"label": "Output watermarking", "note": "Far fewer deepfake scandals.", "costs": [15000], "upkeep": [30], "from_year": 2018},
+"interpretability": {"label": "Interpretability lab", "note": "Spot hidden problems: fewer jailbreaks and bias complaints.", "costs": [60000], "upkeep": [100], "from_year": 2018}
+}
+}

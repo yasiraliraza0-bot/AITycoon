@@ -9,6 +9,7 @@ const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const Pipeline = preload("res://Scripts/Production/Pipeline.gd")
 const TechEffects = preload("res://Scripts/Research/TechEffects.gd")
 const ModelStudio = preload("res://Scripts/Products/ModelStudio.gd")
+const Law = preload("res://Scripts/Law/Law.gd")
 const Rivals = preload("res://Scripts/Rivals/Rivals.gd")
 const Training = preload("res://Scripts/Products/Training.gd")
 const ModelArchitecture = preload("res://Scripts/Products/ModelArchitecture.gd")
@@ -266,6 +267,9 @@ static func start_development(c, sim, id):
 	var cat = sim.products.categories[p.category]
 	if sim.compute_demand(c) + int(ceil(float(cat.compute) * ModelStudio.compute_factor(p.get("model", ModelStudio.defaults(p.category))))) > compute_capacity(c, sim):
 		return "Not enough computing capacity. Add servers or cloud capacity in Infrastructure."
+	var capped = Law.permit_block(c, p)
+	if capped != "":
+		return capped
 	var upfront = Training.upfront_cost(p)
 	if upfront > 0 and not c.finance.spend("development", upfront):
 		return "This training run needs $%d up front." % upfront
@@ -469,6 +473,7 @@ static func monthly(c, sim):
 		target -= (1.0 - ratio) * 30.0
 		target -= p.op_unpaid * 20.0
 		target -= Training.satisfaction_penalty(p)
+		target += Law.satisfaction_change(c)
 		target = clamp(target, 0.0, 100.0)
 		p.satisfaction += clamp(target - p.satisfaction, -8.0, 8.0)
 		p.satisfaction = clamp(p.satisfaction, 0.0, 100.0)

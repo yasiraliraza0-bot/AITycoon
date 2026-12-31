@@ -121,3 +121,6 @@ The UI issues commands and renders results; it is not the authority for game rul
 
 ## Investors and board
 `Scripts/Board/Board.gd` owns `company.board` (charter, shares, rounds, board goal and confidence, investor mood, cloud partnership). Rounds and yearly mood are in `Data/investors.json`. Funding is booked as `investment` income, buybacks as `buyback`. Below half the shares, low confidence starts a 90-day warning and then ends the game. Buybacks cost at least what investors paid, so a round cannot be undone at a profit.
+
+## Law and safety
+`Data/law.json` defines cases, their choices and the protections; `Scripts/Law/Law.gd` applies them to `company.law`. Cases only open above $5,000 monthly product revenue, at most two at once; after 30 days the last listed choice happens. Fines never create debt. From 2024 a massive training run needs a permit or successful lobbying.
