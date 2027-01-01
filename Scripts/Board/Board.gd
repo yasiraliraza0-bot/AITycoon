@@ -40,7 +40,7 @@ static func _note(c, text):
 		s.log.pop_front()
 
 static func monthly_revenue(c):
-	var total = 0
+	var total = int(c.business.get("last_income", 0)) # ventures
 	for p in c.products:
 		if p.status == "released":
 			total += p.revenue_last

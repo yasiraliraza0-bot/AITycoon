@@ -2,6 +2,7 @@ extends Reference
 # Versioned JSON saves with validation and one backup.
 
 const Company = preload("res://Scripts/Companies/Company.gd")
+const Business = preload("res://Scripts/Business/Business.gd")
 const Law = preload("res://Scripts/Law/Law.gd")
 const Board = preload("res://Scripts/Board/Board.gd")
 const Rivals = preload("res://Scripts/Rivals/Rivals.gd")
@@ -37,7 +38,7 @@ func save(c):
 		"products": c.products, "marketing": c.marketing,
 		"completed": c.completed, "projects": c.projects, "breakthroughs": c.breakthroughs,
 		"research_log": c.research_log, "discounts": c.discounts, "cloud": c.cloud,
-		"pipeline": c.pipeline, "rivals": c.rivals, "board": c.board, "law": c.law}
+		"pipeline": c.pipeline, "rivals": c.rivals, "board": c.board, "law": c.law, "business": c.business}
 	data.merge(Infrastructure.save_data(c), true)
 	var file = File.new()
 	var error = file.open(path + ".tmp", File.WRITE)
@@ -213,7 +214,8 @@ func _products(list, pcfg, employees):
 			return null
 		var run = _read_run(p.get("run"))
 		var bench = _read_bench(p.get("bench"))
-		if run == null or bench == null:
+		var sales = _read_sales(p.get("sales"))
+		if run == null or bench == null or sales == null:
 			return null
 		for h in p.history:
 			if typeof(h) != TYPE_DICTIONARY or not _is_count(h.get("day")) \
@@ -235,7 +237,7 @@ func _products(list, pcfg, employees):
 				"satisfaction": clamp(float(p.satisfaction), 0.0, 100.0),
 				"op_unpaid": int(p.op_unpaid), "revenue_last": int(p.revenue_last),
 				"opex_last": int(p.opex_last), "opex_month": int(p.opex_month),
-				"history": history, "model": model_config, "run": run, "bench": bench})
+				"history": history, "model": model_config, "run": run, "bench": bench, "sales": sales})
 	return result
 
 # Benchmark flags on a product; absent in older saves.
@@ -250,6 +252,48 @@ func _read_bench(value):
 			return null
 		mark[key] = value[key]
 	return mark
+
+# How a product is sold; absent in older saves.
+func _read_sales(value):
+	var result = Business.sales({})
+	if value == null:
+		return result
+	if typeof(value) != TYPE_DICTIONARY or not value.get("api") in Business.API_LEVELS or not _is_count(value.get("viral_until")):
+		return null
+	for key in ["free_tier", "ads", "ultra", "open", "white_label"]:
+		if typeof(value.get(key)) != TYPE_BOOL:
+			return null
+		result[key] = value[key]
+	result.api = value.api
+	result.viral_until = int(value.viral_until)
+	return result
+
+# Ventures; an older save has none.
+func _read_business(value):
+	if value == null or (typeof(value) == TYPE_DICTIONARY and value.empty()):
+		return {}
+	if typeof(value) != TYPE_DICTIONARY or typeof(value.get("ventures")) != TYPE_DICTIONARY \
+			or typeof(value.get("rent")) != TYPE_BOOL or not _is_count(value.get("last_income")) \
+			or typeof(value.get("log")) != TYPE_ARRAY:
+		return null
+	var file = File.new()
+	file.open("res://Data/business.json", File.READ)
+	var known = []
+	for v in parse_json(file.get_as_text()).ventures:
+		known.append(v.id)
+	file.close()
+	var result = {"ventures": {}, "rent": value.rent, "last_income": int(value.last_income), "log": []}
+	for id in value.ventures:
+		var entry = value.ventures[id]
+		if not id in known or typeof(entry) != TYPE_DICTIONARY or not _is_count(entry.get("since")) \
+				or typeof(entry.get("flop")) != TYPE_BOOL:
+			return null
+		result.ventures[id] = {"since": int(entry.since), "flop": entry.flop}
+	for entry in value.log:
+		if typeof(entry) != TYPE_DICTIONARY or not _is_count(entry.get("day")) or typeof(entry.get("text")) != TYPE_STRING:
+			return null
+		result.log.append({"day": int(entry.day), "text": entry.text})
+	return result
 
 # Cases and protections; an older save has none.
 func _read_law(value):
@@ -507,6 +551,11 @@ func _read(file_path):
 		push_warning("Rejected save: invalid legal state")
 		return null
 	c.law = law
+	var business = _read_business(d.get("business"))
+	if business == null:
+		push_warning("Rejected save: invalid business state")
+		return null
+	c.business = business
 	for value in d.cash_history:
 		if not _is_count(value):
 			return null

@@ -22,8 +22,10 @@ Simple first versions: investors are not separate people, the listing has no sha
 
 Simple first versions: cases are decision cards rather than full trials or hearings, watermarking and vetting are bought protections, and interpretability does not yet affect an endgame.
 
-## Step 5 - Products and business
+## Step 5 - Products and business (built)
 14 renting out GPUs, 46 chatbot app, 47 subscription tiers, 48 token API, 49 enterprise contracts, 50 coding assistant, 51 search, 52 creative suite, 53 government contracts, 54 plugin store, 55 ads, 56 white label, 57 hardware device, 58 open weights, 59 dynamic pricing, 60 support bots, 85 viral traffic.
+
+Simple first versions: ventures are monthly income with requirements and upkeep rather than separate products; enterprise contracts (49) are the existing ones.
 
 ## Step 6 - Hardware and data centers
 1 GPU supply deals, 2 custom chips, 3 rack layouts, 4 liquid cooling, 5 power contracts, 6 own power plants, 7 water use, 8 hardware ageing, 9 edge nodes, 10 interconnects, 11 site locations, 12 backup power, 13 shortages, 15 quantum co-processors.

@@ -8,6 +8,7 @@ const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const ImageViewer = preload("res://Scripts/UI/ImageViewer.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
+const Business = preload("res://Scripts/Business/Business.gd")
 const Law = preload("res://Scripts/Law/Law.gd")
 const Board = preload("res://Scripts/Board/Board.gd")
 const Rivals = preload("res://Scripts/Rivals/Rivals.gd")
@@ -24,7 +25,7 @@ const Vignette = preload("res://Scripts/UI/Vignette.gd")
 const OfficeView = preload("res://Scripts/UI/OfficeView.gd")
 const ProductionView = preload("res://Scripts/UI/ProductionView.gd")
 const DataCenterView = preload("res://Scripts/UI/DataCenterView.gd")
-const PAGES = ["Dashboard", "Office", "Research", "Products", "Market", "Investors", "Law", "News", "Employees", "Finance", "Marketing", "Infrastructure"]
+const PAGES = ["Dashboard", "Office", "Research", "Products", "Market", "Investors", "Law", "Ventures", "News", "Employees", "Finance", "Marketing", "Infrastructure"]
 const SPEEDS = [0, 1, 2, 5]
 const SPEED_ICONS = ["pause", "play", "fast", "faster"]
 # Dock groups: id, icon, caption, pages shown as tabs, tooltip.
@@ -33,9 +34,10 @@ const GROUPS = [
 	["research", "flask", "Research", ["Research", "News"], "Research and industry news"],
 	["studio", "production", "Studio", ["Products"], "Model studio: train your AI and build products"],
 	["infra", "servers", "Servers", ["Infrastructure"], "Data centers and hardware"],
-	["business", "finance", "Business", ["Finance", "Marketing", "Market", "Investors", "Law"], "Money, marketing, market, investors and law"]]
+	["business", "finance", "Business", ["Finance", "Marketing", "Market", "Investors", "Law", "Ventures"], "Money, market, investors, law and ventures"]]
 const TOP_HEIGHT = 68
 const SIDE_WIDTH = 96
+const BUSINESS_COMMANDS = ["set_sale", "open_weights", "launch_venture", "close_venture", "set_rent"]
 const LAW_COMMANDS = ["resolve_case", "buy_protection", "drop_protection", "set_moderation",
 	"buy_permit", "lobby"]
 const BOARD_COMMANDS = ["choose_charter", "raise_round", "sign_partnership", "grant_options",
@@ -73,7 +75,7 @@ var branch = "ml"
 var tech_id = "ml_stats"
 var confirm_cancel = ""
 const CONFIRM_COMMANDS = ["decommission_server", "cloud_cancel_contract", "acquire", "let_go", "cheat_benchmarks", "raise_round", "sign_partnership",
-	"buy_back", "choose_charter", "lobby", "drop_protection"]
+	"buy_back", "choose_charter", "lobby", "drop_protection", "open_weights", "launch_venture", "close_venture"]
 var slot = 1
 var profile_id = -1
 var confirm_fire = -1
@@ -574,6 +576,9 @@ func run(command, args):
 		prefix = [company, sim]
 	elif command in LAW_COMMANDS:
 		target = Law
+		prefix = [company, sim]
+	elif command in BUSINESS_COMMANDS:
+		target = Business
 		prefix = [company, sim]
 	elif command in INFRA_COMMANDS:
 		target = Infrastructure
