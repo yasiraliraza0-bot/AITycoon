@@ -1,0 +1,10 @@
+{"ventures": [
+{"id": "chatbot", "name": "Consumer chatbot app", "about": "A free-to-try app. Also brings users to your language models.", "categories": ["language"], "quality": 40, "year": 2014, "cost": 30000, "upkeep": 2000, "income": 6000, "compute": 6},
+{"id": "coding", "name": "Coding assistant plugin", "about": "Helps programmers inside their editor.", "categories": ["coding"], "quality": 50, "year": 2014, "cost": 60000, "upkeep": 4000, "income": 14000, "compute": 8},
+{"id": "creative", "name": "Creative studio suite", "about": "Picture and video tools sold to media agencies.", "categories": ["image", "video"], "quality": 55, "year": 2016, "cost": 80000, "upkeep": 6000, "income": 18000, "compute": 16},
+{"id": "support", "name": "Customer support bots", "about": "Automated call centres for telecoms and shops. Some people lose jobs.", "categories": ["language", "enterprise", "voice"], "quality": 55, "year": 2016, "cost": 70000, "upkeep": 4000, "income": 15000, "compute": 8, "perception": -3},
+{"id": "plugins", "name": "Plugin store", "about": "Others build add-ons for your chatbot; you keep 30%.", "categories": ["language"], "quality": 50, "year": 2023, "needs": "chatbot", "cost": 50000, "upkeep": 2000, "income": 9000, "compute": 2},
+{"id": "government", "name": "Government and defence contract", "about": "Very well paid. Many staff dislike it.", "categories": ["language", "enterprise", "vision"], "quality": 60, "year": 2019, "cost": 40000, "upkeep": 8000, "income": 45000, "compute": 12, "morale": -15, "perception": -5},
+{"id": "search", "name": "AI search engine", "about": "Web-grounded answers against the search giants. Needs a lot of compute.", "categories": ["language"], "quality": 65, "year": 2023, "cost": 400000, "upkeep": 30000, "income": 70000, "compute": 40},
+{"id": "device", "name": "Companion hardware device", "about": "A pocket assistant. A gamble: half of all devices flop.", "categories": ["language", "voice"], "quality": 60, "year": 2024, "needs": "chatbot", "cost": 500000, "upkeep": 10000, "income": 90000, "compute": 10, "gamble": true}
+]}

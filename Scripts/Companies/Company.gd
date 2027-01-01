@@ -53,3 +53,4 @@ var products = []
 var rivals = {} # competing companies, offers and news (see Rivals.gd)
 var board = {} # charter, shares, investors and board goals (see Board.gd)
 var law = {} # legal cases, protections and policy (see Law.gd)
+var business = {} # ventures and idle server rental (see Business.gd)

@@ -7,6 +7,7 @@ const OfficePages = preload("res://Scripts/UI/OfficePages.gd")
 const StaffPages = preload("res://Scripts/UI/StaffPages.gd")
 const InfrastructurePages = preload("res://Scripts/UI/InfrastructurePages.gd")
 const ProductPages = preload("res://Scripts/UI/ProductPages.gd")
+const BusinessPages = preload("res://Scripts/UI/BusinessPages.gd")
 const LawPages = preload("res://Scripts/UI/LawPages.gd")
 const BoardPages = preload("res://Scripts/UI/BoardPages.gd")
 const RivalPages = preload("res://Scripts/UI/RivalPages.gd")
@@ -43,6 +44,8 @@ static func build(page, root, game):
 			BoardPages.build(root, game)
 		"Law":
 			LawPages.build(root, game)
+		"Ventures":
+			BusinessPages.build(root, game)
 		"News":
 			_news(root, game)
 		"Employees":

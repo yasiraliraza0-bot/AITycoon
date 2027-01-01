@@ -9,6 +9,7 @@ const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const Pipeline = preload("res://Scripts/Production/Pipeline.gd")
 const TechEffects = preload("res://Scripts/Research/TechEffects.gd")
 const ModelStudio = preload("res://Scripts/Products/ModelStudio.gd")
+const Business = preload("res://Scripts/Business/Business.gd")
 const Law = preload("res://Scripts/Law/Law.gd")
 const Rivals = preload("res://Scripts/Rivals/Rivals.gd")
 const Training = preload("res://Scripts/Products/Training.gd")
@@ -59,7 +60,7 @@ static func compute_demand(c, sim):
 		if p.status == "development" and _working(p):
 			total += int(ceil(float(cat.compute) * ModelStudio.compute_factor(p.get("model", ModelStudio.defaults(p.category)))))
 		elif p.status == "released":
-			total += int(ceil(float(cat.serving_compute) * serving_factor(c, sim, p)))
+			total += int(ceil(float(cat.serving_compute) * serving_factor(c, sim, p) * Business.load_factor(c, p)))
 			if p.update != "" and _working(p):
 				total += int(ceil(cat.compute / 2.0 * ModelStudio.compute_factor(p.get("model", ModelStudio.defaults(p.category)))))
 	return total
@@ -474,6 +475,7 @@ static func monthly(c, sim):
 		target -= p.op_unpaid * 20.0
 		target -= Training.satisfaction_penalty(p)
 		target += Law.satisfaction_change(c)
+		target += Business.satisfaction_change(p)
 		target = clamp(target, 0.0, 100.0)
 		p.satisfaction += clamp(target - p.satisfaction, -8.0, 8.0)
 		p.satisfaction = clamp(p.satisfaction, 0.0, 100.0)
@@ -485,6 +487,7 @@ static func monthly(c, sim):
 		growth *= p.satisfaction / 75.0
 		growth *= 1.0 + 2.0 * Pipeline.bonus(c, p.category) # a stronger model wins more users
 		growth *= Rivals.market_factor(c, sim, p)
+		growth *= Business.growth_factor(c, p)
 		var churn = p.customers * clamp(float(cat.churn_base)
 				+ max(0.0, 75.0 - p.satisfaction) * 0.004, 0.02, 0.5)
 		p.customers = int(max(0, p.customers + int(round(growth)) - int(round(churn))))
@@ -497,14 +500,16 @@ static func monthly(c, sim):
 			else:
 				p.enterprise = int(round(p.enterprise * 0.5)) # reliability scares contracts away
 		# Subscriptions are billed for the month that is just starting.
-		var revenue = p.customers * p.price
+		var revenue = int(p.customers * p.price * Business.subscription_factor(p))
 		if Calendar.date_of(c.day).month in [1, 4, 7, 10]:
 			# Enterprise contracts are paid quarterly.
 			revenue += p.enterprise * p.price * 3
+		revenue += Business.extra_revenue(c, sim, p, ratio)
 		if revenue > 0:
 			c.finance.earn(revenue)
 		Training.monthly(c, p)
 		Rivals.product_month(c, p)
+		Business.product_month(c, p)
 		p.revenue_last = revenue
 		p.opex_last = p.opex_month
 		p.opex_month = 0

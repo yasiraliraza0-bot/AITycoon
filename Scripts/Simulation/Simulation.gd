@@ -9,6 +9,7 @@ const Pipeline = preload("res://Scripts/Production/Pipeline.gd")
 const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
 const News = preload("res://Scripts/Simulation/News.gd")
+const Business = preload("res://Scripts/Business/Business.gd")
 const Law = preload("res://Scripts/Law/Law.gd")
 const Board = preload("res://Scripts/Board/Board.gd")
 const Rivals = preload("res://Scripts/Rivals/Rivals.gd")
@@ -31,11 +32,13 @@ var products = {} # product category definitions (Phase 4)
 var rivals = []
 var investors = {}
 var law = {}
+var business = {}
 
 func _init():
 	rivals = _load_json("res://Data/rivals.json").rivals
 	investors = _load_json("res://Data/investors.json")
 	law = _load_json("res://Data/law.json")
+	business = _load_json("res://Data/business.json")
 	data = _load_json(DATA_PATH)
 	office = _load_json("res://Data/office.json")
 	office.tiers = _load_json("res://Data/office_tiers.json").tiers
@@ -103,6 +106,7 @@ func compute_demand(c):
 	if c.research_active and c.projects.empty() and not ("nn_foundations" in c.completed):
 		demand += 10.0 # legacy founder-only starter research compute
 	demand += float(Products.compute_demand(c, self))
+	demand += Business.compute_demand(c, self)
 	demand += Pipeline.flow(c).compute
 	return max(0.0, demand)
 
@@ -150,6 +154,7 @@ func advance_day(c):
 	Marketing.advance_day(c)
 	Rivals.daily(c, self)
 	Law.daily(c, self)
+	Business.daily(c, self)
 	if c.day % 180 == 0:
 		Marketing.add_pr_event(c, "Industry conference invitation", "Your team has been invited to present its work at an industry conference. Decide how to respond.", [
 			{"label": "Attend and present", "cost": 2500, "reputation": {"technical_credibility": 2.0, "public_perception": 1.0}},
@@ -211,6 +216,7 @@ func advance_day(c):
 		if new_month:
 			Rivals.monthly(c, self)
 			Products.monthly(c, self)
+			Business.monthly(c, self, compute_capacity_ratio(c))
 			Board.monthly(c, self)
 			Law.monthly(c, self)
 	c.cash_history.append(c.finance.cash)

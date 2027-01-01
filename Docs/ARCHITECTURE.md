@@ -124,3 +124,6 @@ The UI issues commands and renders results; it is not the authority for game rul
 
 ## Law and safety
 `Data/law.json` defines cases, their choices and the protections; `Scripts/Law/Law.gd` applies them to `company.law`. Cases only open above $5,000 monthly product revenue, at most two at once; after 30 days the last listed choice happens. Fines never create debt. From 2024 a massive training run needs a permit or successful lobbying.
+
+## Business models
+`Scripts/Business/Business.gd` owns `product.sales` (free tier, ads, Ultra, API price, white label, open weights, viral traffic) and `company.business` (ventures from `Data/business.json`, idle server rental). With nothing switched on, products earn and load servers as before. Extra product income is added to `revenue_last`; venture income is `company.business.last_income`, and both count as monthly revenue for the board and for legal exposure.
