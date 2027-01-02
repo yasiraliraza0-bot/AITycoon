@@ -4,10 +4,12 @@ extends Reference
 
 const UI = preload("res://Scripts/UI/UI.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
+const Facility = preload("res://Scripts/Facility/Facility.gd")
+const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const Research = preload("res://Scripts/Research/Research.gd")
 const Finance = preload("res://Scripts/Finance/Finance.gd")
 
-const TABS = ["Overview", "Hardware", "Catalogue", "Servers", "Data centers", "Cloud", "Expenses"]
+const TABS = ["Overview", "Hardware", "Catalogue", "Servers", "Data centers", "Upgrades", "Cloud", "Expenses"]
 const CATALOGUE_TABS = ["CPU", "GPU", "RAM", "Storage", "Network", "Servers", "Racks"]
 
 static func build(root, game):
@@ -25,6 +27,8 @@ static func build(root, game):
 			_servers(root, game, c, hw)
 		"Data centers":
 			_datacenters(root, game, c, hw)
+		"Upgrades":
+			_upgrades(root, game, c)
 		"Cloud":
 			_cloud(root, game, c, hw)
 		"Expenses":
@@ -150,18 +154,20 @@ static func _component_card(root, game, c, hw, comp_id, def):
 	var owned = int(c.components.get(comp_id, 0))
 	v.add_child(UI.note(def.note + (" You own %d." % owned if owned > 0 else "")))
 	UI.line(v, hw.categories[def.category].metric, _component_effect(def))
-	UI.line(v, "Price", UI.money(int(def.price)))
+	var price = Facility.price(c, int(def.price), def.category == "gpu")
+	_price_line(v, price, int(def.price))
 	UI.line(v, "Power and upkeep", "%d W, %s a day" % [int(def.power), UI.money(int(round(float(def.upkeep))))])
 	UI.line(v, "Reliability", _pct(def.reliability))
 	var on_sale = Infrastructure.available(def, c.day)
 	UI.line(v, "Availability", Infrastructure.release_text(def), UI.color("GOOD") if on_sale else UI.color("MUTED"))
 	if on_sale:
-		v.add_child(UI.command("Buy for %s" % UI.money(int(def.price)), game, "buy_component", [comp_id]))
+		v.add_child(UI.command("Buy for %s" % UI.money(price), game, "buy_component", [comp_id]))
 
 static func _server_card(root, game, c, hw, model_id, def):
 	var v = UI.card(root, def.label)
 	v.add_child(UI.note(def.note))
-	UI.line(v, "Price", UI.money(int(def.price)))
+	var price = Facility.price(game.company, int(def.price))
+	_price_line(v, price, int(def.price))
 	UI.line(v, "Size and power", "%d U, %d W, %s a day upkeep" % [int(def.capacity), int(def.power), UI.money(int(round(float(def.upkeep))))])
 	UI.line(v, "Reliability", _pct(def.reliability))
 	var slots = []
@@ -171,7 +177,7 @@ static func _server_card(root, game, c, hw, model_id, def):
 	var on_sale = Infrastructure.available(def, c.day)
 	UI.line(v, "Availability", Infrastructure.release_text(def), UI.color("GOOD") if on_sale else UI.color("MUTED"))
 	if on_sale:
-		v.add_child(UI.command("Buy for %s" % UI.money(int(def.price)), game, "buy_server", [model_id]))
+		v.add_child(UI.command("Buy for %s" % UI.money(price), game, "buy_server", [model_id]))
 
 static func _rack_card(root, game, c, hw, model_id, def):
 	var v = UI.card(root, def.label)
@@ -433,3 +439,76 @@ static func _location_name(c, hw, location):
 	if dc == null:
 		return "Unknown site"
 	return _dc_label(hw, dc)
+
+# ---------------------------------------------------------------- upgrades
+
+static func _price_line(v, price, usual):
+	if price == usual:
+		UI.line(v, "Price", UI.money(price))
+	else:
+		UI.line(v, "Price (usually %s)" % UI.money(usual), UI.money(price), UI.color("BAD" if price > usual else "GOOD"))
+
+static func _row(parent, text, note = ""):
+	var row = UI.hbox(parent, 8)
+	var label = UI.clipped(text)
+	if note != "":
+		label.hint_tooltip = note
+		label.mouse_filter = Control.MOUSE_FILTER_STOP
+	row.add_child(label)
+	return row
+
+static func _upgrades(root, game, c):
+	var s = Facility.state(c)
+	var market = UI.card(root, "Supply and power contracts")
+	if s.shortage_until > c.day:
+		UI.badge(market, "Chip shortage for %d more days" % (s.shortage_until - c.day), "BAD")
+	if s.brownout_until > c.day:
+		UI.badge(market, "Power cut in progress", "BAD")
+	var supply = _row(market, "Chip supply deal: 15% off and no shortage prices for a year")
+	if s.supply_until > c.day:
+		UI.badge(supply, "%d days left" % (s.supply_until - c.day), "GOOD")
+	else:
+		supply.add_child(UI.command("Sign (%s)" % UI.money(Facility.SUPPLY_FEE), game, "sign_supply", [], s.shortage_until > c.day))
+	var power = _row(market, "Fixed-price power: electricity 15% cheaper for a year")
+	if s.contract_until > c.day:
+		UI.badge(power, "%d days left" % (s.contract_until - c.day), "GOOD")
+	else:
+		power.add_child(UI.command("Sign (%s)" % UI.money(Facility.POWER_FEE), game, "sign_power", []))
+	var upgrades = UI.card(root, "Engineering")
+	for key in Facility.UPGRADES:
+		var info = Facility.UPGRADES[key]
+		var level = s[key]
+		var row = _row(upgrades, "%s%s" % [info.label, "" if info.costs.size() == 1 else ", level %d of %d" % [level, info.costs.size()]], info.note)
+		if key == "chips" and s.chips_due > c.day:
+			UI.badge(row, "Arrives in %d days" % (s.chips_due - c.day), "WARN")
+		elif level >= info.costs.size():
+			UI.badge(row, "Installed", "GOOD")
+		else:
+			var later = Facility.year(c) < info.year
+			row.add_child(UI.command("From %d" % info.year if later else "Buy " + UI.money(info.costs[level]), game, "upgrade", [key], later))
+		var about = UI.note(info.note)
+		upgrades.add_child(about)
+	var plants = UI.card(root, "Own power plants")
+	for kind in Facility.PLANTS:
+		var info = Facility.PLANTS[kind]
+		var row = _row(plants, "%s: cuts the electricity bill by %d%%" % [info.label, int(round(info.saving * 100))])
+		if kind in s.plants:
+			UI.badge(row, "Running", "GOOD")
+		else:
+			var later = Facility.year(c) < info.year
+			row.add_child(UI.command("From %d" % info.year if later else "Build " + UI.money(info.cost), game, "build_plant", [kind], later))
+	var edge = UI.card(root, "Edge nodes: %d of %d" % [s.edge, Facility.MAX_EDGE])
+	edge.add_child(UI.note("Small servers near your users: %d compute units each, happier users for the first three, %s a day each." % [Facility.EDGE_UNITS, UI.money(Facility.EDGE_UPKEEP)]))
+	var h = UI.hbox(edge)
+	h.add_child(UI.command("Add one (%s)" % UI.money(Facility.EDGE_COST), game, "add_edge", [], s.edge >= Facility.MAX_EDGE))
+	h.add_child(UI.command("Remove one", game, "remove_edge", [], s.edge <= 0))
+	var sites = UI.card(root, "Where to build the next data center")
+	var picks = UI.hbox(sites, 6)
+	for region in Facility.REGIONS:
+		picks.add_child(UI.skin(UI.toggle(Facility.REGIONS[region].label, game, "run", ["set_region", [region]], s.region == region), "tab"))
+	sites.add_child(UI.note("Cold north: cooling 40% cheaper, upkeep 10% higher. Tax haven: upkeep 20% lower, cooling 10% dearer. Big air-cooled clusters slow in summer; big water users get fined."))
+	var news = UI.card(root, "Facility log")
+	if s.log.empty():
+		news.add_child(UI.note("Nothing yet."))
+	for i in range(s.log.size() - 1, int(max(-1, s.log.size() - 7)), -1):
+		news.add_child(UI.note("%s: %s" % [Calendar.text(s.log[i].day), s.log[i].text]))

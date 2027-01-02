@@ -11,7 +11,7 @@ const VIEWS = [["Dashboard", "", ""], ["Office", "office_tab", "My office"], ["O
 	["Employees", "staff_tab", "Departments"], ["Finance", "", ""], ["Marketing", "", ""],
 	["Infrastructure", "infra_tab", "Overview"], ["Infrastructure", "infra_tab", "Hardware"],
 	["Infrastructure", "infra_tab", "Servers"], ["Infrastructure", "infra_tab", "Data centers"],
-	["Infrastructure", "infra_tab", "Cloud"],
+	["Infrastructure", "infra_tab", "Cloud"], ["Infrastructure", "infra_tab", "Upgrades"],
 	["Infrastructure", "infra_tab", "Catalogue"], ["Infrastructure", "infra_tab", "Expenses"]]
 
 var frame = 0

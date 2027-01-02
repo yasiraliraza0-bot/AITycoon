@@ -4,6 +4,7 @@ extends Reference
 
 const Staff = preload("res://Scripts/Employees/Staff.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
+const Facility = preload("res://Scripts/Facility/Facility.gd")
 const TechEffects = preload("res://Scripts/Research/TechEffects.gd")
 const Calendar = preload("res://Scripts/Simulation/Calendar.gd")
 const Infrastructure = preload("res://Scripts/Infrastructure/Infrastructure.gd")
@@ -172,7 +173,7 @@ static func speed(c, cfg, id, cloud_on = true, sim = null):
 		team += powers[i] * TEAM_WEIGHTS[min(i, TEAM_WEIGHTS.size() - 1)]
 	for i in int(t.required_researchers):
 		reference += TEAM_WEIGHTS[i]
-	var value = team / reference * lab_bonus(c) * (1.0 + TechEffects.totals(c, cfg).research_speed)
+	var value = team / reference * lab_bonus(c) * (1.0 + TechEffects.totals(c, cfg).research_speed) * Facility.research_factor(c)
 	var used = sim.compute_demand(c) if sim != null else usage(c, cfg)
 	if not p.active:
 		used += need(c, cfg, id)

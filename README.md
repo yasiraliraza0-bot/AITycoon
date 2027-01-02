@@ -61,6 +61,7 @@ godot --no-window -s Tests/run_rivals.gd
 godot --no-window -s Tests/run_board.gd
 godot --no-window -s Tests/run_law.gd
 godot --no-window -s Tests/run_business.gd
+godot --no-window -s Tests/run_facility.gd
 godot --no-window -s Tests/run_research_integration.gd
 godot --no-window -s Tests/run_news.gd
 godot --no-window -s Tests/run_marketing.gd
