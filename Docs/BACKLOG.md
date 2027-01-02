@@ -27,8 +27,10 @@ Simple first versions: cases are decision cards rather than full trials or heari
 
 Simple first versions: ventures are monthly income with requirements and upkeep rather than separate products; enterprise contracts (49) are the existing ones.
 
-## Step 6 - Hardware and data centers
+## Step 6 - Hardware and data centers (built)
 1 GPU supply deals, 2 custom chips, 3 rack layouts, 4 liquid cooling, 5 power contracts, 6 own power plants, 7 water use, 8 hardware ageing, 9 edge nodes, 10 interconnects, 11 site locations, 12 backup power, 13 shortages, 15 quantum co-processors.
+
+Item 8 already existed as server wear and repair. Simple first versions: airflow layout is one purchase rather than a floor editor, and sites are three location types.
 
 ## Step 7 - Research and company culture
 22 tokenizers, 23 context windows, 24 multimodal data, 27 quantization and pruning, 28 fine-tuning, 31 transformers, 32 mixture of experts, 33 chain of thought, 34 diffusion, 35 voice, 36 agents, 37 robotics, 38 memory, 39 small models, 40 code sandboxes, 41 world models, 42 AI-assisted research, 43 neuro-symbolic, 44 brain-computer interfaces, 62 compute allocation, 63 burnout, 64 open versus closed camps, 65 safety versus acceleration, 69 university fellowships, 72 remote work, 73 AI code quotas, 75 keynotes.

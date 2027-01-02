@@ -2,6 +2,7 @@ extends Reference
 # Versioned JSON saves with validation and one backup.
 
 const Company = preload("res://Scripts/Companies/Company.gd")
+const Facility = preload("res://Scripts/Facility/Facility.gd")
 const Business = preload("res://Scripts/Business/Business.gd")
 const Law = preload("res://Scripts/Law/Law.gd")
 const Board = preload("res://Scripts/Board/Board.gd")
@@ -38,7 +39,7 @@ func save(c):
 		"products": c.products, "marketing": c.marketing,
 		"completed": c.completed, "projects": c.projects, "breakthroughs": c.breakthroughs,
 		"research_log": c.research_log, "discounts": c.discounts, "cloud": c.cloud,
-		"pipeline": c.pipeline, "rivals": c.rivals, "board": c.board, "law": c.law, "business": c.business}
+		"pipeline": c.pipeline, "rivals": c.rivals, "board": c.board, "law": c.law, "business": c.business, "facility": c.facility}
 	data.merge(Infrastructure.save_data(c), true)
 	var file = File.new()
 	var error = file.open(path + ".tmp", File.WRITE)
@@ -252,6 +253,39 @@ func _read_bench(value):
 			return null
 		mark[key] = value[key]
 	return mark
+
+# Data center upgrades; an older save has none.
+func _read_facility(value):
+	if value == null or (typeof(value) == TYPE_DICTIONARY and value.empty()):
+		return {}
+	if typeof(value) != TYPE_DICTIONARY or typeof(value.get("plants")) != TYPE_ARRAY or typeof(value.get("sites")) != TYPE_DICTIONARY \
+			or typeof(value.get("log")) != TYPE_ARRAY or not value.get("region") in Facility.REGIONS:
+		return null
+	var result = Facility.empty_state()
+	for key in ["chips_due", "edge", "supply_until", "contract_until", "shortage_until", "brownout_until"]:
+		if not _is_count(value.get(key)):
+			return null
+		result[key] = int(value[key])
+	for key in Facility.UPGRADES:
+		if not _is_count(value.get(key)) or value[key] > Facility.UPGRADES[key].costs.size():
+			return null
+		result[key] = int(value[key])
+	if result.edge > Facility.MAX_EDGE:
+		return null
+	for plant in value.plants:
+		if not Facility.PLANTS.has(plant) or plant in result.plants:
+			return null
+		result.plants.append(plant)
+	for id in value.sites:
+		if not value.sites[id] in Facility.REGIONS:
+			return null
+		result.sites[str(id)] = value.sites[id]
+	for entry in value.log:
+		if typeof(entry) != TYPE_DICTIONARY or not _is_count(entry.get("day")) or typeof(entry.get("text")) != TYPE_STRING:
+			return null
+		result.log.append({"day": int(entry.day), "text": entry.text})
+	result.region = value.region
+	return result
 
 # How a product is sold; absent in older saves.
 func _read_sales(value):
@@ -556,6 +590,11 @@ func _read(file_path):
 		push_warning("Rejected save: invalid business state")
 		return null
 	c.business = business
+	var facility = _read_facility(d.get("facility"))
+	if facility == null:
+		push_warning("Rejected save: invalid facility state")
+		return null
+	c.facility = facility
 	for value in d.cash_history:
 		if not _is_count(value):
 			return null

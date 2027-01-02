@@ -8,6 +8,7 @@ const Tiers = preload("res://Scripts/Office/Tiers.gd")
 const ImageViewer = preload("res://Scripts/UI/ImageViewer.gd")
 const Office = preload("res://Scripts/Office/Office.gd")
 const Staff = preload("res://Scripts/Employees/Staff.gd")
+const Facility = preload("res://Scripts/Facility/Facility.gd")
 const Business = preload("res://Scripts/Business/Business.gd")
 const Law = preload("res://Scripts/Law/Law.gd")
 const Board = preload("res://Scripts/Board/Board.gd")
@@ -37,6 +38,8 @@ const GROUPS = [
 	["business", "finance", "Business", ["Finance", "Marketing", "Market", "Investors", "Law", "Ventures"], "Money, market, investors, law and ventures"]]
 const TOP_HEIGHT = 68
 const SIDE_WIDTH = 96
+const FACILITY_COMMANDS = ["upgrade", "build_plant", "add_edge", "remove_edge", "set_region",
+	"sign_supply", "sign_power"]
 const BUSINESS_COMMANDS = ["set_sale", "open_weights", "launch_venture", "close_venture", "set_rent"]
 const LAW_COMMANDS = ["resolve_case", "buy_protection", "drop_protection", "set_moderation",
 	"buy_permit", "lobby"]
@@ -75,7 +78,7 @@ var branch = "ml"
 var tech_id = "ml_stats"
 var confirm_cancel = ""
 const CONFIRM_COMMANDS = ["decommission_server", "cloud_cancel_contract", "acquire", "let_go", "cheat_benchmarks", "raise_round", "sign_partnership",
-	"buy_back", "choose_charter", "lobby", "drop_protection", "open_weights", "launch_venture", "close_venture"]
+	"buy_back", "choose_charter", "lobby", "drop_protection", "open_weights", "launch_venture", "close_venture", "upgrade", "build_plant"]
 var slot = 1
 var profile_id = -1
 var confirm_fire = -1
@@ -579,6 +582,9 @@ func run(command, args):
 		prefix = [company, sim]
 	elif command in BUSINESS_COMMANDS:
 		target = Business
+		prefix = [company, sim]
+	elif command in FACILITY_COMMANDS:
+		target = Facility
 		prefix = [company, sim]
 	elif command in INFRA_COMMANDS:
 		target = Infrastructure

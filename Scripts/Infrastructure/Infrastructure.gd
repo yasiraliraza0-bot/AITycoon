@@ -1,5 +1,6 @@
 extends Reference
 
+const Facility = preload("res://Scripts/Facility/Facility.gd")
 const TechData = preload("res://Scripts/Research/TechData.gd")
 const TechEffects = preload("res://Scripts/Research/TechEffects.gd")
 # Hardware, data-center and cloud rules. Static, no UI or scene dependencies.
@@ -79,7 +80,7 @@ static func buy_component(c, hw, comp_id):
 		return "Unknown component."
 	if not available(def, c.day):
 		return "%s is not on sale yet (%s)." % [def.label, release_text(def).to_lower()]
-	if not c.finance.spend("infrastructure", int(def.price)):
+	if not c.finance.spend("infrastructure", Facility.price(c, int(def.price), def.get("category") == "gpu")):
 		return "Not enough cash."
 	c.components[comp_id] = int(c.components.get(comp_id, 0)) + 1
 	return ""
@@ -108,7 +109,7 @@ static func buy_server(c, hw, model_id):
 		return "Unknown server model."
 	if not available(def, c.day):
 		return "%s is not on sale yet (%s)." % [def.label, release_text(def).to_lower()]
-	if not c.finance.spend("infrastructure", int(def.price)):
+	if not c.finance.spend("infrastructure", Facility.price(c, int(def.price))):
 		return "Not enough cash."
 	c.servers.append({"id": c.next_infra_id, "model": model_id, "rack": LOCATION_UNPLACED,
 		"components": empty_components(), "installed_day": c.day, "condition": 100.0})
@@ -400,6 +401,7 @@ static func construct_datacenter(c, hw, model_id):
 	if not c.finance.spend("infrastructure", cost):
 		return "Not enough cash."
 	c.data_centers.append({"id": c.next_infra_id, "model": model_id, "level": 0})
+	Facility.place_site(c, c.next_infra_id)
 	c.next_infra_id += 1
 	return ""
 
@@ -580,7 +582,8 @@ static func summary(c, hw, demand):
 			hosted_reliability += m.reliability
 		var entry = {"server": server, "metrics": m}
 		s.breakdown.append(entry)
-	s.owned_capacity = s.baseline + s.server_capacity
+	s.server_capacity *= Facility.capacity_factor(c, s.server_power_w / 1000.0)
+	s.owned_capacity = s.baseline + s.server_capacity + Facility.edge_units(c)
 	if not c.board.empty() and c.board.partner_until > c.day:
 		s.owned_capacity += c.board.partner_units # lent by a cloud partner
 	s.rack_power_w = 0.0
@@ -656,8 +659,9 @@ static func operating_costs(c, hw, demand):
 		if site == null:
 			continue
 		var kwh = float(site_power_w[loc]) * 24.0 / 1000.0
-		electricity += kwh * float(site.electricity_rate)
-		cooling += kwh * float(site.electricity_rate) * (float(site.pue) - 1.0)
+		var rate = float(site.electricity_rate) * Facility.electricity_factor(c)
+		electricity += kwh * rate
+		cooling += kwh * rate * (float(site.pue) - 1.0) * Facility.cooling_factor(c) * Facility.region_of(c, loc).cooling
 	var server_upkeep = 0.0
 	for server in c.servers:
 		var def = server_def(hw, server)
@@ -678,7 +682,7 @@ static func operating_costs(c, hw, demand):
 	for dc in c.data_centers:
 		var ddef = hw.data_centers.get(dc.model)
 		if ddef != null and int(dc.level) < ddef.levels.size():
-			dc_upkeep += float(ddef.levels[int(dc.level)].upkeep)
+			dc_upkeep += float(ddef.levels[int(dc.level)].upkeep) * Facility.region_of(c, dc.id).upkeep
 	var cloud_contracts = 0.0
 	for id in c.cloud_contracts:
 		var cdef = hw.cloud.contracts.get(id)
@@ -689,10 +693,10 @@ static func operating_costs(c, hw, demand):
 	return {"electricity": electricity, "cooling": cooling, "server_upkeep": server_upkeep,
 		"rack_upkeep": rack_upkeep, "dc_upkeep": dc_upkeep, "cloud_contracts": cloud_contracts,
 		"cloud_payg": float(metered),
-		"maintenance": server_upkeep + rack_upkeep + dc_upkeep,
+		"maintenance": server_upkeep + rack_upkeep + dc_upkeep + Facility.upkeep(c),
 		"utilities": electricity + cooling,
 		"cloud": cloud_contracts + float(metered),
-		"total": electricity + cooling + server_upkeep + rack_upkeep + dc_upkeep + cloud_contracts + float(metered),
+		"total": electricity + cooling + server_upkeep + rack_upkeep + dc_upkeep + cloud_contracts + float(metered) + Facility.upkeep(c),
 		"site_power_w": site_power_w}
 
 # The three daily cost lines added to Simulation.daily_costs().
@@ -711,7 +715,7 @@ static func advance_day(c, hw, demand):
 		var m = entry.metrics
 		if not m.hosted:
 			continue
-		var wear = float(hw.wear_per_day) * (0.5 + 0.5 * load_factor)
+		var wear = float(hw.wear_per_day) * (0.5 + 0.5 * load_factor) * Facility.wear_factor(c)
 		server.condition = max(0.0, float(server.condition) - wear)
 
 # ---------------------------------------------------------------- save data

@@ -127,3 +127,6 @@ The UI issues commands and renders results; it is not the authority for game rul
 
 ## Business models
 `Scripts/Business/Business.gd` owns `product.sales` (free tier, ads, Ultra, API price, white label, open weights, viral traffic) and `company.business` (ventures from `Data/business.json`, idle server rental). With nothing switched on, products earn and load servers as before. Extra product income is added to `revenue_last`; venture income is `company.business.last_income`, and both count as monthly revenue for the board and for legal exposure.
+
+## Data center engineering
+`Scripts/Facility/Facility.gd` owns `company.facility` (cooling, layout, water, backup power, interconnect, custom chips, quantum, power plants, edge nodes, site regions, contracts and events). `Infrastructure` reads it for capacity, purchase prices, electricity, cooling, upkeep and wear. All effects are neutral until bought. Summer throttling, power cuts and water fines only reach large setups; chip shortages can happen from 2017.
